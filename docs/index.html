@@ -274,7 +274,7 @@
       </li>
       <li>
         <h3>Log in to Claude</h3>
-        <p>When the installation ends, Claude Code opens. Choose how to log in, open the link it shows in your browser, approve access and paste the code back into Claudedroid. You only do this once.</p>
+        <p>When the installation ends, the chat opens. The first time, tap the terminal button (top right): Claude Code opens there. Type <code>/login</code>, open the link it shows in your browser, approve access and paste the code back. Then go back to the chat. You only do this once.</p>
       </li>
     </ol>
     <div class="note"><strong>Upgrading from v0.1?</strong> Uninstall it first. v0.1 used the Termux app id (<code>com.termux</code>); from v0.2 on, Claudedroid has its own id and installs on top of itself.</div>
@@ -303,12 +303,15 @@
   <!-- Usage -->
   <section id="usage">
     <h2>Using Claudedroid</h2>
-    <p class="lead">It is Claude Code, plus a full Linux terminal when you need it.</p>
+    <p class="lead">A chat with Claude Code, plus a full Linux terminal when you need it.</p>
     <div class="grid">
-      <div class="card"><h3>Leave Claude</h3><p>Type <code>/exit</code> to get a regular shell. Type <code>claude</code> to go back.</p></div>
-      <div class="card"><h3>More sessions</h3><p>Swipe from the left edge and tap <strong>New session</strong>, or long-press the app icon. Each new session opens Claude.</p></div>
+      <div class="card"><h3>Chat</h3><p>Write like in any messaging app, with autocorrect and dictation. Answers appear as they are written. The send button turns into a stop button while Claude works.</p></div>
+      <div class="card"><h3>Permissions</h3><p>When Claude wants to run a command or edit a file you get <strong>Allow</strong> / <strong>Deny</strong>. The button at the top switches between Ask first, Auto-edit and Plan.</p></div>
+      <div class="card"><h3>New chat</h3><p>Tap <strong>+</strong> at the top. Otherwise the chat continues where you left it, even after closing the app.</p></div>
+      <div class="card"><h3>Terminal</h3><p>The top-right button opens the full Claude Code. Type <code>/exit</code> to get a regular shell, <code>claude</code> to go back.</p></div>
+      <div class="card"><h3>More sessions</h3><p>In the terminal, swipe from the left edge and tap <strong>New session</strong>. Each new session opens Claude.</p></div>
       <div class="card"><h3>Your files</h3><p>With the storage permission, your phone files are in <code>~/storage/shared</code>.</p></div>
-      <div class="card"><h3>Extra keys</h3><p>One key row above the keyboard with only what Claude Code needs: Esc (stop), / (commands), Tab, Shift+Tab (switch mode), Ctrl and the arrows. Volume Down also works as Ctrl.</p></div>
+      <div class="card"><h3>Extra keys</h3><p>In the terminal, one key row above the keyboard with only what Claude Code needs: Esc (stop), / (commands), Tab, Shift+Tab (switch mode), Ctrl and the arrows. Volume Down also works as Ctrl.</p></div>
     </div>
     <h3 style="margin-top:28px">Install more tools</h3>
     <p style="color:var(--muted);margin:0">Claude works better with git and friends. From the shell (or ask Claude to do it):</p>

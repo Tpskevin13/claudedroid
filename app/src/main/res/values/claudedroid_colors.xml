@@ -5,4 +5,6 @@
     <color name="claudedroid_track">#3A3836</color>
     <color name="claudedroid_text">#F5F4EF</color>
     <color name="claudedroid_text_secondary">#A8A49C</color>
+    <color name="claudedroid_surface">#2A2826</color>
+    <color name="claudedroid_error">#E5736B</color>
 </resources>

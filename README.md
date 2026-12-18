@@ -19,14 +19,19 @@ Claudedroid is a fork of [Termux](https://github.com/termux/termux-app) with its
    using the installer from [ferrumclaudepilgrim/claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android) (Path A, native).
    It installs **only what is needed**: it answers "no" to the optional developer tools and Termux:API.
    You can leave the app: the installation continues and a notification tells you when it is done.
-3. **Every time**, it starts on a clean screen with only `claude`. When you exit (`/exit`) you get a regular shell.
+3. **Every time**, it opens a **chat screen** with Claude Code: message bubbles, a normal text box
+   (autocorrect, dictation, paste) and **Allow / Deny** buttons when Claude wants to run a command or edit a file.
+   The button at the top cycles the permission mode (Ask first → Auto-edit → Plan).
+4. **The terminal is one tap away** (top-right button): it opens the full Claude Code on a clean screen,
+   and a regular shell when you exit (`/exit`).
 
 The app is in English, and in Spanish when the phone is set to Spanish.
 
 ## Requirements
 
 - A 64-bit (`aarch64`) phone with Android 8 or newer.
-- A Claude account (subscription or Console/API): `claude` asks you to log in the first time.
+- A Claude account (subscription or Console/API). Log in once from the terminal (top-right button in the chat)
+  with `/login`.
 - If you installed v0.1, uninstall it first: it used the `com.termux` id (Termux itself does not need to be touched).
 
 ## Install
@@ -54,7 +59,9 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 
 | File | Change |
 | --- | --- |
-| `ClaudedroidInstallActivity.java`, `ClaudedroidInstaller.java` | Entry screen: installs with a progress bar, then opens the terminal |
+| `ClaudedroidInstallActivity.java`, `ClaudedroidInstaller.java` | Entry screen: installs with a progress bar, then opens the chat |
+| `ClaudedroidChatActivity.java`, `ClaudedroidChat.java` | Chat screen: runs `claude -p` in stream-json mode, saves the chat in `~/.claudedroid/chat.json` |
+| `ClaudedroidProcess.java` | Starts Termux programs without a terminal, inside proot |
 | `ClaudedroidInstallService.java`, `ClaudedroidNotifications.java` | Keeps the installation running in the background, with notifications |
 | `app/src/main/assets/install-claude.sh` | Installs Claude Code (log in `~/.claudedroid/install.log`) |
 | `app/src/main/assets/claudedroid.sh` | Clears the screen and opens Claude Code in every session |
@@ -68,6 +75,8 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 
 ## Usage
 
+- **New chat:** the **+** button at the top. The chat continues where you left it when you reopen the app.
+- **Stop an answer:** the send button turns into a stop button while Claude is working.
 - **Do not open Claude automatically:** `touch ~/.claudedroid/no-autostart` (delete it to go back).
 - **Retry the installation** if it failed (for example, no internet): tap **Try again** on the install screen
   or in the notification. The full log is in `~/.claudedroid/install.log`.

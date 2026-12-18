@@ -25,4 +25,26 @@
     <string name="claudedroid_notification_done_text">Tocá para abrirlo.</string>
     <string name="claudedroid_notification_failed_title">No se pudo instalar Claude Code</string>
     <string name="claudedroid_notification_failed_text">Tocá para reintentar.</string>
+
+    <string name="claudedroid_chat_empty">¿En qué te ayudo?</string>
+    <string name="claudedroid_chat_hint">Escribile a Claude</string>
+    <string name="claudedroid_chat_send">Enviar</string>
+    <string name="claudedroid_chat_stop">Detener</string>
+    <string name="claudedroid_chat_new">Chat nuevo</string>
+    <string name="claudedroid_chat_new_confirm">¿Empezar un chat nuevo? Se cierra esta conversación.</string>
+    <string name="claudedroid_chat_terminal">Abrir la terminal</string>
+    <string name="claudedroid_chat_thinking">Claude está trabajando…</string>
+    <string name="claudedroid_chat_mode_default">Preguntar</string>
+    <string name="claudedroid_chat_mode_acceptEdits">Editar solo</string>
+    <string name="claudedroid_chat_mode_plan">Planear</string>
+    <string name="claudedroid_chat_permission">Claude quiere usar %1$s</string>
+    <string name="claudedroid_chat_allow">Permitir</string>
+    <string name="claudedroid_chat_deny">Rechazar</string>
+    <string name="claudedroid_chat_allowed">Permitido</string>
+    <string name="claudedroid_chat_denied">Rechazado</string>
+    <string name="claudedroid_chat_stopped">Detenido.</string>
+    <string name="claudedroid_chat_exited">Claude Code se cerró inesperadamente. Mandá un mensaje para seguir.</string>
+    <string name="claudedroid_chat_start_failed">No se pudo iniciar Claude Code.</string>
+    <string name="claudedroid_chat_login_hint">Si todavía no iniciaste sesión: tocá el botón de la terminal arriba, escribí /login y seguí los pasos. Después volvé acá.</string>
+    <string name="claudedroid_chat_cancel">Cancelar</string>
 </resources>

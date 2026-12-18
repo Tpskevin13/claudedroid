@@ -13,7 +13,7 @@ import androidx.annotation.Nullable;
 import com.termux.R;
 
 /**
- * Claudedroid: entry screen. If Claude Code is already installed it opens the terminal right away;
+ * Claudedroid: entry screen. If Claude Code is already installed it opens the chat right away;
  * otherwise it shows the logo and a progress bar while {@link ClaudedroidInstaller} works.
  * The user can leave the screen: the installation continues and ends with a notification.
  */
@@ -31,7 +31,7 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
         super.onCreate(savedInstanceState);
 
         if (ClaudedroidInstaller.isInstalled() && !ClaudedroidInstaller.get().isRunning()) {
-            openTerminal();
+            openChat();
             return;
         }
 
@@ -78,8 +78,8 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
     @Override
     public void onFinished(boolean success, @Nullable String errorDetail) {
         if (success) {
-            // A moment at 100% and then the terminal, which opens Claude Code on a clean screen.
-            mProgress.postDelayed(this::openTerminal, 700);
+            // A moment at 100% and then the chat.
+            mProgress.postDelayed(this::openChat, 700);
         } else {
             mProgressGroup.setVisibility(View.GONE);
             mErrorGroup.setVisibility(View.VISIBLE);
@@ -88,11 +88,9 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
         }
     }
 
-    private void openTerminal() {
+    private void openChat() {
         if (isFinishing()) return;
-        Intent intent = new Intent(this, TermuxActivity.class);
-        if (getIntent() != null && getIntent().getExtras() != null) intent.putExtras(getIntent().getExtras());
-        startActivity(intent);
+        startActivity(new Intent(this, ClaudedroidChatActivity.class));
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();
     }

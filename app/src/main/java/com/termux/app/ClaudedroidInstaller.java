@@ -10,8 +10,6 @@ import androidx.annotation.Nullable;
 import com.termux.R;
 import com.termux.shared.logger.Logger;
 import com.termux.shared.termux.TermuxConstants;
-import com.termux.shared.termux.shell.ClaudedroidProot;
-import com.termux.shared.termux.shell.command.environment.TermuxShellEnvironment;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -19,10 +17,6 @@ import java.io.FileWriter;
 import java.io.InputStreamReader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
 
 /**
  * Claudedroid: installs the base system and Claude Code in the background and reports progress
@@ -215,7 +209,8 @@ final class ClaudedroidInstaller {
         int exitCode;
 
         try (Writer log = new FileWriter(logFile, false)) {
-            Process process = startProcess(mContext);
+            Process process = ClaudedroidProcess.startBash(mContext, true,
+                ClaudedroidSetup.getInstallScript().getAbsolutePath());
             process.getOutputStream().close();
             try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
@@ -255,33 +250,5 @@ final class ClaudedroidInstaller {
         } else {
             ClaudedroidNotifications.notifyFinished(mContext, success);
         }
-    }
-
-    /** Runs "bash -l install-claude.sh" inside proot, with the environment of a Termux session. */
-    private static Process startProcess(Context context) throws Exception {
-        List<String> environment = new ArrayList<>();
-        for (Map.Entry<String, String> entry : new TermuxShellEnvironment().getEnvironment(context, false).entrySet())
-            environment.add(entry.getKey() + "=" + entry.getValue());
-        environment.add("TERM=dumb");
-
-        String bash = TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/bash";
-        String[] arguments = {"bash", "-l", ClaudedroidSetup.getInstallScript().getAbsolutePath()};
-        ClaudedroidProot.Command command = ClaudedroidProot.wrap(bash, TermuxConstants.TERMUX_HOME_DIR_PATH,
-            arguments, environment.toArray(new String[0]));
-        if (command == null) throw new IllegalStateException("proot is not available");
-
-        List<String> commandLine = new ArrayList<>();
-        commandLine.add(command.executable);
-        commandLine.addAll(Arrays.asList(command.arguments).subList(1, command.arguments.length));
-
-        ProcessBuilder builder = new ProcessBuilder(commandLine)
-            .directory(new File(TermuxConstants.TERMUX_HOME_DIR_PATH))
-            .redirectErrorStream(true);
-        builder.environment().clear();
-        for (String entry : command.environment) {
-            int equals = entry.indexOf('=');
-            if (equals > 0) builder.environment().put(entry.substring(0, equals), entry.substring(equals + 1));
-        }
-        return builder.start();
     }
 }
