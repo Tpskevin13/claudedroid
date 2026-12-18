@@ -12,7 +12,6 @@
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white" alt="Android 8+">
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="License GPLv3"></a>
   <a href="https://github.com/Tpskevin13/claudedroid/stargazers"><img src="https://img.shields.io/github/stars/Tpskevin13/claudedroid?style=flat&color=yellow" alt="Stars"></a>
-  <a href="https://www.virustotal.com/gui/file/81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750"><img src="https://img.shields.io/badge/VirusTotal-2%2F65%20(proot%20tool)-yellow?logo=virustotal&logoColor=white" alt="VirusTotal: 2/65, proot tool"></a>
   <a href="https://ko-fi.com/kevindibella"><img src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
@@ -145,13 +144,6 @@ before giving it more access (storage, Termux:API, ADB).
 
 **Virus scan.** Every APK is checked before release. v1.8: Windows Defender found no threats.
 SHA-256 of `claudedroid-v1.8-arm64.apk`: `1bf9febaaafa0120a9529d37bb55d5b5d96648d5534b798b9e7d519094079e59`
-
-v1.1 was scanned with
-[VirusTotal](https://www.virustotal.com/gui/file/81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750). Two engines out of 65 flag it, both as a *tool*, not as malware:
-DrWeb detects `proot` ("Tool.Linux.Proot"), the open-source program that runs Linux inside the app
-without root, and AhnLab gives a generic "PUP" (potentially unwanted program) label. Apps that install
-packages and run commands, like Termux, often get these. The other 63 engines find nothing. Windows Defender found no threats.
-SHA-256 of `claudedroid-v1.1-arm64.apk`: `81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750`
 
 ## Support
 

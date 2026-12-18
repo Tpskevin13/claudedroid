@@ -71,6 +71,7 @@
     .btn.primary:hover { background: var(--orange-hover); color: #fff; }
     .btn svg { width: 20px; height: 20px; }
     .release-info { color: var(--muted); font-size: 14px; margin-top: 14px; min-height: 1.6em; }
+    .release-info .shield { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; fill: none; stroke: var(--orange); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .support { text-align: center; }
     .support .actions { margin-top: 18px; }
     .kofi img { height: 40px; display: block; }
@@ -183,6 +184,7 @@
   <symbol id="i-droid" viewBox="0 0 24 24"><path d="M4 18a8 8 0 0 1 16 0z"/><path d="M7.5 10.5 5.5 7M16.5 10.5l2-3.5"/><path d="M9 14.5h.01M15 14.5h.01"/></symbol>
   <symbol id="i-storage" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
 </svg>
 
@@ -217,7 +219,7 @@
       <a class="btn" href="https://github.com/Tpskevin13/claudedroid">Source code</a>
     </div>
     <p class="release-info" id="release-info">Latest release on GitHub</p>
-    <p class="release-info">🛡️ v1.8: Windows Defender found no threats. v1.1 on <a href="https://www.virustotal.com/gui/file/81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750">VirusTotal</a> 2/65 (both flag the <code>proot</code> tool, not malware) and Windows Defender (no threats). <a href="#security">Details</a></p>
+    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v1.8: Windows Defender found no threats. <a href="#security">Details</a></p>
   </header>
 
   <!-- What it is -->
@@ -449,7 +451,7 @@ cd claudedroid
     <ul style="color:var(--muted)">
       <li>It asks before running commands or editing files unless you change its permission settings. Read what it wants to do before approving.</li>
       <li>With the storage permission it can reach your shared files (photos, downloads…). Do not grant it if you do not need it.</li>
-      <li><strong>Virus scan:</strong> every APK is checked before release. v1.8: Windows Defender found no threats; its SHA-256 is <code style="word-break:break-all">1bf9febaaafa0120a9529d37bb55d5b5d96648d5534b798b9e7d519094079e59</code>. v1.1 was scanned with <a href="https://www.virustotal.com/gui/file/81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750">VirusTotal</a>. Two engines out of 65 flag it, both as a <em>tool</em>, not as malware: DrWeb detects <code>proot</code> ("Tool.Linux.Proot"), the open-source program that runs Linux inside the app without root, and AhnLab gives a generic "PUP" (potentially unwanted program) label. Apps that install packages and run commands, like Termux, often get these. The other 63 engines, including Avast, BitDefender, ESET and Google, find nothing. Windows Defender found no threats. v1.1 SHA-256: <code style="word-break:break-all">81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750</code>.</li>
+      <li><strong>Virus scan:</strong> every APK is checked before release. v1.8: Windows Defender found no threats; its SHA-256 is <code style="word-break:break-all">1bf9febaaafa0120a9529d37bb55d5b5d96648d5534b798b9e7d519094079e59</code>.</li>
       <li>Extra access (Termux:API, ADB) gives it control over more of your phone. Read the <a href="https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone">security notes of claude-code-android</a> first.</li>
     </ul>
   </section>
@@ -491,7 +493,7 @@ cd claudedroid
 
   <!-- Support -->
   <section id="support" class="support">
-    <h2>💖 Support</h2>
+    <h2>Support</h2>
     <p class="lead">If Claudedroid saved you the hassle of setting up Claude Code on your phone, consider buying me a coffee.</p>
     <div class="actions">
       <a class="kofi" href="https://ko-fi.com/kevindibella"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a>
