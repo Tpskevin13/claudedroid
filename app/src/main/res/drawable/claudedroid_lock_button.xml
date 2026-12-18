@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid: the Unlock button of the lock screen. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33FFFFFF">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/claudedroid_orange" />
+            <corners android:radius="26dp" />
+        </shape>
+    </item>
+</ripple>

@@ -68,7 +68,7 @@ final class ClaudedroidNotifications {
 
     private static NotificationCompat.Builder chat(Context context, String title, String text) {
         createChannels(context);
-        return new NotificationCompat.Builder(context, CHANNEL_CHAT)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_CHAT)
             .setSmallIcon(R.drawable.ic_service_notification)
             .setContentTitle(title)
             .setContentText(text)
@@ -76,6 +76,15 @@ final class ClaudedroidNotifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(resumeApp(context));
+        // Settings > Security: on the lock screen, only the title.
+        if (ClaudedroidSecurity.arePrivateNotifications(context))
+            builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(new NotificationCompat.Builder(context, CHANNEL_CHAT)
+                    .setSmallIcon(R.drawable.ic_service_notification)
+                    .setContentTitle(title)
+                    .setContentText(ClaudedroidLocale.getString(context, R.string.claudedroid_notification_hidden))
+                    .build());
+        return builder;
     }
 
     // ---------------------------------------------------------------- chat
@@ -102,7 +111,7 @@ final class ClaudedroidNotifications {
     static void notifyPermission(Context context, String requestId, String title, String detail, boolean buttons) {
         if (detail.length() > 600) detail = detail.substring(0, 600) + "…";
         NotificationCompat.Builder builder = chat(context, title, detail);
-        if (buttons)
+        if (buttons && ClaudedroidSecurity.hasNotificationButtons(context))
             builder.addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_chat_deny),
                     ClaudedroidChatReceiver.answer(context, requestId, false))
                 .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_chat_allow),

@@ -295,4 +295,31 @@
     <string name="claudedroid_drawer_recent">Chats recientes</string>
     <string name="claudedroid_drawer_projects">Proyectos</string>
     <string name="claudedroid_drawer_no_results">No hay chats con eso</string>
+    <!-- v1.4 -->
+    <string name="claudedroid_settings_security">SEGURIDAD</string>
+    <string name="claudedroid_security_lock">Bloquear Claudedroid</string>
+    <string name="claudedroid_security_lock_text">Pide la huella, la cara o el PIN del teléfono al abrir la app</string>
+    <string name="claudedroid_security_lock_on">Bloqueo activado. Los avisos ahora son privados y sin el botón Permitir: podés cambiarlo abajo.</string>
+    <string name="claudedroid_security_no_lock">Tu teléfono no tiene bloqueo de pantalla. Primero poné una huella, un PIN o un patrón en los ajustes del teléfono.</string>
+    <string name="claudedroid_security_open_settings">Abrir ajustes</string>
+    <string name="claudedroid_security_timeout">Volver a bloquear</string>
+    <string name="claudedroid_security_timeout_0">Al salir de la app</string>
+    <string name="claudedroid_security_timeout_1">1 minuto después de salir</string>
+    <string name="claudedroid_security_timeout_5">5 minutos después de salir</string>
+    <string name="claudedroid_security_timeout_15">15 minutos después de salir</string>
+    <string name="claudedroid_security_hide">Ocultar la pantalla</string>
+    <string name="claudedroid_security_hide_text">En blanco en las apps recientes y sin capturas</string>
+    <string name="claudedroid_security_buttons">Permitir desde los avisos</string>
+    <string name="claudedroid_security_buttons_text">Botones Permitir y Denegar cuando Claude pide permiso. También funcionan con el teléfono bloqueado.</string>
+    <string name="claudedroid_security_private">Avisos privados</string>
+    <string name="claudedroid_security_private_text">En la pantalla bloqueada no muestran lo que escribió Claude</string>
+    <string name="claudedroid_security_delete">Borrar todos los chats</string>
+    <string name="claudedroid_security_delete_text">De todos los proyectos, también el abierto</string>
+    <string name="claudedroid_security_delete_confirm">¿Borrar todos los chats? No se puede deshacer.</string>
+    <string name="claudedroid_security_deleted">Chats borrados</string>
+    <string name="claudedroid_lock_title">Claudedroid está bloqueado</string>
+    <string name="claudedroid_lock_text">Usá la huella, la cara o el PIN del teléfono</string>
+    <string name="claudedroid_lock_button">Desbloquear</string>
+    <string name="claudedroid_lock_prompt">Desbloquear Claudedroid</string>
+    <string name="claudedroid_notification_hidden">Abrí Claudedroid para verlo</string>
 </resources>

@@ -94,17 +94,6 @@
             android:textSize="20sp" />
     </FrameLayout>
 
-    <TextView
-        android:id="@+id/claudedroid_chat_thinking"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="4dp"
-        android:text="@string/claudedroid_chat_thinking"
-        android:textColor="@color/claudedroid_orange"
-        android:textSize="13sp"
-        android:visibility="gone" />
 
     <!-- Pictures to send with the next message (tap one to remove it). -->
     <HorizontalScrollView

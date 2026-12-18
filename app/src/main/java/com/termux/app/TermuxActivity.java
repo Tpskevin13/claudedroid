@@ -304,6 +304,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     @Override
     public void onResume() {
         super.onResume();
+        ClaudedroidSecurity.onResume(this); // Claudedroid: Settings > Security
 
         Logger.logVerbose(LOG_TAG, "onResume");
 
@@ -320,6 +321,12 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         TermuxCrashUtils.notifyAppCrashFromCrashLogFile(this, LOG_TAG);
 
         mIsOnResumeAfterOnCreate = false;
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        ClaudedroidSecurity.onPause(this); // Claudedroid: Settings > Security
     }
 
     @Override

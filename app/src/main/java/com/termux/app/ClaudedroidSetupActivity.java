@@ -133,6 +133,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     @Override
     protected void onResume() {
         super.onResume();
+        ClaudedroidSecurity.onResume(this);
         mResumed = true;
         ClaudedroidNotifications.cancelLogin(this);
         if (isFirstSteps()) ClaudedroidInstaller.get().setListener(this);
@@ -141,6 +142,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     @Override
     protected void onPause() {
         super.onPause();
+        ClaudedroidSecurity.onPause(this);
         mResumed = false;
         if (isFirstSteps()) ClaudedroidInstaller.get().setListener(null);
         // Logging in in the browser: a notification brings the user back here.

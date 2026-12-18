@@ -300,4 +300,31 @@
     <string name="claudedroid_drawer_recent">Recent chats</string>
     <string name="claudedroid_drawer_projects">Projects</string>
     <string name="claudedroid_drawer_no_results">No chats found</string>
+    <!-- v1.4 -->
+    <string name="claudedroid_settings_security">SECURITY</string>
+    <string name="claudedroid_security_lock">Lock Claudedroid</string>
+    <string name="claudedroid_security_lock_text">Asks for the phone\'s fingerprint, face or PIN when you open the app</string>
+    <string name="claudedroid_security_lock_on">Lock on. Notifications are now private and without Allow buttons: you can change it below.</string>
+    <string name="claudedroid_security_no_lock">Your phone has no screen lock. Set a fingerprint, PIN or pattern in the phone\'s settings first.</string>
+    <string name="claudedroid_security_open_settings">Open settings</string>
+    <string name="claudedroid_security_timeout">Lock again</string>
+    <string name="claudedroid_security_timeout_0">When you leave the app</string>
+    <string name="claudedroid_security_timeout_1">1 minute after leaving</string>
+    <string name="claudedroid_security_timeout_5">5 minutes after leaving</string>
+    <string name="claudedroid_security_timeout_15">15 minutes after leaving</string>
+    <string name="claudedroid_security_hide">Hide the screen</string>
+    <string name="claudedroid_security_hide_text">Blank in recent apps, and no screenshots</string>
+    <string name="claudedroid_security_buttons">Allow from notifications</string>
+    <string name="claudedroid_security_buttons_text">Allow and Deny buttons when Claude asks for permission. They also work on a locked phone.</string>
+    <string name="claudedroid_security_private">Private notifications</string>
+    <string name="claudedroid_security_private_text">On the lock screen they don\'t show what Claude wrote</string>
+    <string name="claudedroid_security_delete">Delete all chats</string>
+    <string name="claudedroid_security_delete_text">Of every project, the open one too</string>
+    <string name="claudedroid_security_delete_confirm">Delete all chats? This can\'t be undone.</string>
+    <string name="claudedroid_security_deleted">Chats deleted</string>
+    <string name="claudedroid_lock_title">Claudedroid is locked</string>
+    <string name="claudedroid_lock_text">Use your phone\'s fingerprint, face or PIN</string>
+    <string name="claudedroid_lock_button">Unlock</string>
+    <string name="claudedroid_lock_prompt">Unlock Claudedroid</string>
+    <string name="claudedroid_notification_hidden">Open Claudedroid to see it</string>
 </resources>

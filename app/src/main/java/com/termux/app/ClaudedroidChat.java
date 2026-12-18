@@ -922,11 +922,7 @@ final class ClaudedroidChat {
         }
         mChatCost += cost;
         mChatTokens += input + output;
-        String text = ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_usage_turn,
-            formatTokens(input), formatTokens(output), formatCost(cost))
-            + "  ·  " + ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_usage_chat,
-            formatTokens(mChatTokens), formatCost(mChatCost));
-        addItem(new Item(Type.USAGE, text));
+        // Only counted (saved with the chat): the line under each answer was removed in v1.4.
     }
 
     /** 1234 → "1.2k". */
@@ -1189,6 +1185,20 @@ final class ClaudedroidChat {
         loadJson(json);
         save();
         if (mListener != null) mListener.onCleared();
+        return true;
+    }
+
+    /** Settings > Security: every chat of every project, the open one too. Not while Claude answers (false). */
+    boolean deleteAllChats() {
+        if (mBusy) return false;
+        clear();
+        for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mContext)) {
+            File[] files = ClaudedroidProjects.getHistoryDirectory(project.id).listFiles();
+            if (files != null) for (File file : files) //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            if (!project.id.equals(mProject.id)) //noinspection ResultOfMethodCallIgnored
+                ClaudedroidProjects.getChatFile(project.id).delete();
+        }
         return true;
     }
 

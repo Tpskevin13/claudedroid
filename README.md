@@ -108,7 +108,8 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 - **New chat and history:** the pencil button at the top; the old chat is kept in the side menu, which also
   exports the current one as Markdown. The chat continues where you left it when you reopen the app.
 - **Model and effort:** the model button in the message box opens the same list as `/model` in Claude Code, with the exact versions (Opus 5.5, Sonnet 5.5, Haiku 5.5...) and older ones under **More models**, plus how much Claude thinks (effort).
-- **Cost:** a small line under each answer shows its tokens and cost, and the chat total.
+- **Lock:** Settings → Security locks the app with the phone's fingerprint or PIN, and has privacy options
+  (hide the screen, notification buttons, private notifications, delete all chats).
 - **Pictures and files:** the **+** in the message box sends a photo from the camera or the gallery, or a file (PDF, text, code); the ✕ removes it before sending.
 - **Quick commands:** **+** → **Quick commands**, or type `/` in the empty box: Claude Code's commands and your saved texts.
 - **Edit and resend:** long-press one of your messages.
@@ -131,8 +132,8 @@ Claude Code is an agent that runs commands on your phone. Read the original proj
 [security section](https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone)
 before giving it more access (storage, Termux:API, ADB).
 
-**Virus scan.** Every APK is checked before release. v1.3: Windows Defender found no threats.
-SHA-256 of `claudedroid-v1.3-arm64.apk`: `334d4dc4391a3bd7e49801c4295101e2a7909939d05ccfd69fb2d46f34babdab`
+**Virus scan.** Every APK is checked before release. v1.4: Windows Defender found no threats.
+SHA-256 of `claudedroid-v1.4-arm64.apk`: `dbf96c0b598869c334e5d07723c3df7d3c9466565127ada98a1907341c7eaa3c`
 
 v1.1 was scanned with
 [VirusTotal](https://www.virustotal.com/gui/file/81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750). Two engines out of 65 flag it, both as a *tool*, not as malware:

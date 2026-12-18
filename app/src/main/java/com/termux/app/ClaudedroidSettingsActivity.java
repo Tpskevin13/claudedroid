@@ -71,6 +71,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        ClaudedroidSecurity.onResume(this);
         if (!mTheme.equals(ClaudedroidTheme.get(this)) || !mLanguage.equals(ClaudedroidLocale.current(this))) {
             recreate();
             return;
@@ -90,6 +91,8 @@ public class ClaudedroidSettingsActivity extends Activity {
             getString(R.string.claudedroid_settings_logout_text), v -> confirmLogout());
         mLogout.<TextView>findViewWithTag("title").setTextColor(ClaudedroidTheme.color(this, R.attr.cdError));
         mLogout.setVisibility(View.GONE);
+
+        buildSecurity();
 
         section(R.string.claudedroid_settings_appearance);
         row(R.drawable.claudedroid_ic_theme, getString(R.string.claudedroid_menu_theme), getString(ClaudedroidTheme.nameOf(mTheme)),
@@ -190,6 +193,111 @@ public class ClaudedroidSettingsActivity extends Activity {
             })
             .setNegativeButton(R.string.claudedroid_chat_cancel, null)
             .show();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        ClaudedroidSecurity.onPause(this);
+    }
+
+    // ---------------------------------------------------------------- security
+
+    private void buildSecurity() {
+        section(R.string.claudedroid_settings_security);
+        toggle(R.drawable.claudedroid_ic_lock, getString(R.string.claudedroid_security_lock),
+            getString(R.string.claudedroid_security_lock_text), ClaudedroidSecurity.isLockOn(this), on -> {
+                if (on && !ClaudedroidSecurity.isPhoneLocked(this)) {
+                    new AlertDialog.Builder(this)
+                        .setMessage(R.string.claudedroid_security_no_lock)
+                        .setPositiveButton(R.string.claudedroid_security_open_settings,
+                            (d, w) -> startActivity(new Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS)))
+                        .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+                        .show();
+                    return false;
+                }
+                ClaudedroidSecurity.setLockOn(this, on);
+                if (on) {
+                    Toast.makeText(this, R.string.claudedroid_security_lock_on, Toast.LENGTH_LONG).show();
+                    recreate(); // the notification options changed with it
+                }
+                return true;
+            });
+        TextView[] timeoutText = new TextView[1];
+        View timeout = row(R.drawable.claudedroid_ic_timer, getString(R.string.claudedroid_security_timeout),
+            timeoutName(ClaudedroidSecurity.getTimeout(this)), v -> chooseTimeout(timeoutText[0]));
+        timeoutText[0] = timeout.findViewWithTag("text");
+        toggle(R.drawable.claudedroid_ic_eye_off, getString(R.string.claudedroid_security_hide),
+            getString(R.string.claudedroid_security_hide_text), ClaudedroidSecurity.isScreenHidden(this), on -> {
+                ClaudedroidSecurity.setScreenHidden(this, on);
+                ClaudedroidSecurity.onResume(this); // now, on this screen too
+                return true;
+            });
+        toggle(R.drawable.claudedroid_ic_bell, getString(R.string.claudedroid_security_buttons),
+            getString(R.string.claudedroid_security_buttons_text), ClaudedroidSecurity.hasNotificationButtons(this), on -> {
+                ClaudedroidSecurity.setNotificationButtons(this, on);
+                return true;
+            });
+        toggle(R.drawable.claudedroid_ic_eye_off, getString(R.string.claudedroid_security_private),
+            getString(R.string.claudedroid_security_private_text), ClaudedroidSecurity.arePrivateNotifications(this), on -> {
+                ClaudedroidSecurity.setPrivateNotifications(this, on);
+                return true;
+            });
+        View delete = row(R.drawable.claudedroid_ic_delete, getString(R.string.claudedroid_security_delete),
+            getString(R.string.claudedroid_security_delete_text), v -> new AlertDialog.Builder(this)
+                .setMessage(R.string.claudedroid_security_delete_confirm)
+                .setPositiveButton(R.string.claudedroid_history_delete, (d, w) -> Toast.makeText(this,
+                    ClaudedroidChat.get(this).deleteAllChats() ? R.string.claudedroid_security_deleted : R.string.claudedroid_history_busy,
+                    Toast.LENGTH_LONG).show())
+                .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+                .show());
+        delete.<TextView>findViewWithTag("title").setTextColor(ClaudedroidTheme.color(this, R.attr.cdError));
+    }
+
+    private String timeoutName(long ms) {
+        int[] names = {R.string.claudedroid_security_timeout_0, R.string.claudedroid_security_timeout_1,
+            R.string.claudedroid_security_timeout_5, R.string.claudedroid_security_timeout_15};
+        for (int i = 0; i < ClaudedroidSecurity.TIMEOUTS.length; i++)
+            if (ClaudedroidSecurity.TIMEOUTS[i] == ms) return getString(names[i]);
+        return getString(names[0]);
+    }
+
+    private void chooseTimeout(TextView status) {
+        ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_security_timeout));
+        long current = ClaudedroidSecurity.getTimeout(this);
+        for (long ms : ClaudedroidSecurity.TIMEOUTS)
+            sheet.option(timeoutName(ms), null, ms == current, () -> {
+                ClaudedroidSecurity.setTimeout(this, ms);
+                status.setText(timeoutName(ms));
+            });
+        sheet.show();
+    }
+
+    /** What a switch row does when tapped; false keeps the switch as it was. */
+    private interface OnToggle {
+        boolean toggled(boolean on);
+    }
+
+    /** A row with a switch at the end instead of the arrow. */
+    private void toggle(int icon, String title, String text, boolean checked, OnToggle onToggle) {
+        android.widget.Switch swtch = new android.widget.Switch(this);
+        swtch.setChecked(checked);
+        swtch.setClickable(false); // the whole row toggles it
+        swtch.setFocusable(false);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            int[][] states = {{android.R.attr.state_checked}, {}};
+            swtch.setThumbTintList(new android.content.res.ColorStateList(states,
+                new int[]{getColor(R.color.claudedroid_orange), ClaudedroidTheme.color(this, R.attr.cdTextSecondary)}));
+            swtch.setTrackTintList(new android.content.res.ColorStateList(states,
+                new int[]{getColor(R.color.claudedroid_orange), ClaudedroidTheme.color(this, R.attr.cdTrack)}));
+        }
+        View outer = row(icon, title, text, v -> {
+            boolean on = !swtch.isChecked();
+            if (onToggle.toggled(on)) swtch.setChecked(on);
+        });
+        LinearLayout row = (LinearLayout) ((LinearLayout) outer).getChildAt(((LinearLayout) outer).getChildCount() - 1);
+        row.removeViewAt(row.getChildCount() - 1); // the arrow
+        row.addView(swtch);
     }
 
     // ---------------------------------------------------------------- appearance

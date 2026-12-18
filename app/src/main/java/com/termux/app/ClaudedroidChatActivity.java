@@ -92,7 +92,6 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private ScrollView mScroll;
     private LinearLayout mList;
     private TextView mEmpty;
-    private TextView mThinking;
     private TextView mMode;
     private EditText mInput;
     private ImageButton mSend;
@@ -158,7 +157,6 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mScroll = findViewById(R.id.claudedroid_chat_scroll);
         mList = findViewById(R.id.claudedroid_chat_list);
         mEmpty = findViewById(R.id.claudedroid_chat_empty);
-        mThinking = findViewById(R.id.claudedroid_chat_thinking);
         mMode = findViewById(R.id.claudedroid_chat_mode);
         mInput = findViewById(R.id.claudedroid_chat_input);
         mSend = findViewById(R.id.claudedroid_chat_send);
@@ -220,6 +218,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     @Override
     protected void onResume() {
         super.onResume();
+        ClaudedroidSecurity.onResume(this);
         if (!mTheme.equals(ClaudedroidTheme.get(this)) || !mLanguage.equals(ClaudedroidLocale.current(this))) {
             recreate();
             return;
@@ -231,6 +230,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     @Override
     protected void onPause() {
         super.onPause();
+        ClaudedroidSecurity.onPause(this);
         mChat.setListener(null);
         mVoice.cancel();
     }
@@ -613,6 +613,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mDrawerSearch = findViewById(R.id.claudedroid_drawer_search);
         mDrawerSearch.setCompoundDrawablesRelative(small(R.drawable.claudedroid_ic_search, R.attr.cdTextSecondary), null, null, null);
         findViewById(R.id.claudedroid_chat_menu).setOnClickListener(v -> {
+            hideKeyboard();
             fillDrawer();
             mDrawer.openDrawer(android.view.Gravity.START);
         });
@@ -627,8 +628,10 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             @Override
             public void onDrawerStateChanged(int state) {
                 // Opened with a swipe: up to date before it shows.
-                if (state == androidx.drawerlayout.widget.DrawerLayout.STATE_DRAGGING && !mDrawer.isDrawerOpen(android.view.Gravity.START))
+                if (state == androidx.drawerlayout.widget.DrawerLayout.STATE_DRAGGING && !mDrawer.isDrawerOpen(android.view.Gravity.START)) {
+                    hideKeyboard();
                     fillDrawer();
+                }
             }
 
             @Override
@@ -639,6 +642,13 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                     .hideSoftInputFromWindow(mDrawerSearch.getWindowToken(), 0);
             }
         });
+    }
+
+    /** The keyboard would cover the menu's lower rows. */
+    private void hideKeyboard() {
+        ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
+            .hideSoftInputFromWindow(mInput.getWindowToken(), 0);
+        mInput.clearFocus();
     }
 
     private void closeDrawer() {
@@ -751,8 +761,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(46));
+        row.setBackgroundResource(R.drawable.claudedroid_drawer_row); // before the padding: its inset would replace it
         row.setPadding(dp(20), dp(6), dp(20), dp(6));
-        row.setBackgroundResource(R.drawable.claudedroid_drawer_row);
         row.setOnClickListener(v -> action.run());
         if (icon != 0) {
             ImageView image = new ImageView(this);
@@ -917,7 +927,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     private void updateBusy() {
         boolean busy = mChat.isBusy();
-        mThinking.setVisibility(busy ? View.VISIBLE : View.GONE);
+        updateTyping();
         mSend.setImageResource(busy ? R.drawable.claudedroid_ic_stop : R.drawable.claudedroid_ic_send);
         mSend.setContentDescription(getString(busy ? R.string.claudedroid_chat_stop : R.string.claudedroid_chat_send));
     }
@@ -927,7 +937,14 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     @Override
     public void onItemAdded(ClaudedroidChat.Item item) {
         boolean atBottom = isAtBottom();
+        // The answer starts where the "typing" bubble was, and grows from its size.
+        boolean fromTyping = item.type == ClaudedroidChat.Type.ASSISTANT && mTyping != null && mTyping.getParent() == mList;
+        int typingWidth = fromTyping ? mTyping.getWidth() : 0;
+        int typingHeight = fromTyping ? mTyping.getHeight() : 0;
+        if (fromTyping) mList.removeView(mTyping);
         addView(item);
+        if (fromTyping && typingWidth > 0) expand(mViews.get(item), typingWidth, typingHeight);
+        updateTyping();
         mEmpty.setVisibility(View.GONE);
         if (atBottom || item.type == ClaudedroidChat.Type.USER || item.type == ClaudedroidChat.Type.PERMISSION)
             scrollToBottom();
@@ -978,6 +995,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mList.removeAllViews();
         mViews.clear();
         for (ClaudedroidChat.Item item : mChat.getItems()) addView(item);
+        mTyping = null;
         mEmpty.setVisibility(mChat.getItems().isEmpty() ? View.VISIBLE : View.GONE);
         ClaudedroidProjects.Project project = mChat.getProject();
         // General's name is taken again here: the language may have changed since the chat was loaded.
@@ -985,10 +1003,103 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         chevron(mProject, R.attr.cdTextSecondary);
         mEmpty.setText(project.isGeneral() ? getString(R.string.claudedroid_chat_empty)
             : getString(R.string.claudedroid_chat_empty_project, project.name));
+        // The logo above the greeting.
+        android.graphics.drawable.Drawable logo = getDrawable(R.drawable.claudedroid_logo);
+        logo.setBounds(0, 0, dp(76), dp(76));
+        mEmpty.setCompoundDrawablesRelative(null, logo, null, null);
+        mEmpty.setCompoundDrawablePadding(dp(20));
         updateMode();
         updateModel();
         updateBusy();
         scrollToBottom();
+    }
+
+    // ---------------------------------------------------------------- "typing" bubble
+
+    /** Three dots in a bubble at the left while Claude works and has not started writing. */
+    @Nullable private View mTyping;
+
+    private void updateTyping() {
+        List<ClaudedroidChat.Item> items = mChat.getItems();
+        ClaudedroidChat.Type last = items.isEmpty() ? null : items.get(items.size() - 1).type;
+        boolean show = mChat.isBusy() && last != ClaudedroidChat.Type.ASSISTANT && last != ClaudedroidChat.Type.PERMISSION;
+        if (show) {
+            if (mTyping == null) mTyping = createTyping();
+            if (mTyping.getParent() == mList && mList.indexOfChild(mTyping) == mList.getChildCount() - 1) return;
+            boolean atBottom = isAtBottom();
+            if (mTyping.getParent() != null) mList.removeView(mTyping);
+            mList.addView(mTyping);
+            if (atBottom) scrollToBottom();
+        } else if (mTyping != null && mTyping.getParent() != null) {
+            mList.removeView(mTyping);
+        }
+    }
+
+    private View createTyping() {
+        LinearLayout bubble = new LinearLayout(this);
+        bubble.setGravity(Gravity.CENTER_VERTICAL);
+        bubble.setBackgroundResource(R.drawable.claudedroid_bubble_assistant);
+        bubble.setPadding(dp(16), dp(15), dp(16), dp(15));
+        for (int i = 0; i < 3; i++) {
+            View dot = new View(this);
+            dot.setBackgroundResource(R.drawable.claudedroid_typing_dot);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(8), dp(8));
+            if (i > 0) params.setMarginStart(dp(5));
+            bubble.addView(dot, params);
+            // Each dot rises and brightens a little after the one before it.
+            android.animation.ObjectAnimator rise = android.animation.ObjectAnimator.ofPropertyValuesHolder(dot,
+                android.animation.PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, 0, -dp(4), 0),
+                android.animation.PropertyValuesHolder.ofFloat(View.ALPHA, 0.4f, 1f, 0.4f));
+            rise.setDuration(900);
+            rise.setStartDelay(i * 150L);
+            rise.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            rise.start();
+        }
+        LinearLayout.LayoutParams params = wrap();
+        params.topMargin = dp(8);
+        params.bottomMargin = dp(4);
+        bubble.setLayoutParams(params);
+        return bubble;
+    }
+
+    /** The answer's bubble grows from the "typing" bubble's size to its own. */
+    private void expand(@Nullable View view, int fromWidth, int fromHeight) {
+        if (view == null) return;
+        view.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                view.getViewTreeObserver().removeOnPreDrawListener(this);
+                int toWidth = view.getWidth();
+                int toHeight = view.getHeight();
+                boolean follow = isAtBottom(); // keep the end of the chat in sight while it grows
+                ViewGroup.LayoutParams params = view.getLayoutParams();
+                android.animation.ValueAnimator animator = android.animation.ValueAnimator.ofFloat(0, 1);
+                animator.setDuration(280);
+                animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
+                animator.addUpdateListener(animation -> {
+                    float f = (float) animation.getAnimatedValue();
+                    params.width = Math.round(fromWidth + (toWidth - fromWidth) * f);
+                    params.height = Math.round(fromHeight + (toHeight - fromHeight) * f);
+                    view.setLayoutParams(params);
+                    if (follow) scrollToBottom();
+                });
+                animator.addListener(new android.animation.AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(android.animation.Animator animation) {
+                        // Back to its own size: it keeps growing while the answer streams in.
+                        params.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+                        params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                        view.setLayoutParams(params);
+                        if (follow) scrollToBottom();
+                    }
+                });
+                params.width = fromWidth;
+                params.height = fromHeight;
+                view.setLayoutParams(params);
+                animator.start();
+                return false;
+            }
+        });
     }
 
     private void addView(ClaudedroidChat.Item item) {
@@ -1046,7 +1157,11 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 return message;
             }
             case ASSISTANT: {
+                // In a bubble at the left, the size of its text (the "typing" bubble grows into it).
                 TextView text = newText(16, R.attr.cdText);
+                text.setBackgroundResource(R.drawable.claudedroid_bubble_assistant);
+                text.setPadding(dp(14), dp(10), dp(14), dp(10));
+                text.setMaxWidth(getResources().getDisplayMetrics().widthPixels * 9 / 10);
                 text.setLineSpacing(0, 1.15f);
                 text.setMovementMethod(LinkMovementMethod.getInstance());
                 text.setOnLongClickListener(v -> {
@@ -1054,7 +1169,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                     return true;
                 });
                 text.setLinkTextColor(getColor(R.color.claudedroid_orange));
-                LinearLayout.LayoutParams params = matchWidth();
+                LinearLayout.LayoutParams params = wrap();
                 params.topMargin = dp(8);
                 params.bottomMargin = dp(4);
                 text.setLayoutParams(params);
@@ -1066,13 +1181,10 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             case PERMISSION:
                 return createPermissionCard(item);
             case USAGE: {
-                TextView text = newText(11, R.attr.cdTextSecondary);
-                text.setText(item.text);
-                text.setGravity(Gravity.END);
-                LinearLayout.LayoutParams params = matchWidth();
-                params.bottomMargin = dp(6);
-                text.setLayoutParams(params);
-                return text;
+                // Tokens and cost of chats saved before v1.4: no longer shown.
+                View hidden = new View(this);
+                hidden.setVisibility(View.GONE);
+                return hidden;
             }
             case ERROR:
             default: {
