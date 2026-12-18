@@ -12,6 +12,7 @@ final class ClaudedroidOptions {
     private static final String KEY_ENTER_SENDS = "enter_sends";
     private static final String KEY_KEEP_SCREEN_ON = "keep_screen_on";
     private static final String KEY_VIBRATE = "vibrate";
+    private static final String KEY_SPEAK = "speak";
 
     /** Message text in sp: small, normal, large. */
     static final int[] TEXT_SIZES = {14, 16, 18};
@@ -64,6 +65,16 @@ final class ClaudedroidOptions {
 
     static void setVibrate(Context context, boolean on) {
         prefs(context).edit().putBoolean(KEY_VIBRATE, on).apply();
+    }
+
+    /** Every answer is read aloud when it ends (while the chat is on screen). */
+    static boolean isSpeak(Context context) {
+        return prefs(context).getBoolean(KEY_SPEAK, false);
+    }
+
+    static void setSpeak(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_SPEAK, on).apply();
+        if (!on) ClaudedroidSpeech.stop();
     }
 
     /** Changes that need the chat screen built again (text size, the keyboard's Enter key). */

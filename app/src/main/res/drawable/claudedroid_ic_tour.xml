@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid: the tour (a light bulb). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="@color/claudedroid_orange" android:strokeWidth="1.8"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M9,18 H15 M10,21 H14 M12,3 a6,6 0 0,0 -3.5,10.9 C9.3,14.5 9.5,15.3 9.5,16 V18 M12,3 a6,6 0 0,1 3.5,10.9 C14.7,14.5 14.5,15.3 14.5,16 V18" />
+</vector>

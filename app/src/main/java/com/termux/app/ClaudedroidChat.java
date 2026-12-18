@@ -1062,30 +1062,7 @@ final class ClaudedroidChat {
     /** The visible chat as JSON (pending permission cards are left out: they end with the answer). */
     private void writeChat(File file) {
         try {
-            JSONArray items = new JSONArray();
-            int first = Math.max(0, mItems.size() - MAX_SAVED_ITEMS);
-            for (Item item : mItems.subList(first, mItems.size())) {
-                if (item.type == Type.PERMISSION) continue;
-                JSONObject saved = new JSONObject()
-                    .put("type", item.type.name())
-                    .put("text", item.text.toString())
-                    .put("tool", item.tool == null ? "" : item.tool);
-                if (!item.images.isEmpty()) saved.put("images", new JSONArray(item.images));
-                if (!item.files.isEmpty()) saved.put("files", new JSONArray(item.files));
-                if (item.toolInput != null) saved.put("input", item.toolInput);
-                if (item.output != null) saved.put("output", item.output);
-                if (item.toolError) saved.put("error", true);
-                items.put(saved);
-            }
-            JSONObject chat = new JSONObject()
-                .put("session_id", mSessionId == null ? "" : mSessionId)
-                .put("mode", mMode)
-                .put("title", mTitle != null ? mTitle : title())
-                .put("renamed", mTitle != null)
-                .put("cost", mChatCost)
-                .put("tokens", mChatTokens)
-                .put("date", System.currentTimeMillis())
-                .put("items", items);
+            JSONObject chat = toJson();
             //noinspection ResultOfMethodCallIgnored
             file.getParentFile().mkdirs();
             try (OutputStream out = new FileOutputStream(file)) {
@@ -1094,6 +1071,95 @@ final class ClaudedroidChat {
         } catch (Exception e) {
             Logger.logStackTraceWithMessage(LOG_TAG, "Could not save the chat", e);
         }
+    }
+
+    /** The visible chat, as it is saved. */
+    private JSONObject toJson() throws JSONException {
+        JSONArray items = new JSONArray();
+        int first = Math.max(0, mItems.size() - MAX_SAVED_ITEMS);
+        for (Item item : mItems.subList(first, mItems.size())) {
+            if (item.type == Type.PERMISSION) continue;
+            JSONObject saved = new JSONObject()
+                .put("type", item.type.name())
+                .put("text", item.text.toString())
+                .put("tool", item.tool == null ? "" : item.tool);
+            if (!item.images.isEmpty()) saved.put("images", new JSONArray(item.images));
+            if (!item.files.isEmpty()) saved.put("files", new JSONArray(item.files));
+            if (item.toolInput != null) saved.put("input", item.toolInput);
+            if (item.output != null) saved.put("output", item.output);
+            if (item.toolError) saved.put("error", true);
+            items.put(saved);
+        }
+        return new JSONObject()
+            .put("session_id", mSessionId == null ? "" : mSessionId)
+            .put("mode", mMode)
+            .put("title", mTitle != null ? mTitle : title())
+            .put("renamed", mTitle != null)
+            .put("cost", mChatCost)
+            .put("tokens", mChatTokens)
+            .put("date", System.currentTimeMillis())
+            .put("items", items);
+    }
+
+    // ---------------------------------------------------------------- export
+
+    /** The open chat as Markdown, to share it. */
+    String exportCurrent() {
+        try {
+            return markdown(toJson());
+        } catch (JSONException e) {
+            return "";
+        }
+    }
+
+    /** A saved chat as Markdown ("" if it cannot be read). */
+    String export(Saved saved) {
+        try {
+            return markdown(new JSONObject(ClaudedroidTheme.readFile(saved.file)));
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** "# Title", then each message under "**You:**" / "**Claude:**"; tools as one line each. */
+    private String markdown(JSONObject chat) {
+        StringBuilder out = new StringBuilder();
+        String title = chat.optString("title");
+        out.append("# ").append(title.isEmpty() ? "Claudedroid" : title).append("\n\n");
+        out.append("_").append(ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_export_from,
+            java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                .format(new java.util.Date(chat.optLong("date", System.currentTimeMillis()))))).append("_\n\n");
+        String you = ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_export_you);
+        JSONArray items = chat.optJSONArray("items");
+        for (int i = 0; items != null && i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item == null) continue;
+            String text = item.optString("text").trim();
+            switch (item.optString("type")) {
+                case "USER": {
+                    out.append("**").append(you).append(":** ").append(text);
+                    JSONArray files = item.optJSONArray("files");
+                    for (int j = 0; files != null && j < files.length(); j++)
+                        out.append("\n📎 ").append(new File(files.optString(j)).getName());
+                    JSONArray images = item.optJSONArray("images");
+                    if (images != null && images.length() > 0)
+                        out.append("\n🖼 ").append(images.length()).append(' ')
+                            .append(ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_export_pictures));
+                    out.append("\n\n");
+                    break;
+                }
+                case "ASSISTANT":
+                    if (!text.isEmpty()) out.append("**Claude:**\n\n").append(text).append("\n\n");
+                    break;
+                case "TOOL":
+                    out.append("> 🔧 ").append(item.optString("tool")).append(text.isEmpty() ? "" : " · `" + text.replace("`", "'") + "`").append("\n\n");
+                    break;
+                case "ERROR":
+                    if (!text.isEmpty()) out.append("> ⚠️ ").append(text.replace("\n", " ")).append("\n\n");
+                    break;
+            }
+        }
+        return out.toString().trim() + "\n";
     }
 
     private void load() {
@@ -1274,34 +1340,5 @@ final class ClaudedroidChat {
         } catch (Exception e) {
             Logger.logStackTraceWithMessage(LOG_TAG, "Could not rename the chat", e);
         }
-    }
-
-    /** The current chat as Markdown, to share or save. */
-    String toMarkdown(Context context) {
-        StringBuilder markdown = new StringBuilder("# Claudedroid · ")
-            .append(mProject.isGeneral() ? ClaudedroidLocale.getString(context, com.termux.R.string.claudedroid_project_general) : mProject.name)
-            .append("\n\n");
-        for (Item item : mItems) {
-            switch (item.type) {
-                case USER:
-                    markdown.append("**").append(ClaudedroidLocale.getString(context, com.termux.R.string.claudedroid_export_you)).append(":**");
-                    if (!item.images.isEmpty()) markdown.append(" (").append(item.images.size()).append(" ")
-                        .append(ClaudedroidLocale.getString(context, com.termux.R.string.claudedroid_export_pictures)).append(")");
-                    markdown.append("\n\n").append(item.text).append("\n\n");
-                    break;
-                case ASSISTANT:
-                    markdown.append("**Claude:**\n\n").append(item.text).append("\n\n");
-                    break;
-                case TOOL:
-                    markdown.append("> `").append(item.tool).append("` ").append(item.text.toString().replace('\n', ' ')).append("\n\n");
-                    break;
-                case ERROR:
-                    markdown.append("> **Error:** ").append(item.text.toString().replace("\n", "\n> ")).append("\n\n");
-                    break;
-                default:
-                    break;
-            }
-        }
-        return markdown.toString().trim() + "\n";
     }
 }

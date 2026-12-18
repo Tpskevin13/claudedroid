@@ -112,17 +112,36 @@
                 android:paddingBottom="8dp" />
         </ScrollView>
 
-        <!-- Shown while the chat is empty. -->
-        <TextView
-            android:id="@+id/claudedroid_chat_empty"
-            android:layout_width="wrap_content"
+        <!-- Shown while the chat is empty: the logo, the greeting and ideas to start with. -->
+        <LinearLayout
+            android:id="@+id/claudedroid_chat_empty_box"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:gravity="center"
-            android:padding="32dp"
-            android:text="@string/claudedroid_chat_empty"
-            android:textColor="?attr/cdTextSecondary"
-            android:textSize="20sp" />
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/claudedroid_chat_empty"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingStart="32dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="32dp"
+                android:paddingBottom="20dp"
+                android:text="@string/claudedroid_chat_empty"
+                android:textColor="?attr/cdTextSecondary"
+                android:textSize="20sp" />
+
+            <LinearLayout
+                android:id="@+id/claudedroid_chat_ideas"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="28dp"
+                android:paddingEnd="28dp" />
+        </LinearLayout>
 
         <!-- The session panel unfolds over the chat; a tap outside folds it. -->
         <View

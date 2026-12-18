@@ -4,6 +4,7 @@
 <paths>
     <cache-path name="camera" path="camera/" />
     <cache-path name="updates" path="updates/" />
+    <cache-path name="exports" path="exports/" />
     <files-path name="home" path="home/" />
     <external-path name="shared" path="." />
 </paths>

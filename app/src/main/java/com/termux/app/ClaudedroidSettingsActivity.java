@@ -123,6 +123,11 @@ public class ClaudedroidSettingsActivity extends Activity {
                 ClaudedroidOptions.setKeepScreenOn(this, on);
                 return true;
             });
+        toggle(R.drawable.claudedroid_ic_speak, getString(R.string.claudedroid_options_speak),
+            getString(R.string.claudedroid_options_speak_text), ClaudedroidOptions.isSpeak(this), on -> {
+                ClaudedroidOptions.setSpeak(this, on);
+                return true;
+            });
         toggle(R.drawable.claudedroid_ic_vibrate, getString(R.string.claudedroid_options_vibrate),
             getString(R.string.claudedroid_options_vibrate_text), ClaudedroidOptions.isVibrate(this), on -> {
                 ClaudedroidOptions.setVibrate(this, on);
@@ -159,6 +164,10 @@ public class ClaudedroidSettingsActivity extends Activity {
         mClaudeVersion = version.findViewWithTag("text");
         if (sUpdatingClaude) mClaudeVersion.setText(R.string.claudedroid_settings_claude_updating);
         else loadClaudeVersion();
+        row(R.drawable.claudedroid_ic_tour, getString(R.string.claudedroid_tutorial_again), getString(R.string.claudedroid_tutorial_again_text), v -> {
+            ClaudedroidTutorial.setDone(this, false);
+            finish(); // the chat, under this screen, shows it
+        });
         row(R.drawable.claudedroid_ic_book, getString(R.string.claudedroid_settings_guide), GUIDE_URL.replace("https://", ""), v -> openUrl(GUIDE_URL));
         row(R.drawable.claudedroid_ic_code, getString(R.string.claudedroid_settings_source), REPO_URL.replace("https://", ""), v -> openUrl(REPO_URL));
         row(R.drawable.claudedroid_ic_report, getString(R.string.claudedroid_settings_report), getString(R.string.claudedroid_settings_report_text),
@@ -226,7 +235,8 @@ public class ClaudedroidSettingsActivity extends Activity {
     /** Attachments sent to Claude, camera photos and downloaded updates: copies, safe to delete. */
     private java.util.List<File> fileDirectories() {
         return java.util.Arrays.asList(ClaudedroidImages.getAttachmentsDirectory(),
-            new File(getCacheDir(), "camera"), new File(getCacheDir(), "updates"));
+            new File(getCacheDir(), "camera"), new File(getCacheDir(), "updates"),
+            new File(getCacheDir(), "exports"));
     }
 
     private void measureFiles(TextView status) {
