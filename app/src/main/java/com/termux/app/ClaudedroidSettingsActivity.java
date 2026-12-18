@@ -11,6 +11,8 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
+import android.view.Gravity;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -38,6 +40,9 @@ public class ClaudedroidSettingsActivity extends Activity {
 
     private LinearLayout mList;
     private TextView mAccountTitle;
+    private TextView mAccountAvatar;
+    /** The card the next rows go into (see section()). */
+    private LinearLayout mCard;
     private TextView mAccountText;
     private TextView mClaudeVersion;
     /** "Log out": hidden while there is no account. */
@@ -75,44 +80,48 @@ public class ClaudedroidSettingsActivity extends Activity {
 
     private void build() {
         section(R.string.claudedroid_settings_account);
-        View account = row(getString(R.string.claudedroid_setup_login_checking), "…", v -> openStep(ClaudedroidSetupActivity.STEP_LOGIN));
+        View account = row(0, getString(R.string.claudedroid_setup_login_checking), "…", v -> openStep(ClaudedroidSetupActivity.STEP_LOGIN));
         mAccountTitle = account.findViewWithTag("title");
         mAccountText = account.findViewWithTag("text");
-        mLogout = row(getString(R.string.claudedroid_settings_logout), getString(R.string.claudedroid_settings_logout_text), v -> confirmLogout());
+        mAccountAvatar = account.findViewWithTag("avatar");
+        mAccountTitle.setSingleLine(true);
+        mAccountTitle.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        mLogout = row(R.drawable.claudedroid_ic_logout, getString(R.string.claudedroid_settings_logout),
+            getString(R.string.claudedroid_settings_logout_text), v -> confirmLogout());
         mLogout.<TextView>findViewWithTag("title").setTextColor(ClaudedroidTheme.color(this, R.attr.cdError));
         mLogout.setVisibility(View.GONE);
 
         section(R.string.claudedroid_settings_appearance);
-        row(getString(R.string.claudedroid_menu_theme), getString(ClaudedroidTheme.nameOf(mTheme)),
+        row(R.drawable.claudedroid_ic_theme, getString(R.string.claudedroid_menu_theme), getString(ClaudedroidTheme.nameOf(mTheme)),
             v -> openStep(ClaudedroidSetupActivity.STEP_THEME));
-        row(getString(R.string.claudedroid_settings_language), getString(ClaudedroidLocale.nameOf(mLanguage)),
+        row(R.drawable.claudedroid_ic_language, getString(R.string.claudedroid_settings_language), getString(ClaudedroidLocale.nameOf(mLanguage)),
             v -> chooseLanguage());
 
         section(R.string.claudedroid_settings_work);
         ClaudedroidProjects.Project project = ClaudedroidProjects.current(this);
-        row(getString(R.string.claudedroid_project_title), project.name + "  ·  " + project.path,
+        row(R.drawable.claudedroid_ic_folder, getString(R.string.claudedroid_project_title), project.name + "  ·  " + ClaudedroidChat.shortenPath(project.path),
             v -> ClaudedroidProjects.showPicker(this, chosen -> {
                 if (ClaudedroidChat.get(this).switchProject(chosen)) recreate();
                 else Toast.makeText(this, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
             }));
-        row(getString(R.string.claudedroid_menu_tools), getString(R.string.claudedroid_settings_tools_text),
+        row(R.drawable.claudedroid_ic_tools, getString(R.string.claudedroid_menu_tools), getString(R.string.claudedroid_settings_tools_text),
             v -> openStep(ClaudedroidSetupActivity.STEP_TOOLS));
-        row(getString(R.string.claudedroid_menu_terminal), getString(R.string.claudedroid_settings_terminal_text),
+        row(R.drawable.claudedroid_ic_terminal, getString(R.string.claudedroid_menu_terminal), getString(R.string.claudedroid_settings_terminal_text),
             v -> startActivity(new Intent(this, TermuxActivity.class)));
 
         section(R.string.claudedroid_settings_about);
-        View app = row("Claudedroid " + BuildConfig.VERSION_NAME, getString(R.string.claudedroid_settings_update_checking),
+        View app = row(R.drawable.claudedroid_ic_info, "Claudedroid " + BuildConfig.VERSION_NAME, getString(R.string.claudedroid_settings_update_checking),
             v -> openUrl(REPO_URL + "/releases/latest"));
         checkAppUpdate(app.findViewWithTag("text"));
-        View version = row(getString(R.string.claudedroid_settings_claude_version), "…", v -> confirmClaudeUpdate());
+        View version = row(R.drawable.claudedroid_ic_update, getString(R.string.claudedroid_settings_claude_version), "…", v -> confirmClaudeUpdate());
         mClaudeVersion = version.findViewWithTag("text");
         if (sUpdatingClaude) mClaudeVersion.setText(R.string.claudedroid_settings_claude_updating);
         else loadClaudeVersion();
-        row(getString(R.string.claudedroid_settings_guide), GUIDE_URL.replace("https://", ""), v -> openUrl(GUIDE_URL));
-        row(getString(R.string.claudedroid_settings_source), REPO_URL.replace("https://", ""), v -> openUrl(REPO_URL));
-        row(getString(R.string.claudedroid_settings_report), getString(R.string.claudedroid_settings_report_text),
+        row(R.drawable.claudedroid_ic_book, getString(R.string.claudedroid_settings_guide), GUIDE_URL.replace("https://", ""), v -> openUrl(GUIDE_URL));
+        row(R.drawable.claudedroid_ic_code, getString(R.string.claudedroid_settings_source), REPO_URL.replace("https://", ""), v -> openUrl(REPO_URL));
+        row(R.drawable.claudedroid_ic_report, getString(R.string.claudedroid_settings_report), getString(R.string.claudedroid_settings_report_text),
             v -> openUrl(REPO_URL + "/issues/new"));
-        row(getString(R.string.claudedroid_settings_licenses), getString(R.string.claudedroid_settings_licenses_text),
+        row(R.drawable.claudedroid_ic_license, getString(R.string.claudedroid_settings_licenses), getString(R.string.claudedroid_settings_licenses_text),
             v -> openUrl(REPO_URL + "#license-and-credits"));
     }
 
@@ -126,12 +135,15 @@ public class ClaudedroidSettingsActivity extends Activity {
             if (account != null && account.optBoolean("loggedIn")) {
                 String email = account.optString("email");
                 mAccountTitle.setText(email.isEmpty() ? getString(R.string.claudedroid_setup_logged_in) : email);
+                mAccountAvatar.setText(email.isEmpty() ? "✓" : email.substring(0, 1).toUpperCase());
                 mAccountText.setText(describePlan(account));
             } else if (apiKey) {
                 mAccountTitle.setText(R.string.claudedroid_login_api_key);
+                mAccountAvatar.setText("⚿");
                 mAccountText.setText(R.string.claudedroid_settings_change_account);
             } else {
                 mAccountTitle.setText(R.string.claudedroid_settings_logged_out);
+                mAccountAvatar.setText("?");
                 mAccountText.setText(R.string.claudedroid_settings_log_in);
             }
         });
@@ -164,17 +176,18 @@ public class ClaudedroidSettingsActivity extends Activity {
     // ---------------------------------------------------------------- appearance
 
     private void chooseLanguage() {
-        String[] languages = {ClaudedroidLocale.ENGLISH, ClaudedroidLocale.SPANISH};
-        String[] names = {getString(R.string.claudedroid_language_english), getString(R.string.claudedroid_language_spanish)};
-        int checked = ClaudedroidLocale.SPANISH.equals(mLanguage) ? 1 : 0;
-        new AlertDialog.Builder(this)
-            .setTitle(R.string.claudedroid_settings_language)
-            .setSingleChoiceItems(names, checked, (dialog, which) -> {
-                dialog.dismiss();
-                ClaudedroidLocale.set(this, languages[which]);
-                recreate();
-            })
+        new ClaudedroidSheet(this, getString(R.string.claudedroid_settings_language))
+            .option(getString(R.string.claudedroid_language_english), null, ClaudedroidLocale.ENGLISH.equals(mLanguage),
+                () -> setLanguage(ClaudedroidLocale.ENGLISH))
+            .option(getString(R.string.claudedroid_language_spanish), null, ClaudedroidLocale.SPANISH.equals(mLanguage),
+                () -> setLanguage(ClaudedroidLocale.SPANISH))
             .show();
+    }
+
+    private void setLanguage(String language) {
+        if (language.equals(mLanguage)) return;
+        ClaudedroidLocale.set(this, language);
+        recreate();
     }
 
     // ---------------------------------------------------------------- about
@@ -310,19 +323,44 @@ public class ClaudedroidSettingsActivity extends Activity {
         }
     }
 
+    /** A section: its title and a rounded card that the next rows go into. */
     private void section(int titleRes) {
-        TextView title = text(13, getColor(R.color.claudedroid_orange));
+        TextView title = text(13, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
         title.setText(titleRes);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setPadding(dp(20), dp(24), dp(20), dp(6));
+        title.setPadding(dp(32), dp(22), dp(20), dp(8));
         mList.addView(title);
+
+        mCard = new LinearLayout(this);
+        mCard.setOrientation(LinearLayout.VERTICAL);
+        mCard.setBackgroundResource(R.drawable.claudedroid_card);
+        mCard.setClipToOutline(true); // the rows' ripple keeps the rounded corners
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMargins(dp(16), 0, dp(16), 0);
+        mList.addView(mCard, params);
     }
 
-    /** A row with a title and a text; tappable when listener is not null. Views tagged "title" and "text". */
-    private View row(String titleValue, String textValue, @Nullable View.OnClickListener listener) {
+    /**
+     * A row of the current card: an icon (0: a circle with a letter, tagged "avatar"), a title,
+     * a text and an arrow when tappable. Views tagged "title" and "text".
+     */
+    private View row(int icon, String titleValue, String textValue, @Nullable View.OnClickListener listener) {
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        if (mCard.getChildCount() > 0) {
+            // A thin line between rows, starting after the icon.
+            View divider = new View(this);
+            divider.setBackgroundColor(ClaudedroidTheme.color(this, R.attr.cdTrack));
+            LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
+            dividerParams.setMarginStart(dp(68));
+            outer.addView(divider, dividerParams);
+        }
+
         LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(dp(20), dp(12), dp(20), dp(12));
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(12), dp(14), dp(12));
+        row.setMinimumHeight(dp(64));
         if (listener != null) {
             TypedValue ripple = new TypedValue();
             getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
@@ -330,18 +368,45 @@ public class ClaudedroidSettingsActivity extends Activity {
             row.setOnClickListener(listener);
         }
 
+        if (icon != 0) {
+            ImageView image = new ImageView(this);
+            image.setImageResource(icon);
+            image.setBackgroundResource(R.drawable.claudedroid_icon_circle);
+            image.setPadding(dp(8), dp(8), dp(8), dp(8));
+            row.addView(image, new LinearLayout.LayoutParams(dp(38), dp(38)));
+        } else {
+            TextView avatar = text(17, getColor(R.color.claudedroid_orange));
+            avatar.setTypeface(Typeface.DEFAULT_BOLD);
+            avatar.setGravity(Gravity.CENTER);
+            avatar.setBackgroundResource(R.drawable.claudedroid_icon_circle);
+            avatar.setTag("avatar");
+            row.addView(avatar, new LinearLayout.LayoutParams(dp(38), dp(38)));
+        }
+
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.setPadding(dp(14), 0, dp(8), 0);
         TextView title = text(16, ClaudedroidTheme.color(this, R.attr.cdText));
         title.setText(titleValue);
         title.setTag("title");
-        row.addView(title);
+        labels.addView(title);
         TextView text = text(13, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
         text.setText(textValue);
         text.setTag("text");
+        text.setPadding(0, dp(2), 0, 0);
         text.setVisibility(textValue.isEmpty() ? View.GONE : View.VISIBLE);
-        row.addView(text);
+        labels.addView(text);
+        row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
-        mList.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return row;
+        if (listener != null) {
+            TextView arrow = text(22, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
+            arrow.setText("›");
+            row.addView(arrow);
+        }
+
+        outer.addView(row);
+        mCard.addView(outer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return outer;
     }
 
     private TextView text(int sp, int color) {

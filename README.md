@@ -95,8 +95,8 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
   with **Allow / Deny** buttons in the notification. It keeps working with the screen off.
 - **New chat and history:** the **+** button at the top; the old chat is kept. The clock button opens
   earlier chats and exports the current one as Markdown. The chat continues where you left it when you reopen the app.
-- **Model:** the button above the message box: your plan's default, Opus, Sonnet or Haiku.
-- **Pictures:** the picture button sends a photo from the camera or the gallery.
+- **Model:** the button above the message box opens the same list as `/model` in Claude Code, with the exact versions (Opus 5.5, Sonnet 5.5, Haiku 5.5...) and older ones under **More models**.
+- **Pictures:** the picture button sends a photo from the camera or the gallery; the ✕ on a picture removes it before sending.
 - **Questions and plans:** answer Claude's questions with options, and approve its plan in Plan mode, right in the chat.
 - **Tool details:** tap a tool line to see the change (red and green) or the command's output.
 - **Copy and share:** long-press a message. From other apps, **Share → Claudedroid** sends text or a picture to the chat.

@@ -33,7 +33,7 @@
     <string name="claudedroid_chat_send">Send</string>
     <string name="claudedroid_chat_stop">Stop</string>
     <string name="claudedroid_chat_new">New chat</string>
-    <string name="claudedroid_chat_new_confirm">Start a new chat? This conversation will be closed.</string>
+    <string name="claudedroid_chat_new_confirm">Start a new chat? This one is kept in Earlier chats.</string>
     <string name="claudedroid_chat_terminal">Open the terminal</string>
     <string name="claudedroid_chat_thinking">Claude is working…</string>
     <string name="claudedroid_chat_mode_default">Ask first</string>
@@ -241,4 +241,13 @@
     <string name="claudedroid_settings_claude_updating">Updating… (it can take a few minutes)</string>
     <string name="claudedroid_settings_claude_tap_update">tap to update</string>
     <string name="claudedroid_settings_claude_update_failed">Could not update.</string>
+    <!-- v1.1: redesigned panels -->
+    <string name="claudedroid_mode_title">Permissions</string>
+    <string name="claudedroid_mode_default_text">Asks before editing files or running commands</string>
+    <string name="claudedroid_mode_acceptEdits_text">Edits files by itself, asks before commands</string>
+    <string name="claudedroid_mode_plan_text">Only reads and plans; you approve the plan</string>
+    <string name="claudedroid_model_more">More models</string>
+    <string name="claudedroid_model_loading">Getting the full list of models from Claude Code…</string>
+    <string name="claudedroid_model_note">Changes right away, also in the middle of a chat.</string>
+    <string name="claudedroid_tool_running">running</string>
 </resources>

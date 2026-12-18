@@ -86,6 +86,26 @@ final class ClaudedroidChat {
         void onItemChanged(Item item);
         void onBusyChanged(boolean busy);
         void onCleared();
+        /** Claude Code sent its list of models. */
+        void onModelsChanged();
+    }
+
+    /** A model Claude Code offers (the same list as /model in the terminal). */
+    static final class Model {
+        /** What to pass to --model / set_model: "default", "opus", "claude-opus-5"... */
+        final String value;
+        /** "Opus 5.5", "Default (recommended)"... */
+        final String name;
+        final String description;
+        /** Older models, shown under "More models". */
+        final boolean more;
+
+        Model(String value, String name, String description, boolean more) {
+            this.value = value;
+            this.name = name;
+            this.description = description;
+            this.more = more;
+        }
     }
 
     /** Claude asks the user questions with options. */
@@ -96,8 +116,9 @@ final class ClaudedroidChat {
     /** Permission modes, in the order the mode button cycles through them (like Shift+Tab). */
     static final String[] MODES = {"default", "acceptEdits", "plan"};
 
-    /** Models of the model button: "" is the account's default. */
-    static final String[] MODELS = {"", "opus", "sonnet", "haiku"};
+    /** Until Claude Code has sent its list: the aliases every version knows. */
+    private static final String[][] FALLBACK_MODELS = {
+        {"default", "Default"}, {"opus", "Opus"}, {"sonnet", "Sonnet"}, {"haiku", "Haiku"}};
 
     private static final String LOG_TAG = "ClaudedroidChat";
     private static final int MAX_SAVED_ITEMS = 200;
@@ -135,6 +156,8 @@ final class ClaudedroidChat {
     private boolean mRestartAfterTurn;
     /** Index of the first item of the current turn, to find its reply for the notification. */
     private int mTurnStart;
+    /** Id of the "initialize" request: its answer has the list of models. */
+    private String mInitRequestId;
 
     static synchronized ClaudedroidChat get(Context context) {
         if (sInstance == null) {
@@ -180,9 +203,57 @@ final class ClaudedroidChat {
     boolean isBusy() { return mBusy; }
     String getMode() { return MODES[mMode]; }
 
-    /** "", "opus", "sonnet" or "haiku" (for every project). */
+    /** The chosen model ("default", "opus", "claude-opus-5"...), the same for every project. */
     String getModel() {
-        return mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_MODEL, "");
+        String model = mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_MODEL, "");
+        return model.isEmpty() ? "default" : model;
+    }
+
+    private static File getModelsFile() {
+        return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/models.json");
+    }
+
+    /** The models Claude Code offers (saved from its last start), or the basic aliases. */
+    List<Model> getModels() {
+        List<Model> models = new ArrayList<>();
+        try {
+            JSONArray array = new JSONArray(ClaudedroidTheme.readFile(getModelsFile()));
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject model = array.getJSONObject(i);
+                String value = model.optString("value");
+                if (value.isEmpty()) continue;
+                models.add(new Model(value, model.optString("displayName", value),
+                    model.optString("description"), model.optBoolean("overflow")));
+            }
+        } catch (Exception ignored) {}
+        if (models.isEmpty())
+            for (String[] model : FALLBACK_MODELS) models.add(new Model(model[0], model[1], "", false));
+        return models;
+    }
+
+    boolean hasModelList() {
+        return getModelsFile().length() > 0;
+    }
+
+    /** The chosen model's name ("Opus 5.5"); "Default" shows the model it stands for. */
+    String getModelName() {
+        String chosen = getModel();
+        for (Model model : getModels())
+            if (model.value.equals(chosen)) {
+                if (!"default".equals(chosen)) return model.name;
+                // "Opus 5.5 · For complex work…": the name is before the dot.
+                int dot = model.description.indexOf(" · ");
+                return dot > 0 ? model.description.substring(0, dot) : model.name;
+            }
+        return chosen.isEmpty() ? chosen : Character.toUpperCase(chosen.charAt(0)) + chosen.substring(1);
+    }
+
+    /**
+     * Starts Claude Code without a message when the list of models is not known yet: its
+     * first answer (to "initialize") has it. No message is sent, so it costs nothing.
+     */
+    void loadModels() {
+        if (mProcess == null && !mBusy && !hasModelList()) startProcess();
     }
 
     /**
@@ -193,7 +264,7 @@ final class ClaudedroidChat {
         if (model.equals(getModel())) return;
         mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_MODEL, model).apply();
         if (mProcess == null) return;
-        if (!model.isEmpty()) {
+        if (!"default".equals(model)) {
             try {
                 sendControlRequest(new JSONObject().put("model", model), "set_model");
             } catch (JSONException ignored) {}
@@ -346,6 +417,14 @@ final class ClaudedroidChat {
         }
     }
 
+    /** A permission mode of {@link #MODES}. */
+    void setMode(String mode) {
+        int index = java.util.Arrays.asList(MODES).indexOf(mode);
+        if (index < 0 || index == mMode) return;
+        mMode = (index + MODES.length - 1) % MODES.length;
+        cycleMode();
+    }
+
     /** Next permission mode: Ask → Auto-accept edits → Plan. */
     void cycleMode() {
         mMode = (mMode + 1) % MODES.length;
@@ -390,7 +469,7 @@ final class ClaudedroidChat {
         command.add("--permission-mode");
         command.add(MODES[mMode]);
         String model = getModel();
-        if (!model.isEmpty()) {
+        if (!"default".equals(model)) {
             command.add("--model");
             command.add(model);
         }
@@ -415,7 +494,7 @@ final class ClaudedroidChat {
         mProcess = process;
         mStdin = process.getOutputStream();
         mStderrTail.clear();
-        sendControlRequest(new JSONObject(), "initialize");
+        mInitRequestId = sendControlRequest(new JSONObject(), "initialize");
 
         new Thread(() -> readStdout(process), "claudedroid-chat-out").start();
         new Thread(() -> readStderr(process), "claudedroid-chat-err").start();
@@ -502,13 +581,16 @@ final class ClaudedroidChat {
         }
     }
 
-    private void sendControlRequest(JSONObject request, String subtype) {
+    /** Returns the request's id. */
+    private String sendControlRequest(JSONObject request, String subtype) {
+        String id = UUID.randomUUID().toString();
         try {
             write(new JSONObject()
                 .put("type", "control_request")
-                .put("request_id", UUID.randomUUID().toString())
+                .put("request_id", id)
                 .put("request", request.put("subtype", subtype)));
         } catch (JSONException ignored) {}
+        return id;
     }
 
     // ---------------------------------------------------------------- protocol
@@ -532,6 +614,9 @@ final class ClaudedroidChat {
                 break;
             case "control_request":
                 handleControlRequest(message);
+                break;
+            case "control_response":
+                handleControlResponse(message.optJSONObject("response"));
                 break;
             case "result":
                 handleResult(message);
@@ -624,6 +709,16 @@ final class ClaudedroidChat {
 
     private static String limit(String text) {
         return text.length() > MAX_SAVED_DETAIL ? text.substring(0, MAX_SAVED_DETAIL) + "\n…" : text;
+    }
+
+    /** The answer to "initialize" has the models of this account: kept for the model button. */
+    private void handleControlResponse(@Nullable JSONObject response) {
+        if (response == null || !response.optString("request_id").equals(mInitRequestId)) return;
+        JSONObject result = response.optJSONObject("response");
+        JSONArray models = result == null ? null : result.optJSONArray("models");
+        if (models == null || models.length() == 0) return;
+        ClaudedroidTheme.writeFile(getModelsFile(), models.toString());
+        if (mListener != null) mListener.onModelsChanged();
     }
 
     private void handleControlRequest(JSONObject message) throws JSONException {

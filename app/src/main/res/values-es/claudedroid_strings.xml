@@ -31,7 +31,7 @@
     <string name="claudedroid_chat_send">Enviar</string>
     <string name="claudedroid_chat_stop">Detener</string>
     <string name="claudedroid_chat_new">Chat nuevo</string>
-    <string name="claudedroid_chat_new_confirm">¿Empezar un chat nuevo? Se cierra esta conversación.</string>
+    <string name="claudedroid_chat_new_confirm">¿Empezar un chat nuevo? Este queda guardado en Chats anteriores.</string>
     <string name="claudedroid_chat_terminal">Abrir la terminal</string>
     <string name="claudedroid_chat_thinking">Claude está trabajando…</string>
     <string name="claudedroid_chat_mode_default">Preguntar</string>
@@ -236,4 +236,13 @@
     <string name="claudedroid_settings_claude_updating">Actualizando… (puede tardar unos minutos)</string>
     <string name="claudedroid_settings_claude_tap_update">tocá para actualizar</string>
     <string name="claudedroid_settings_claude_update_failed">No se pudo actualizar.</string>
+    <!-- v1.1: paneles rediseñados -->
+    <string name="claudedroid_mode_title">Permisos</string>
+    <string name="claudedroid_mode_default_text">Pregunta antes de editar archivos o ejecutar comandos</string>
+    <string name="claudedroid_mode_acceptEdits_text">Edita archivos solo, pregunta antes de ejecutar comandos</string>
+    <string name="claudedroid_mode_plan_text">Solo lee y planea; vos aprobás el plan</string>
+    <string name="claudedroid_model_more">Más modelos</string>
+    <string name="claudedroid_model_loading">Pidiéndole a Claude Code la lista completa de modelos…</string>
+    <string name="claudedroid_model_note">Cambia al instante, también en medio de un chat.</string>
+    <string name="claudedroid_tool_running">trabajando</string>
 </resources>

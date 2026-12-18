@@ -14,6 +14,7 @@
         <item name="android:navigationBarColor">?attr/cdBackground</item>
         <item name="android:colorAccent">@color/claudedroid_orange</item>
         <item name="android:textColorPrimary">?attr/cdText</item>
+        <item name="android:alertDialogTheme">@style/Theme.Claudedroid.Dialog</item>
     </style>
 
     <style name="Theme.Claudedroid.Black" parent="Theme.Claudedroid.Install">
@@ -44,5 +45,44 @@
         <item name="android:navigationBarColor">?attr/cdBackground</item>
         <item name="android:colorAccent">@color/claudedroid_orange</item>
         <item name="android:textColorPrimary">?attr/cdText</item>
+        <item name="android:alertDialogTheme">@style/Theme.Claudedroid.Dialog.Light</item>
+    </style>
+
+    <!-- Dialogs in the app's colors: the theme's surface, rounded corners, orange buttons. The
+         cd* attributes come from the screen's theme (dialogs inherit it). -->
+    <style name="Theme.Claudedroid.Dialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/claudedroid_dialog</item>
+        <item name="android:textColorPrimary">?attr/cdText</item>
+        <item name="android:textColorSecondary">?attr/cdTextSecondary</item>
+        <item name="android:textColorAlertDialogListItem">?attr/cdText</item>
+        <item name="android:colorAccent">@color/claudedroid_orange</item>
+        <item name="android:buttonBarButtonStyle">@style/ClaudedroidDialogButton</item>
+    </style>
+
+    <style name="Theme.Claudedroid.Dialog.Light" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/claudedroid_dialog</item>
+        <item name="android:textColorPrimary">?attr/cdText</item>
+        <item name="android:textColorSecondary">?attr/cdTextSecondary</item>
+        <item name="android:textColorAlertDialogListItem">?attr/cdText</item>
+        <item name="android:colorAccent">@color/claudedroid_orange</item>
+        <item name="android:buttonBarButtonStyle">@style/ClaudedroidDialogButton</item>
+    </style>
+
+    <style name="ClaudedroidDialogButton" parent="@android:style/Widget.Material.Button.Borderless.Colored">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- Panels that slide up from the bottom (ClaudedroidSheet.java). -->
+    <style name="Theme.Claudedroid.Sheet" parent="@android:style/Theme.Material.Dialog.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:backgroundDimAmount">0.5</item>
+        <item name="android:windowAnimationStyle">@style/ClaudedroidSheetAnimation</item>
+    </style>
+
+    <style name="ClaudedroidSheetAnimation">
+        <item name="android:windowEnterAnimation">@anim/claudedroid_sheet_in</item>
+        <item name="android:windowExitAnimation">@anim/claudedroid_sheet_out</item>
     </style>
 </resources>

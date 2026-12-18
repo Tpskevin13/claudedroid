@@ -224,27 +224,20 @@ final class ClaudedroidProjects {
         void onChosen(Project project);
     }
 
-    /** List of projects plus "New project", "Add a folder" and "Remove a project". */
+    /** Panel with the projects plus "New project", "Add a folder" and "Remove a project". */
     static void showPicker(Activity activity, OnChosen onChosen) {
         List<Project> projects = list(activity);
         String currentId = current(activity).id;
-        List<String> labels = new ArrayList<>();
+        ClaudedroidSheet sheet = new ClaudedroidSheet(activity, activity.getString(R.string.claudedroid_project_title));
         for (Project project : projects)
-            labels.add((project.id.equals(currentId) ? "✓  " : "     ") + project.name
-                + (project.isGeneral() ? "" : "  ·  " + project.path));
-        labels.add("+  " + activity.getString(R.string.claudedroid_project_new));
-        labels.add("+  " + activity.getString(R.string.claudedroid_project_add_folder));
-        if (projects.size() > 1) labels.add("–  " + activity.getString(R.string.claudedroid_project_remove));
-
-        new AlertDialog.Builder(activity)
-            .setTitle(R.string.claudedroid_project_title)
-            .setItems(labels.toArray(new String[0]), (dialog, which) -> {
-                if (which < projects.size()) onChosen.onChosen(projects.get(which));
-                else if (which == projects.size()) askName(activity, onChosen);
-                else if (which == projects.size() + 1) askFolder(activity, onChosen);
-                else showRemove(activity, projects.subList(1, projects.size()));
-            })
-            .show();
+            sheet.option(project.name, project.isGeneral() ? "~" : project.path, project.id.equals(currentId),
+                () -> onChosen.onChosen(project));
+        sheet.action("+  " + activity.getString(R.string.claudedroid_project_new), () -> askName(activity, onChosen));
+        sheet.action("+  " + activity.getString(R.string.claudedroid_project_add_folder), () -> askFolder(activity, onChosen));
+        if (projects.size() > 1)
+            sheet.action("–  " + activity.getString(R.string.claudedroid_project_remove),
+                () -> showRemove(activity, projects.subList(1, projects.size())));
+        sheet.show();
     }
 
     private static void askName(Activity activity, OnChosen onChosen) {
@@ -279,26 +272,21 @@ final class ClaudedroidProjects {
     }
 
     private static void showRemove(Activity activity, List<Project> projects) {
-        String[] names = new String[projects.size()];
-        for (int i = 0; i < names.length; i++) names[i] = projects.get(i).name + "  ·  " + projects.get(i).path;
-        new AlertDialog.Builder(activity)
-            .setTitle(R.string.claudedroid_project_remove)
-            .setItems(names, (dialog, which) -> {
-                Project project = projects.get(which);
-                new AlertDialog.Builder(activity)
-                    .setMessage(activity.getString(R.string.claudedroid_project_remove_confirm, project.name, project.path))
-                    .setPositiveButton(R.string.claudedroid_project_remove_button, (d, w) -> {
-                        boolean wasCurrent = project.id.equals(current(activity).id);
-                        if (wasCurrent && !ClaudedroidChat.get(activity).switchProject(general(activity))) {
-                            Toast.makeText(activity, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
-                            return;
-                        }
-                        remove(activity, project);
-                    })
-                    .setNegativeButton(R.string.claudedroid_chat_cancel, null)
-                    .show();
-            })
-            .show();
+        ClaudedroidSheet sheet = new ClaudedroidSheet(activity, activity.getString(R.string.claudedroid_project_remove));
+        for (Project project : projects)
+            sheet.option(project.name, project.path, false, () -> new AlertDialog.Builder(activity)
+                .setMessage(activity.getString(R.string.claudedroid_project_remove_confirm, project.name, project.path))
+                .setPositiveButton(R.string.claudedroid_project_remove_button, (d, w) -> {
+                    boolean wasCurrent = project.id.equals(current(activity).id);
+                    if (wasCurrent && !ClaudedroidChat.get(activity).switchProject(general(activity))) {
+                        Toast.makeText(activity, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    remove(activity, project);
+                })
+                .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+                .show());
+        sheet.show();
     }
 
     private static EditText dialogInput(Activity activity, int hintRes) {

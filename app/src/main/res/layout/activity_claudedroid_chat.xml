@@ -153,7 +153,7 @@
             android:paddingBottom="4dp" />
     </HorizontalScrollView>
 
-    <!-- Permission mode (tap: next mode) and model (tap: choose). -->
+    <!-- Permission mode and model (tap: a panel to choose). -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -165,8 +165,8 @@
         <TextView
             android:id="@+id/claudedroid_chat_mode"
             android:layout_width="wrap_content"
-            android:layout_height="30dp"
-            android:background="@drawable/claudedroid_input"
+            android:layout_height="32dp"
+            android:background="@drawable/claudedroid_chip"
             android:gravity="center"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
@@ -176,13 +176,13 @@
         <TextView
             android:id="@+id/claudedroid_chat_model"
             android:layout_width="wrap_content"
-            android:layout_height="30dp"
+            android:layout_height="32dp"
             android:layout_marginStart="8dp"
-            android:background="@drawable/claudedroid_input"
+            android:background="@drawable/claudedroid_chip"
             android:gravity="center"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
-            android:textColor="?attr/cdTextSecondary"
+            android:textColor="?attr/cdText"
             android:textSize="13sp" />
     </LinearLayout>
 

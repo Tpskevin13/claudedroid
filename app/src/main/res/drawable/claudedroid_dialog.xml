@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid dialogs: the theme's surface with rounded corners (inset: room around it). -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="16dp">
+    <shape android:shape="rectangle">
+        <solid android:color="?attr/cdSurface" />
+        <corners android:radius="20dp" />
+    </shape>
+</inset>
