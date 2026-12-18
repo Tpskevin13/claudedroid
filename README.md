@@ -22,7 +22,7 @@ Claudedroid is a fork of [Termux](https://github.com/termux/termux-app) with its
    You can leave the app: the installation continues and a notification tells you when it is done.
 3. **Every time**, it opens a **chat screen** with Claude Code: message bubbles, a normal text box
    (autocorrect, dictation, paste) and **Allow / Deny** buttons when Claude wants to run a command or edit a file.
-   The button at the top cycles the permission mode (Ask first → Auto-edit → Plan).
+   The button above the message box cycles the permission mode (Ask first → Auto-edit → Plan).
 4. **The terminal is one tap away** (top-right button): it opens the full Claude Code on a clean screen,
    and a regular shell when you exit (`/exit`).
 
@@ -60,7 +60,9 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 | File | Change |
 | --- | --- |
 | `ClaudedroidInstallActivity.java`, `ClaudedroidInstaller.java` | Entry screen: installs with a progress bar, then opens the chat |
-| `ClaudedroidChatActivity.java`, `ClaudedroidChat.java` | Chat screen: runs `claude -p` in stream-json mode, saves the chat in `~/.claudedroid/chat.json` |
+| `ClaudedroidChatActivity.java`, `ClaudedroidChat.java` | Chat screen: runs `claude -p` in stream-json mode, saves the chat in `~/.claudedroid/chat.json` and earlier chats in `~/.claudedroid/history` |
+| `ClaudedroidImages.java` | Pictures for the chat (camera, gallery, Share): scaled to 1568 px in `~/.claudedroid/attachments` |
+| `ClaudedroidToolDetail.java` | What a tool call did: edits as a diff, commands with their output |
 | `ClaudedroidProcess.java` | Starts Termux programs without a terminal, inside proot |
 | `ClaudedroidSetupActivity.java` | First-run setup: theme, login, tools (also from the chat menu) |
 | `ClaudedroidTheme.java`, `res/values/claudedroid_styles.xml` | The four themes, also applied to the terminal and Claude Code |
@@ -77,7 +79,7 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 | `app/src/main/assets/claudedroid.sh` | Clears the screen and opens Claude Code in every session |
 | `ClaudedroidSetup.java` | Copies those scripts and installs proot from `assets/proot/` |
 | `termux-shared/.../shell/ClaudedroidProot.java` | Wraps every session in proot |
-| `ClaudedroidPermissions.java` | Asks for permissions (storage, microphone, battery) when the chat opens |
+| `ClaudedroidPermissions.java` | Asks for permissions (storage, microphone, battery) the first time the chat opens |
 | `TermuxConstants.java`, `app/build.gradle` | `com.claudedroid` id, arm64 only, short version names |
 | `TermuxInstaller.java` | Reports bootstrap progress and calls `ClaudedroidSetup` |
 | `res/drawable/ic_foreground.xml`, `mipmap-*` | Orange logo (`scripts/make_icons.py` regenerates the PNGs) |
@@ -91,7 +93,15 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 - **Shortcuts:** long-press the app icon for New chat, Settings and Terminal.
 - **Notifications:** while you are in another app, Claude notifies its replies and asks for permissions
   with **Allow / Deny** buttons in the notification. It keeps working with the screen off.
-- **New chat:** the **+** button at the top. The chat continues where you left it when you reopen the app.
+- **New chat and history:** the **+** button at the top; the old chat is kept. The clock button opens
+  earlier chats and exports the current one as Markdown. The chat continues where you left it when you reopen the app.
+- **Model:** the button above the message box: your plan's default, Opus, Sonnet or Haiku.
+- **Pictures:** the picture button sends a photo from the camera or the gallery.
+- **Questions and plans:** answer Claude's questions with options, and approve its plan in Plan mode, right in the chat.
+- **Tool details:** tap a tool line to see the change (red and green) or the command's output.
+- **Copy and share:** long-press a message. From other apps, **Share → Claudedroid** sends text or a picture to the chat.
+- **Terminal:** opens in the current project's folder.
+- **Updates:** Settings says when there is a new Claudedroid, and updates Claude Code with one tap.
 - **Stop an answer:** the send button turns into a stop button while Claude is working.
 - **Do not open Claude automatically:** `touch ~/.claudedroid/no-autostart` (delete it to go back).
 - **Retry the installation** if it failed (for example, no internet): tap **Try again** on the install screen

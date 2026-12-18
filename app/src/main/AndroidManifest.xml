@@ -56,7 +56,7 @@
         <activity
             android:name=".app.ClaudedroidSetupActivity"
             android:exported="false"
-            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
             android:label="@string/application_name"
             android:theme="@style/Theme.Claudedroid.Install"
             android:windowSoftInputMode="adjustResize" />
@@ -65,7 +65,7 @@
         <activity
             android:name=".app.ClaudedroidSettingsActivity"
             android:exported="false"
-            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
             android:label="@string/application_name"
             android:theme="@style/Theme.Claudedroid.Install" />
 
@@ -74,7 +74,7 @@
             android:name=".app.ClaudedroidChatActivity"
             android:exported="false"
             android:launchMode="singleTop"
-            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
             android:label="@string/application_name"
             android:theme="@style/Theme.Claudedroid.Install"
             android:windowSoftInputMode="adjustResize" />
@@ -82,13 +82,23 @@
         <activity
             android:name=".app.ClaudedroidInstallActivity"
             android:exported="true"
-            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
             android:label="@string/application_name"
             android:theme="@style/Theme.Claudedroid.Install">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Claudedroid: Share → Claudedroid puts a text or a picture into the chat. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
             </intent-filter>
 
             <meta-data
@@ -155,8 +165,10 @@
             tools:targetApi="n">
         </activity>
 
+        <!-- Claudedroid: off, sharing goes to the chat (ClaudedroidInstallActivity) instead. -->
         <activity-alias
             android:name=".app.api.file.FileShareReceiverActivity"
+            android:enabled="false"
             android:exported="true"
             android:targetActivity=".app.api.file.FileReceiverActivity">
 
@@ -249,6 +261,17 @@
         <receiver
             android:name=".app.ClaudedroidChatReceiver"
             android:exported="false" />
+
+        <!-- Claudedroid: where the camera app saves the photo to attach to the chat. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${TERMUX_PACKAGE_NAME}.claudedroid.camera"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/claudedroid_camera_paths" />
+        </provider>
 
         <service
             android:name=".app.RunCommandService"

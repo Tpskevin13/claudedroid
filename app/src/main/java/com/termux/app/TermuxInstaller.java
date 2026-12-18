@@ -68,6 +68,20 @@ final class TermuxInstaller {
     /** When not null, the progress dialog is not shown and progress is reported here. */
     static volatile ProgressListener sProgressListener;
 
+    /** Claudedroid: told when the bootstrap fails, instead of the Termux error dialog. */
+    public interface FailureListener { void onFailure(String message); }
+
+    /** When not null, bootstrap errors are reported here (the installer shows its own Retry). */
+    static volatile FailureListener sFailureListener;
+
+    /** Claudedroid: reports the error to {@link #sFailureListener}; returns false when there is none. */
+    private static boolean reportFailure(String message) {
+        FailureListener listener = sFailureListener;
+        if (listener == null) return false;
+        listener.onFailure(message);
+        return true;
+    }
+
     /** ByteArrayInputStream that exposes how much was read, to compute the percentage. */
     private static final class PositionInputStream extends ByteArrayInputStream {
         PositionInputStream(byte[] buf) { super(buf); }
@@ -91,6 +105,7 @@ final class TermuxInstaller {
             Logger.logError(LOG_TAG, "isFilesDirectoryAccessible: " + isFilesDirectoryAccessible);
             Logger.logError(LOG_TAG, bootstrapErrorMessage);
             sendBootstrapCrashReportNotification(activity, bootstrapErrorMessage);
+            if (reportFailure(bootstrapErrorMessage)) return;
             MessageDialogUtils.exitAppWithErrorMessage(activity,
                 activity.getString(R.string.bootstrap_error_title),
                 bootstrapErrorMessage);
@@ -108,6 +123,7 @@ final class TermuxInstaller {
 
             Logger.logError(LOG_TAG, bootstrapErrorMessage);
             sendBootstrapCrashReportNotification(activity, bootstrapErrorMessage);
+            if (reportFailure(bootstrapErrorMessage)) return;
             MessageDialogUtils.showMessage(activity,
                 activity.getString(R.string.bootstrap_error_title),
                 bootstrapErrorMessage, null);
@@ -266,6 +282,7 @@ final class TermuxInstaller {
 
         // Send a notification with the exception so that the user knows why bootstrap setup failed
         sendBootstrapCrashReportNotification(activity, message);
+        if (reportFailure(message)) return;
 
         activity.runOnUiThread(() -> {
             try {

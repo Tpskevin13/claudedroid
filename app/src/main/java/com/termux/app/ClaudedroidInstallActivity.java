@@ -2,7 +2,9 @@ package com.termux.app;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ClipData;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -101,6 +103,27 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
         }
     }
 
+    /**
+     * Share → Claudedroid: the text goes into the message box, a picture is attached. The chat
+     * opens in the app's own task (this screen opened in the task of the app that shared).
+     */
+    private static void addShared(Intent shared, Intent chat) {
+        CharSequence text = shared.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        String subject = shared.getStringExtra(Intent.EXTRA_SUBJECT);
+        String value = text == null ? "" : text.toString().trim();
+        if (subject != null && !subject.trim().isEmpty() && !value.contains(subject.trim()))
+            value = value.isEmpty() ? subject.trim() : subject.trim() + "\n" + value;
+        if (!value.isEmpty()) chat.putExtra(ClaudedroidChatActivity.EXTRA_SHARED_TEXT, value);
+        Uri image = shared.getParcelableExtra(Intent.EXTRA_STREAM);
+        String type = shared.getType();
+        if (image != null && type != null && type.startsWith("image/")) {
+            chat.setData(image);
+            chat.setClipData(ClipData.newRawUri("", image));
+            chat.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        }
+        chat.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
+
     private void openNext() {
         if (isFinishing()) return;
         Intent next = ClaudedroidSetupActivity.nextScreen(this);
@@ -114,6 +137,7 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
             startActivities(new Intent[]{next, new Intent(this, TermuxActivity.class)});
         } else {
             if (toChat && ACTION_NEW_CHAT.equals(action)) next.putExtra(ClaudedroidChatActivity.EXTRA_NEW_CHAT, true);
+            if (toChat && Intent.ACTION_SEND.equals(action)) addShared(getIntent(), next);
             startActivity(next);
         }
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);

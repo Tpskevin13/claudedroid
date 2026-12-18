@@ -7,7 +7,7 @@
     android:clipChildren="false"
     android:orientation="vertical">
 
-    <!-- Top bar: logo, title with the project (tap: change project), permission mode, new chat,
+    <!-- Top bar: logo, title with the project (tap: change project), earlier chats, new chat,
          terminal and settings. -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -53,20 +53,17 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/claudedroid_chat_mode"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:background="@drawable/claudedroid_input"
-            android:gravity="center"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:textColor="@color/claudedroid_orange"
-            android:textSize="13sp" />
+        <ImageButton
+            android:id="@+id/claudedroid_chat_history"
+            android:layout_width="44dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/claudedroid_history_title"
+            android:src="@drawable/claudedroid_ic_history" />
 
         <ImageButton
             android:id="@+id/claudedroid_chat_new"
-            android:layout_width="48dp"
+            android:layout_width="44dp"
             android:layout_height="48dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/claudedroid_chat_new"
@@ -74,7 +71,7 @@
 
         <ImageButton
             android:id="@+id/claudedroid_chat_terminal"
-            android:layout_width="48dp"
+            android:layout_width="44dp"
             android:layout_height="48dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/claudedroid_chat_terminal"
@@ -137,7 +134,59 @@
         android:textSize="13sp"
         android:visibility="gone" />
 
-    <!-- Message box, microphone and send / stop button. clipChildren: the microphone pulse can
+    <!-- Pictures to send with the next message (tap one to remove it). -->
+    <HorizontalScrollView
+        android:id="@+id/claudedroid_chat_attachments_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/claudedroid_chat_attachments"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp" />
+    </HorizontalScrollView>
+
+    <!-- Permission mode (tap: next mode) and model (tap: choose). -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="12dp">
+
+        <TextView
+            android:id="@+id/claudedroid_chat_mode"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:background="@drawable/claudedroid_input"
+            android:gravity="center"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="@color/claudedroid_orange"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/claudedroid_chat_model"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/claudedroid_input"
+            android:gravity="center"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="?attr/cdTextSecondary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Picture, message box, microphone and send / stop button. clipChildren: the microphone pulse can
          grow beyond its button. -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -150,6 +199,15 @@
         android:paddingTop="4dp"
         android:paddingEnd="12dp"
         android:paddingBottom="12dp">
+
+        <ImageButton
+            android:id="@+id/claudedroid_chat_attach"
+            android:layout_width="40dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="4dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/claudedroid_attach"
+            android:src="@drawable/claudedroid_ic_attach" />
 
         <EditText
             android:id="@+id/claudedroid_chat_input"

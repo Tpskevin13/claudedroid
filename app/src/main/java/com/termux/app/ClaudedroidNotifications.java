@@ -99,13 +99,14 @@ final class ClaudedroidNotifications {
     }
 
     /** Permission request with Allow / Deny buttons, answered by {@link ClaudedroidChatReceiver}. */
-    static void notifyPermission(Context context, String requestId, String tool, String detail) {
-        NotificationCompat.Builder builder = chat(context,
-            ClaudedroidLocale.getString(context, R.string.claudedroid_chat_permission, tool), detail)
-            .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_chat_deny),
-                ClaudedroidChatReceiver.answer(context, requestId, false))
-            .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_chat_allow),
-                ClaudedroidChatReceiver.answer(context, requestId, true));
+    static void notifyPermission(Context context, String requestId, String title, String detail, boolean buttons) {
+        if (detail.length() > 600) detail = detail.substring(0, 600) + "…";
+        NotificationCompat.Builder builder = chat(context, title, detail);
+        if (buttons)
+            builder.addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_chat_deny),
+                    ClaudedroidChatReceiver.answer(context, requestId, false))
+                .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_chat_allow),
+                    ClaudedroidChatReceiver.answer(context, requestId, true));
         notify(context, PERMISSION_ID, builder.build());
     }
 

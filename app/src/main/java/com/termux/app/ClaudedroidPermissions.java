@@ -30,11 +30,21 @@ final class ClaudedroidPermissions {
     };
     private static final String PREFS = "claudedroid";
     private static final String KEY_BATTERY_ASKED = "battery_optimization_asked";
+    private static final String KEY_PERMISSIONS_ASKED = "permissions_asked";
 
     private ClaudedroidPermissions() {}
 
-    /** Asks for missing permissions. Android stops showing the dialog once the user picks "don't ask again". */
+    /**
+     * Asks for the missing permissions the first time the chat opens. Not again later (the chat
+     * is recreated when the theme or language changes): the microphone asks by itself when used.
+     */
     static void requestOnStart(Activity activity) {
+        SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (prefs.getBoolean(KEY_PERMISSIONS_ASKED, false)) {
+            onRuntimePermissionsResult(activity); // ~/storage if allowed meanwhile
+            return;
+        }
+        prefs.edit().putBoolean(KEY_PERMISSIONS_ASKED, true).apply();
         List<String> missing = new ArrayList<>();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             for (String permission : RUNTIME_PERMISSIONS)

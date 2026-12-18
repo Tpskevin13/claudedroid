@@ -105,7 +105,9 @@ final class ClaudedroidProjects {
     static Project create(Context context, String name) {
         String folder = name.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]+", "-").replaceAll("^-+|-+$", "");
         if (folder.isEmpty()) return null;
-        Project project = new Project(uniqueId(context, folder), name.trim(), "~/projects/" + folder);
+        // The id is unique ("app", "app-2"...): it is also the folder, so two projects never share one.
+        String id = uniqueId(context, folder);
+        Project project = new Project(id, name.trim(), "~/projects/" + id);
         //noinspection ResultOfMethodCallIgnored
         project.getDirectory().mkdirs();
         add(project);
@@ -121,6 +123,9 @@ final class ClaudedroidProjects {
         path = ClaudedroidChat.shortenPath(path);
         String name = path.substring(path.lastIndexOf('/') + 1);
         if (name.isEmpty() || name.equals("~")) return null;
+        // The same folder twice: open the project that already has it.
+        for (Project existing : list(context))
+            if (!existing.isGeneral() && existing.path.equals(path)) return existing;
         Project project = new Project(uniqueId(context, name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]+", "-")), name, path);
         if (!project.getDirectory().isDirectory()) return null;
         add(project);
@@ -145,12 +150,30 @@ final class ClaudedroidProjects {
         writeJson(json);
         //noinspection ResultOfMethodCallIgnored
         getChatFile(project.id).delete();
+        File[] history = getHistoryDirectory(project.id).listFiles();
+        if (history != null) for (File file : history) //noinspection ResultOfMethodCallIgnored
+            file.delete();
+        //noinspection ResultOfMethodCallIgnored
+        getHistoryDirectory(project.id).delete();
     }
 
     /** Saved chat of a project. General keeps the file of earlier versions. */
     static File getChatFile(String projectId) {
         if (GENERAL.equals(projectId)) return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/chat.json");
         return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/chats/" + projectId + ".json");
+    }
+
+    /** Earlier chats of a project (one JSON file each). */
+    static File getHistoryDirectory(String projectId) {
+        return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/history/" + projectId);
+    }
+
+    /**
+     * ~/.claudedroid/current-dir: the current project's folder, for the terminal
+     * (profile.d/claudedroid.sh opens new sessions there).
+     */
+    static void writeCurrentDir(Project project) {
+        ClaudedroidTheme.writeFile(new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/current-dir"), project.path + "\n");
     }
 
     private static String uniqueId(Context context, String base) {
@@ -266,7 +289,10 @@ final class ClaudedroidProjects {
                     .setMessage(activity.getString(R.string.claudedroid_project_remove_confirm, project.name, project.path))
                     .setPositiveButton(R.string.claudedroid_project_remove_button, (d, w) -> {
                         boolean wasCurrent = project.id.equals(current(activity).id);
-                        if (wasCurrent && !ClaudedroidChat.get(activity).switchProject(general(activity))) return;
+                        if (wasCurrent && !ClaudedroidChat.get(activity).switchProject(general(activity))) {
+                            Toast.makeText(activity, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
+                            return;
+                        }
                         remove(activity, project);
                     })
                     .setNegativeButton(R.string.claudedroid_chat_cancel, null)

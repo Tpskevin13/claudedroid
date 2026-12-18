@@ -23,6 +23,8 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -38,6 +40,8 @@ public class ClaudedroidSettingsActivity extends Activity {
     private TextView mAccountTitle;
     private TextView mAccountText;
     private TextView mClaudeVersion;
+    /** "Log out": hidden while there is no account. */
+    private View mLogout;
     /** Theme and language this screen was built with: if they change, it is rebuilt. */
     private String mTheme;
     private String mLanguage;
@@ -74,8 +78,9 @@ public class ClaudedroidSettingsActivity extends Activity {
         View account = row(getString(R.string.claudedroid_setup_login_checking), "…", v -> openStep(ClaudedroidSetupActivity.STEP_LOGIN));
         mAccountTitle = account.findViewWithTag("title");
         mAccountText = account.findViewWithTag("text");
-        row(getString(R.string.claudedroid_settings_logout), getString(R.string.claudedroid_settings_logout_text), v -> confirmLogout())
-            .<TextView>findViewWithTag("title").setTextColor(ClaudedroidTheme.color(this, R.attr.cdError));
+        mLogout = row(getString(R.string.claudedroid_settings_logout), getString(R.string.claudedroid_settings_logout_text), v -> confirmLogout());
+        mLogout.<TextView>findViewWithTag("title").setTextColor(ClaudedroidTheme.color(this, R.attr.cdError));
+        mLogout.setVisibility(View.GONE);
 
         section(R.string.claudedroid_settings_appearance);
         row(getString(R.string.claudedroid_menu_theme), getString(ClaudedroidTheme.nameOf(mTheme)),
@@ -96,10 +101,13 @@ public class ClaudedroidSettingsActivity extends Activity {
             v -> startActivity(new Intent(this, TermuxActivity.class)));
 
         section(R.string.claudedroid_settings_about);
-        row("Claudedroid " + BuildConfig.VERSION_NAME, getString(R.string.claudedroid_settings_about_text), null);
-        View version = row(getString(R.string.claudedroid_settings_claude_version), "…", null);
+        View app = row("Claudedroid " + BuildConfig.VERSION_NAME, getString(R.string.claudedroid_settings_update_checking),
+            v -> openUrl(REPO_URL + "/releases/latest"));
+        checkAppUpdate(app.findViewWithTag("text"));
+        View version = row(getString(R.string.claudedroid_settings_claude_version), "…", v -> confirmClaudeUpdate());
         mClaudeVersion = version.findViewWithTag("text");
-        loadClaudeVersion();
+        if (sUpdatingClaude) mClaudeVersion.setText(R.string.claudedroid_settings_claude_updating);
+        else loadClaudeVersion();
         row(getString(R.string.claudedroid_settings_guide), GUIDE_URL.replace("https://", ""), v -> openUrl(GUIDE_URL));
         row(getString(R.string.claudedroid_settings_source), REPO_URL.replace("https://", ""), v -> openUrl(REPO_URL));
         row(getString(R.string.claudedroid_settings_report), getString(R.string.claudedroid_settings_report_text),
@@ -114,6 +122,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         ClaudedroidLogin.fetchAccount(this, account -> {
             if (isFinishing()) return;
             boolean apiKey = ClaudedroidLogin.hasApiKey();
+            mLogout.setVisibility(apiKey || account != null && account.optBoolean("loggedIn") ? View.VISIBLE : View.GONE);
             if (account != null && account.optBoolean("loggedIn")) {
                 String email = account.optString("email");
                 mAccountTitle.setText(email.isEmpty() ? getString(R.string.claudedroid_setup_logged_in) : email);
@@ -170,6 +179,102 @@ public class ClaudedroidSettingsActivity extends Activity {
 
     // ---------------------------------------------------------------- about
 
+    /** Asks GitHub for the latest release and says whether it is newer than this one. */
+    private void checkAppUpdate(TextView status) {
+        new Thread(() -> {
+            String latest = null;
+            try {
+                HttpURLConnection connection = (HttpURLConnection) new URL(
+                    "https://api.github.com/repos/Tpskevin13/claudedroid/releases/latest").openConnection();
+                connection.setConnectTimeout(10_000);
+                connection.setReadTimeout(10_000);
+                connection.setRequestProperty("Accept", "application/vnd.github+json");
+                try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                    StringBuilder body = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) body.append(line);
+                    latest = new JSONObject(body.toString()).optString("tag_name", null);
+                } finally {
+                    connection.disconnect();
+                }
+            } catch (Exception ignored) {}
+            final String tag = latest;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (tag == null) status.setText(R.string.claudedroid_settings_update_unknown);
+                else if (isNewer(tag, BuildConfig.VERSION_NAME)) {
+                    status.setText(getString(R.string.claudedroid_settings_update_available, tag));
+                    status.setTextColor(getColor(R.color.claudedroid_orange));
+                } else status.setText(R.string.claudedroid_settings_update_none);
+            });
+        }, "claudedroid-app-update").start();
+    }
+
+    /** "v1.1" vs "1.0": compares the numbers one by one. */
+    static boolean isNewer(String tag, String current) {
+        String[] a = tag.replaceAll("[^0-9.]", "").split("\\.");
+        String[] b = current.replaceAll("[^0-9.]", "").split("\\.");
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            int x = i < a.length && !a[i].isEmpty() ? Integer.parseInt(a[i]) : 0;
+            int y = i < b.length && !b[i].isEmpty() ? Integer.parseInt(b[i]) : 0;
+            if (x != y) return x > y;
+        }
+        return false;
+    }
+
+    /** True while "claude --update-now" runs (also if this screen is closed and opened again). */
+    private static volatile boolean sUpdatingClaude;
+
+    private void confirmClaudeUpdate() {
+        if (sUpdatingClaude) return;
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_settings_claude_update)
+            .setMessage(R.string.claudedroid_settings_claude_update_text)
+            .setPositiveButton(R.string.claudedroid_settings_claude_update_button, (dialog, which) -> updateClaude())
+            .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+            .show();
+    }
+
+    /**
+     * The launcher of the claude-code-android installer checks for a new version, downloads it,
+     * checks it and patches it for Android ("claude --update-now"). Then the chat starts the new
+     * version with its next message.
+     */
+    private void updateClaude() {
+        sUpdatingClaude = true;
+        mClaudeVersion.setText(R.string.claudedroid_settings_claude_updating);
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            String last = "";
+            int exitCode = -1;
+            try {
+                Process process = ClaudedroidProcess.startBash(app, true, "-c", "exec claude --update-now --version");
+                process.getOutputStream().close();
+                try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        line = line.replaceAll("\u001B\\[[0-9;?]*[A-Za-z]", "").trim();
+                        if (!line.isEmpty()) last = line;
+                    }
+                }
+                exitCode = process.waitFor();
+            } catch (Exception e) {
+                last = e.getMessage() == null ? "" : e.getMessage();
+            }
+            sUpdatingClaude = false;
+            final boolean success = exitCode == 0;
+            final String result = last;
+            runOnUiThread(() -> {
+                ClaudedroidChat.get(app).restart();
+                if (isDestroyed()) return;
+                if (success) mClaudeVersion.setText(result);
+                else mClaudeVersion.setText(getString(R.string.claudedroid_settings_claude_update_failed) + (result.isEmpty() ? "" : "\n" + result));
+            });
+        }, "claudedroid-claude-update").start();
+    }
+
     private void loadClaudeVersion() {
         new Thread(() -> {
             String version = "";
@@ -183,7 +288,8 @@ public class ClaudedroidSettingsActivity extends Activity {
                 }
                 process.waitFor();
             } catch (Exception ignored) {}
-            final String text = version.isEmpty() ? getString(R.string.claudedroid_settings_unknown) : version;
+            final String text = version.isEmpty() ? getString(R.string.claudedroid_settings_unknown)
+                : version + "  ·  " + getString(R.string.claudedroid_settings_claude_tap_update);
             runOnUiThread(() -> mClaudeVersion.setText(text));
         }, "claudedroid-version").start();
     }

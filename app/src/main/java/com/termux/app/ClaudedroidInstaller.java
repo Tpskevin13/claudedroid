@@ -129,8 +129,17 @@ final class ClaudedroidInstaller {
 
         TermuxInstaller.sProgressListener = percent -> mHandler.post(() ->
             mPercent = Math.max(mPercent, percent * BOOTSTRAP_END / 100f));
+        // A failed base system ends the installation with the Retry button (it never calls back).
+        TermuxInstaller.sFailureListener = message -> mHandler.post(() -> {
+            TermuxInstaller.sProgressListener = null;
+            TermuxInstaller.sFailureListener = null;
+            if (mState != State.RUNNING) return;
+            String firstLine = message.trim().split("\n", 2)[0];
+            finish(false, firstLine.length() > 300 ? firstLine.substring(0, 300) + "…" : firstLine);
+        });
         TermuxInstaller.setupBootstrapIfNeeded(activity, () -> {
             TermuxInstaller.sProgressListener = null;
+            TermuxInstaller.sFailureListener = null;
             mPercent = Math.max(mPercent, BOOTSTRAP_END);
             new Thread(this::runInstallScript, "claudedroid-install").start();
         });

@@ -16,6 +16,7 @@ import java.io.File;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -49,6 +50,8 @@ final class ClaudedroidLogin {
 
     /** How long to wait for the automatic link after the printed one appears. */
     private static final long AUTO_URL_WAIT_MS = 2000;
+    /** How long "claude auth status" may take. */
+    private static final long STATUS_TIMEOUT_MS = 30_000;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private Process mProcess;
@@ -67,17 +70,28 @@ final class ClaudedroidLogin {
     /** The account details from "claude auth status --json". Calls back on the main thread. */
     static void fetchAccount(Context context, AccountCallback callback) {
         Handler handler = new Handler(Looper.getMainLooper());
+        final Process[] running = {null};
+        final AtomicBoolean answered = new AtomicBoolean();
+        // Without network Claude Code can take very long: give up after a while instead of waiting forever.
+        handler.postDelayed(() -> {
+            if (!answered.compareAndSet(false, true)) return;
+            Process process = running[0];
+            if (process != null) process.destroy();
+            callback.onAccount(null);
+        }, STATUS_TIMEOUT_MS);
         new Thread(() -> {
             JSONObject account = null;
             try {
-                String output = run(context, "exec claude auth status --json");
+                String output = run(context, "exec claude auth status --json", running);
                 int start = output.indexOf("{");
                 if (start >= 0) account = new JSONObject(output.substring(start));
             } catch (Exception e) {
                 Logger.logDebug(LOG_TAG, "Could not check the login: " + e.getMessage());
             }
             final JSONObject result = account;
-            handler.post(() -> callback.onAccount(result));
+            handler.post(() -> {
+                if (answered.compareAndSet(false, true)) callback.onAccount(result);
+            });
         }, "claudedroid-auth-status").start();
     }
 
@@ -86,7 +100,7 @@ final class ClaudedroidLogin {
         Handler handler = new Handler(Looper.getMainLooper());
         new Thread(() -> {
             try {
-                run(context, "exec claude auth logout");
+                run(context, "exec claude auth logout", new Process[1]);
             } catch (Exception e) {
                 Logger.logDebug(LOG_TAG, "Logout failed: " + e.getMessage());
             }
@@ -96,8 +110,9 @@ final class ClaudedroidLogin {
     }
 
     /** Runs a bash command and returns its output (stdout and stderr). */
-    private static String run(Context context, String command) throws Exception {
+    private static String run(Context context, String command, Process[] running) throws Exception {
         Process process = ClaudedroidProcess.startBash(context, true, "-c", command);
+        running[0] = process;
         process.getOutputStream().close();
         StringBuilder output = new StringBuilder();
         try (BufferedReader reader = new BufferedReader(
