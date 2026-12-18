@@ -6,6 +6,8 @@
 
 <p align="center">An Android app that opens straight into <strong>Claude Code</strong>: no terminal setup, no commands.</p>
 
+<p align="center"><a href="https://tpskevin13.github.io/claudedroid/"><strong>Installation guide</strong></a> · <a href="../../releases/latest">Download</a></p>
+
 ## What it is
 
 Claudedroid is a fork of [Termux](https://github.com/termux/termux-app) with its own name, icon and
@@ -29,6 +31,7 @@ The app is in English, and in Spanish when the phone is set to Spanish.
 
 ## Install
 
+Follow the [installation guide](https://tpskevin13.github.io/claudedroid/) (requirements, permissions, troubleshooting).
 Download the APK from [Releases](../../releases), or build it:
 
 ```bash
