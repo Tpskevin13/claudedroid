@@ -19,9 +19,15 @@ import java.util.regex.Pattern;
 
 /**
  * Claudedroid: logs in to Claude Code without showing the terminal. Runs "claude auth login"
- * in the background: the app opens the link it prints in the browser and, if the page shows a
- * code, sends the code the user pastes. The API key option saves the key and points Claude Code
- * to it with the apiKeyHelper setting.
+ * in the background and opens its login page in the browser.
+ *
+ * Claude Code wants to open the browser itself with a link that comes back to it through
+ * http://localhost (the login then finishes by itself, with no code to copy). A small "xdg-open"
+ * script in front of PATH (and BROWSER) catches that link and saves it to
+ * ~/.claudedroid/login-url, and the app opens it. If it never arrives, the app opens the link
+ * Claude Code prints, whose page shows a code to paste.
+ *
+ * The API key option saves the key and points Claude Code to it with the apiKeyHelper setting.
  */
 final class ClaudedroidLogin {
 
@@ -38,6 +44,9 @@ final class ClaudedroidLogin {
 
     private static final String LOG_TAG = "ClaudedroidLogin";
     private static final Pattern URL = Pattern.compile("https://\\S+");
+
+    /** How long to wait for the automatic link after the printed one appears. */
+    private static final long AUTO_URL_WAIT_MS = 2000;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private Process mProcess;
@@ -73,10 +82,15 @@ final class ClaudedroidLogin {
     /** Starts "claude auth login" with SUBSCRIPTION or CONSOLE. */
     void start(Context context, String method, Listener listener) {
         cancel();
+        final File urlFile = getUrlFile();
+        //noinspection ResultOfMethodCallIgnored
+        urlFile.delete();
+        writeOpenScript();
         final Process process;
         try {
-            process = ClaudedroidProcess.startBash(context, true, "-c", "BROWSER=true exec claude auth login " + method);
-            // BROWSER=true: the app opens the link itself (see onUrl), Claude Code must not open it again.
+            process = ClaudedroidProcess.startBash(context, true, "-c",
+                "export PATH=\"$HOME/.claudedroid/bin:$PATH\" BROWSER=\"$HOME/.claudedroid/bin/xdg-open\"; "
+                    + "exec claude auth login " + method);
         } catch (Exception e) {
             listener.onFinished(false, e.getMessage());
             return;
@@ -97,7 +111,7 @@ final class ClaudedroidLogin {
                     Matcher matcher = URL.matcher(line);
                     if (!urlSent && matcher.find()) {
                         urlSent = true;
-                        final String url = matcher.group();
+                        final String url = waitForAutoUrl(urlFile, matcher.group());
                         mHandler.post(() -> { if (mProcess == process) listener.onUrl(url); });
                     } else {
                         lastLine = line;
@@ -116,6 +130,39 @@ final class ClaudedroidLogin {
                 Logger.logDebug(LOG_TAG, "Login output closed: " + e.getMessage());
             }
         }, "claudedroid-login").start();
+    }
+
+    /** The link Claude Code tried to open (comes back by itself), or the printed one. */
+    private static String waitForAutoUrl(File urlFile, String printedUrl) {
+        long end = System.currentTimeMillis() + AUTO_URL_WAIT_MS;
+        while (System.currentTimeMillis() < end) {
+            String url = ClaudedroidTheme.readFile(urlFile).trim();
+            if (url.startsWith("https://")) return url;
+            try {
+                Thread.sleep(150);
+            } catch (InterruptedException e) {
+                break;
+            }
+        }
+        return printedUrl;
+    }
+
+    private static File getUrlFile() {
+        return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/login-url");
+    }
+
+    /** ~/.claudedroid/bin/xdg-open: saves the link instead of opening it. */
+    private static void writeOpenScript() {
+        File script = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/bin/xdg-open");
+        ClaudedroidTheme.writeFile(script, "#!/data/data/com.termux/files/usr/bin/sh\n"
+            + "# Claudedroid: catches the login link so the app can open it (ClaudedroidLogin.java).\n"
+            + "printf '%s\\n' \"$1\" > \"$HOME/.claudedroid/login-url\"\n");
+        //noinspection ResultOfMethodCallIgnored
+        script.setExecutable(true, true);
+    }
+
+    boolean isRunning() {
+        return mProcess != null;
     }
 
     /** Sends the code shown by the browser page. */

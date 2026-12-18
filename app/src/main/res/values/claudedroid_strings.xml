@@ -85,9 +85,9 @@
     <string name="claudedroid_login_console_text">Pay for what you use with API credits.</string>
     <string name="claudedroid_login_api_key">API key</string>
     <string name="claudedroid_login_api_key_text">Paste a key you created in the Claude Console.</string>
-    <string name="claudedroid_login_opening">Log in on the page that opens in your browser and allow access.</string>
+    <string name="claudedroid_login_opening">Log in on the page that opens in your browser and allow access. Usually that is all: the login finishes by itself.</string>
     <string name="claudedroid_login_open_again">Open the page again</string>
-    <string name="claudedroid_login_code_help">If the page shows a code, copy it and paste it here:</string>
+    <string name="claudedroid_login_code_help">If the page shows a code instead, tap Copy and come back: it is pasted by itself. Or paste it here:</string>
     <string name="claudedroid_login_code_hint">Code</string>
     <string name="claudedroid_login_send_code">Send code</string>
     <string name="claudedroid_login_checking_code">Checking the code…</string>
@@ -122,4 +122,16 @@
     <string name="claudedroid_menu_account">Account</string>
     <string name="claudedroid_menu_tools">Tools</string>
     <string name="claudedroid_menu_terminal">Terminal</string>
+
+    <string name="claudedroid_channel_chat">Claude messages</string>
+    <string name="claudedroid_channel_working">Claude working</string>
+    <string name="claudedroid_notification_working">Claude is working…</string>
+    <string name="claudedroid_notification_working_text">Tap to open the chat.</string>
+    <string name="claudedroid_notification_reply">Claude replied</string>
+    <string name="claudedroid_notification_error">Claude stopped with an error</string>
+    <string name="claudedroid_notification_login_wait">Finish logging in</string>
+    <string name="claudedroid_notification_login_wait_text">Log in in the browser. If the page shows a code, tap Copy and then tap here.</string>
+    <string name="claudedroid_notification_login_done">✓ Logged in to Claude</string>
+    <string name="claudedroid_notification_login_done_text">Tap to go back to Claudedroid.</string>
+    <string name="claudedroid_login_code_auto">Code pasted from the clipboard. Checking…</string>
 </resources>

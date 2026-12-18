@@ -231,6 +231,16 @@
             android:name=".app.ClaudedroidInstallService"
             android:exported="false" />
 
+        <!-- Claudedroid: keeps the app alive while Claude answers. -->
+        <service
+            android:name=".app.ClaudedroidChatService"
+            android:exported="false" />
+
+        <!-- Claudedroid: Allow / Deny buttons of the permission notification. -->
+        <receiver
+            android:name=".app.ClaudedroidChatReceiver"
+            android:exported="false" />
+
         <service
             android:name=".app.RunCommandService"
             android:exported="true"

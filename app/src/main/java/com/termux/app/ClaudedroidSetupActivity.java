@@ -1,6 +1,8 @@
 package com.termux.app;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
@@ -59,6 +61,11 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     private final ClaudedroidLogin mLogin = new ClaudedroidLogin();
     private final Map<ClaudedroidTools.Tool, CheckBox> mToolBoxes = new LinkedHashMap<>();
     private boolean mInstallingTools;
+    private boolean mResumed;
+    /** Code box of the browser login, while it is shown. */
+    @Nullable private EditText mCodeInput;
+    /** Last clipboard text tried as a code, so it is not sent twice. */
+    @Nullable private String mLastClipboardCode;
 
     // ---------------------------------------------------------------- where the app starts
 
@@ -119,13 +126,41 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     @Override
     protected void onResume() {
         super.onResume();
+        mResumed = true;
+        ClaudedroidNotifications.cancelLogin(this);
         if (mStep == STEP_THEME) ClaudedroidInstaller.get().setListener(this);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        mResumed = false;
         if (mStep == STEP_THEME) ClaudedroidInstaller.get().setListener(null);
+        // Logging in in the browser: a notification brings the user back here.
+        if (mLogin.isRunning()) ClaudedroidNotifications.notifyLoginWaiting(this);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // Android lets an app read the clipboard only while it has focus.
+        if (hasFocus) pasteCodeFromClipboard();
+    }
+
+    /** If the user copied the login code in the browser, sends it without asking to paste it. */
+    private void pasteCodeFromClipboard() {
+        if (mCodeInput == null || !mLogin.isRunning()) return;
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard == null || !clipboard.hasPrimaryClip()) return;
+        ClipData clip = clipboard.getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0 || clip.getItemAt(0).getText() == null) return;
+        String text = clip.getItemAt(0).getText().toString().trim();
+        // Login codes are one long word, with a "#" between the code and the state.
+        if (text.length() < 20 || !text.contains("#") || text.matches(".*\\s.*") || text.equals(mLastClipboardCode)) return;
+        mLastClipboardCode = text;
+        mCodeInput.setText(text);
+        mLogin.sendCode(text);
+        setStatus(getString(R.string.claudedroid_login_code_auto));
     }
 
     @Override
@@ -291,6 +326,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
 
     private void showLoginOptions() {
         mLogin.cancel();
+        mCodeInput = null;
         mContent.removeAllViews();
         mProgress.setVisibility(View.GONE);
         setStatus(null);
@@ -323,7 +359,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mContent.addView(reopen);
 
         mContent.addView(message(getString(R.string.claudedroid_login_code_help)));
-        EditText code = input(R.string.claudedroid_login_code_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        EditText code = mCodeInput = input(R.string.claudedroid_login_code_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         mContent.addView(code);
         Button send = outlineButton(R.string.claudedroid_login_send_code);
         send.setOnClickListener(v -> {
@@ -348,8 +384,10 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
 
             @Override
             public void onFinished(boolean success, String detail) {
+                mCodeInput = null;
                 if (isFinishing() || mStep != STEP_LOGIN) return;
                 if (success) {
+                    if (!mResumed) ClaudedroidNotifications.notifyLoginDone(ClaudedroidSetupActivity.this);
                     showLoggedIn();
                 } else {
                     showLoginOptions();

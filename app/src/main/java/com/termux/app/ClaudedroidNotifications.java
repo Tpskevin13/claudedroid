@@ -13,20 +13,27 @@ import androidx.core.app.NotificationManagerCompat;
 import com.termux.R;
 
 /**
- * Claudedroid: notifications for the Claude Code installation.
+ * Claudedroid notifications.
  * <ul>
- *   <li>Progress (silent channel): shown by {@link ClaudedroidInstallService} while installing.</li>
- *   <li>Done / failed (status channel): only when the install screen is not visible.</li>
+ *   <li>Installation progress (silent channel): shown by {@link ClaudedroidInstallService}.</li>
+ *   <li>Installation done / failed (status channel): only when the install screen is not visible.</li>
+ *   <li>Chat (high importance, heads-up): Claude replied, Claude asks for a permission (with Allow /
+ *   Deny buttons), login finished. Only while the app is not on screen.</li>
+ *   <li>Claude is working (silent channel): shown by {@link ClaudedroidChatService}.</li>
  * </ul>
- * Tapping any of them opens {@link ClaudedroidInstallActivity}, which goes to the terminal once
- * Claude Code is installed, or retries the installation otherwise.
  */
 final class ClaudedroidNotifications {
 
     static final int PROGRESS_ID = 1700;
     private static final int STATUS_ID = 1701;
+    static final int WORKING_ID = 1702;
+    private static final int REPLY_ID = 1703;
+    private static final int PERMISSION_ID = 1704;
+    private static final int LOGIN_ID = 1705;
     private static final String CHANNEL_PROGRESS = "claudedroid_install_progress";
     private static final String CHANNEL_STATUS = "claudedroid_install_status";
+    private static final String CHANNEL_CHAT = "claudedroid_chat";
+    private static final String CHANNEL_WORKING = "claudedroid_working";
 
     private ClaudedroidNotifications() {}
 
@@ -38,7 +45,105 @@ final class ClaudedroidNotifications {
         manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL_STATUS,
             NotificationManagerCompat.IMPORTANCE_DEFAULT)
             .setName(context.getString(R.string.claudedroid_channel_status)).build());
+        manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL_CHAT,
+            NotificationManagerCompat.IMPORTANCE_HIGH)
+            .setName(context.getString(R.string.claudedroid_channel_chat)).build());
+        manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL_WORKING,
+            NotificationManagerCompat.IMPORTANCE_LOW)
+            .setName(context.getString(R.string.claudedroid_channel_working)).build());
     }
+
+    /** Brings the app back as it was, like tapping its icon. */
+    private static PendingIntent resumeApp(Context context) {
+        Intent intent = new Intent(context, ClaudedroidInstallActivity.class)
+            .setAction(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        return PendingIntent.getActivity(context, 1, intent, immutable(PendingIntent.FLAG_UPDATE_CURRENT));
+    }
+
+    private static int immutable(int flags) {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? flags | PendingIntent.FLAG_IMMUTABLE : flags;
+    }
+
+    private static NotificationCompat.Builder chat(Context context, String title, String text) {
+        createChannels(context);
+        return new NotificationCompat.Builder(context, CHANNEL_CHAT)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(resumeApp(context));
+    }
+
+    // ---------------------------------------------------------------- chat
+
+    /** Ongoing notification of {@link ClaudedroidChatService} while Claude answers. */
+    static Notification working(Context context) {
+        createChannels(context);
+        return new NotificationCompat.Builder(context, CHANNEL_WORKING)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(context.getString(R.string.claudedroid_notification_working))
+            .setContentText(context.getString(R.string.claudedroid_notification_working_text))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(resumeApp(context))
+            .build();
+    }
+
+    static void notifyReply(Context context, boolean error, String text) {
+        String title = context.getString(error ? R.string.claudedroid_notification_error : R.string.claudedroid_notification_reply);
+        notify(context, REPLY_ID, chat(context, title, text).build());
+    }
+
+    /** Permission request with Allow / Deny buttons, answered by {@link ClaudedroidChatReceiver}. */
+    static void notifyPermission(Context context, String requestId, String tool, String detail) {
+        NotificationCompat.Builder builder = chat(context,
+            context.getString(R.string.claudedroid_chat_permission, tool), detail)
+            .addAction(0, context.getString(R.string.claudedroid_chat_deny),
+                ClaudedroidChatReceiver.answer(context, requestId, false))
+            .addAction(0, context.getString(R.string.claudedroid_chat_allow),
+                ClaudedroidChatReceiver.answer(context, requestId, true));
+        notify(context, PERMISSION_ID, builder.build());
+    }
+
+    static void cancelPermission(Context context) {
+        NotificationManagerCompat.from(context).cancel(PERMISSION_ID);
+    }
+
+    /** Removes the chat notifications (the chat is on screen). */
+    static void cancelChat(Context context) {
+        NotificationManagerCompat manager = NotificationManagerCompat.from(context);
+        manager.cancel(REPLY_ID);
+        manager.cancel(PERMISSION_ID);
+    }
+
+    // ---------------------------------------------------------------- login
+
+    /** While the user logs in in the browser: tapping it goes back to the app (which pastes the code). */
+    static void notifyLoginWaiting(Context context) {
+        notify(context, LOGIN_ID, chat(context,
+            context.getString(R.string.claudedroid_notification_login_wait),
+            context.getString(R.string.claudedroid_notification_login_wait_text))
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build());
+    }
+
+    static void notifyLoginDone(Context context) {
+        notify(context, LOGIN_ID, chat(context,
+            context.getString(R.string.claudedroid_notification_login_done),
+            context.getString(R.string.claudedroid_notification_login_done_text)).build());
+    }
+
+    static void cancelLogin(Context context) {
+        NotificationManagerCompat.from(context).cancel(LOGIN_ID);
+    }
+
+    // ---------------------------------------------------------------- installation
+
 
     private static PendingIntent openApp(Context context) {
         Intent intent = new Intent(context, ClaudedroidInstallActivity.class)

@@ -82,9 +82,9 @@
     <string name="claudedroid_login_console_text">Pagás lo que usás con créditos de la API.</string>
     <string name="claudedroid_login_api_key">API key</string>
     <string name="claudedroid_login_api_key_text">Pegá una key que creaste en la Claude Console.</string>
-    <string name="claudedroid_login_opening">Iniciá sesión en la página que se abre en el navegador y permití el acceso.</string>
+    <string name="claudedroid_login_opening">Iniciá sesión en la página que se abre en el navegador y permití el acceso. Normalmente no hace falta más: la sesión se completa sola.</string>
     <string name="claudedroid_login_open_again">Abrir la página de nuevo</string>
-    <string name="claudedroid_login_code_help">Si la página te muestra un código, copialo y pegalo acá:</string>
+    <string name="claudedroid_login_code_help">Si en cambio la página muestra un código, tocá Copiar y volvé: se pega solo. O pegalo acá:</string>
     <string name="claudedroid_login_code_hint">Código</string>
     <string name="claudedroid_login_send_code">Enviar código</string>
     <string name="claudedroid_login_checking_code">Revisando el código…</string>
@@ -118,4 +118,16 @@
     <string name="claudedroid_menu_account">Cuenta</string>
     <string name="claudedroid_menu_tools">Herramientas</string>
     <string name="claudedroid_menu_terminal">Terminal</string>
+
+    <string name="claudedroid_channel_chat">Mensajes de Claude</string>
+    <string name="claudedroid_channel_working">Claude trabajando</string>
+    <string name="claudedroid_notification_working">Claude está trabajando…</string>
+    <string name="claudedroid_notification_working_text">Tocá para abrir el chat.</string>
+    <string name="claudedroid_notification_reply">Claude respondió</string>
+    <string name="claudedroid_notification_error">Claude se detuvo con un error</string>
+    <string name="claudedroid_notification_login_wait">Terminá de iniciar sesión</string>
+    <string name="claudedroid_notification_login_wait_text">Iniciá sesión en el navegador. Si la página muestra un código, tocá Copiar y después tocá acá.</string>
+    <string name="claudedroid_notification_login_done">✓ Sesión iniciada en Claude</string>
+    <string name="claudedroid_notification_login_done_text">Tocá para volver a Claudedroid.</string>
+    <string name="claudedroid_login_code_auto">Código pegado del portapapeles. Revisando…</string>
 </resources>

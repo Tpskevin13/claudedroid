@@ -66,6 +66,7 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 | `ClaudedroidTheme.java`, `res/values/claudedroid_styles.xml` | The four themes, also applied to the terminal and Claude Code |
 | `ClaudedroidLogin.java` | Login with `claude auth login` in the background, or an API key (`apiKeyHelper`) |
 | `ClaudedroidTools.java` | Optional tools installed with `apt-get` |
+| `ClaudedroidChatService.java`, `ClaudedroidChatReceiver.java` | Keeps Claude working in the background; Allow / Deny from the notification |
 | `ClaudedroidInstallService.java`, `ClaudedroidNotifications.java` | Keeps the installation running in the background, with notifications |
 | `app/src/main/assets/install-claude.sh` | Installs Claude Code (log in `~/.claudedroid/install.log`) |
 | `app/src/main/assets/claudedroid.sh` | Clears the screen and opens Claude Code in every session |
@@ -80,6 +81,8 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 ## Usage
 
 - **Theme, account, tools:** the **⋮** menu in the chat.
+- **Notifications:** while you are in another app, Claude notifies its replies and asks for permissions
+  with **Allow / Deny** buttons in the notification. It keeps working with the screen off.
 - **New chat:** the **+** button at the top. The chat continues where you left it when you reopen the app.
 - **Stop an answer:** the send button turns into a stop button while Claude is working.
 - **Do not open Claude automatically:** `touch ~/.claudedroid/no-autostart` (delete it to go back).

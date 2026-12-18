@@ -109,8 +109,10 @@ final class ClaudedroidChat {
     boolean isBusy() { return mBusy; }
     String getMode() { return MODES[mMode]; }
 
+    /** The chat screen while it is visible, or null: then replies and permission requests are notified. */
     void setListener(@Nullable Listener listener) {
         mListener = listener;
+        if (listener != null) ClaudedroidNotifications.cancelChat(mContext);
     }
 
     // ---------------------------------------------------------------- actions from the screen
@@ -139,6 +141,15 @@ final class ClaudedroidChat {
         if (mProcess == null || !mBusy) return;
         mInterrupted = true;
         sendControlRequest(new JSONObject(), "interrupt");
+    }
+
+    /** Answer from the notification buttons. */
+    void answerPermission(String requestId, boolean allow) {
+        for (Item item : mItems)
+            if (item.type == Type.PERMISSION && requestId.equals(item.requestId)) {
+                answerPermission(item, allow);
+                return;
+            }
     }
 
     void answerPermission(Item item, boolean allow) {
@@ -280,6 +291,7 @@ final class ClaudedroidChat {
             for (String line : mStderrTail) message.append('\n').append(line);
             addItem(new Item(Type.ERROR, message.toString()));
             setBusy(false);
+            if (mListener == null) ClaudedroidNotifications.notifyReply(mContext, true, message.toString());
         }
         save();
     }
@@ -383,6 +395,8 @@ final class ClaudedroidChat {
             item.requestId = requestId;
             item.input = request.optJSONObject("input");
             addItem(item);
+            if (mListener == null)
+                ClaudedroidNotifications.notifyPermission(mContext, requestId, item.tool, item.text.toString());
         } else {
             // Anything else (hooks, MCP) is not supported here: answer so Claude Code does not wait.
             write(new JSONObject()
@@ -417,6 +431,13 @@ final class ClaudedroidChat {
             }
         setBusy(false);
         save();
+        if (mListener == null && !mInterrupted && !mItems.isEmpty()) {
+            Item last = mItems.get(mItems.size() - 1);
+            String text = last.text.toString().trim();
+            if (text.length() > 600) text = text.substring(0, 600) + "…";
+            if (last.type == Type.ERROR || last.type == Type.ASSISTANT)
+                ClaudedroidNotifications.notifyReply(mContext, last.type == Type.ERROR, text);
+        }
     }
 
     /** Short description of a tool call: the file, command, pattern or address it works on. */
@@ -451,6 +472,9 @@ final class ClaudedroidChat {
     private void setBusy(boolean busy) {
         if (mBusy == busy) return;
         mBusy = busy;
+        // Keeps the app alive while Claude works, even with the screen off.
+        if (busy) ClaudedroidChatService.start(mContext);
+        else ClaudedroidChatService.stop(mContext);
         if (mListener != null) mListener.onBusyChanged(busy);
     }
 
