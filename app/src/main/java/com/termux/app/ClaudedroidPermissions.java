@@ -15,12 +15,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Claudedroid: pide los permisos al abrir la app, así Claude Code ya puede usar el almacenamiento
- * (~/storage) y el micrófono (modo voz) sin configurar nada a mano.
+ * Claudedroid: asks for permissions when the app opens, so Claude Code can use storage
+ * (~/storage) and the microphone (voice mode) without any manual setup.
  */
 final class ClaudedroidPermissions {
 
-    /** Código propio para no mezclarse con el flujo de termux-setup-storage. */
+    /** Own request code, separate from the termux-setup-storage flow. */
     static final int REQUEST_CODE = 1700;
 
     private static final String[] RUNTIME_PERMISSIONS = {
@@ -33,7 +33,7 @@ final class ClaudedroidPermissions {
 
     private ClaudedroidPermissions() {}
 
-    /** Pide los permisos que falten. Android deja de mostrar el diálogo si el usuario marcó "no volver a preguntar". */
+    /** Asks for missing permissions. Android stops showing the dialog once the user picks "don't ask again". */
     static void requestOnStart(Activity activity) {
         List<String> missing = new ArrayList<>();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -45,7 +45,7 @@ final class ClaudedroidPermissions {
         else activity.requestPermissions(missing.toArray(new String[0]), REQUEST_CODE);
     }
 
-    /** Después de los diálogos: crea ~/storage si hay permiso y pide (una sola vez) quitar la optimización de batería. */
+    /** After the dialogs: creates ~/storage if allowed and asks (only once) to disable battery optimization. */
     static void onRuntimePermissionsResult(Activity activity) {
         boolean storageGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
             || activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;

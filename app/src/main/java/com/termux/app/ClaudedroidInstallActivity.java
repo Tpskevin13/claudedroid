@@ -13,8 +13,9 @@ import androidx.annotation.Nullable;
 import com.termux.R;
 
 /**
- * Claudedroid: pantalla de entrada. Si Claude Code ya está instalado abre la terminal
- * directamente; si no, muestra el logo y una barra con el avance de la instalación.
+ * Claudedroid: entry screen. If Claude Code is already installed it opens the terminal right away;
+ * otherwise it shows the logo and a progress bar while {@link ClaudedroidInstaller} works.
+ * The user can leave the screen: the installation continues and ends with a notification.
  */
 public class ClaudedroidInstallActivity extends Activity implements ClaudedroidInstaller.Listener {
 
@@ -29,13 +30,13 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        if (ClaudedroidInstaller.isInstalled()) {
+        if (ClaudedroidInstaller.isInstalled() && !ClaudedroidInstaller.get().isRunning()) {
             openTerminal();
             return;
         }
 
         setContentView(R.layout.activity_claudedroid_install);
-        // La instalación tarda unos minutos: que no se apague la pantalla.
+        // The installation takes a few minutes: keep the screen on while it is visible.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         mProgress = findViewById(R.id.claudedroid_progress);
@@ -52,14 +53,18 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
     private void startInstall() {
         mErrorGroup.setVisibility(View.GONE);
         mProgressGroup.setVisibility(View.VISIBLE);
-        ClaudedroidInstaller installer = ClaudedroidInstaller.get();
-        installer.setListener(this);
-        installer.start(this);
+        ClaudedroidInstaller.get().start(this);
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
+    protected void onResume() {
+        super.onResume();
+        if (mProgress != null) ClaudedroidInstaller.get().setListener(this);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
         if (mProgress != null) ClaudedroidInstaller.get().setListener(null);
     }
 
@@ -73,17 +78,18 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
     @Override
     public void onFinished(boolean success, @Nullable String errorDetail) {
         if (success) {
-            // Un instante en 100% y a la terminal, que abre Claude Code con la pantalla limpia.
+            // A moment at 100% and then the terminal, which opens Claude Code on a clean screen.
             mProgress.postDelayed(this::openTerminal, 700);
         } else {
             mProgressGroup.setVisibility(View.GONE);
             mErrorGroup.setVisibility(View.VISIBLE);
-            mErrorDetail.setText(errorDetail == null ? "" : errorDetail
-                + "\n\nDetalle completo: ~/.claudedroid/install.log");
+            String log = getString(R.string.claudedroid_install_error_log);
+            mErrorDetail.setText(errorDetail == null ? log : errorDetail + "\n\n" + log);
         }
     }
 
     private void openTerminal() {
+        if (isFinishing()) return;
         Intent intent = new Intent(this, TermuxActivity.class);
         if (getIntent() != null && getIntent().getExtras() != null) intent.putExtras(getIntent().getExtras());
         startActivity(intent);

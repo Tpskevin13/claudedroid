@@ -104,8 +104,10 @@ public class TermuxAppShellEnvironment {
 
         HashMap<String, String> environment = new HashMap<>();
 
-        ShellEnvironmentUtils.putToEnvIfSet(environment, ENV_TERMUX_VERSION, PackageUtils.getVersionNameForPackage(packageInfo));
-        ShellEnvironmentUtils.putToEnvIfSet(environment, ENV_TERMUX_APP__VERSION_NAME, PackageUtils.getVersionNameForPackage(packageInfo));
+        // Claudedroid: packages compare these against Termux versions (e.g. 0.118.0), so
+        // report the Termux version this fork is based on instead of Claudedroid's own (0.4...).
+        ShellEnvironmentUtils.putToEnvIfSet(environment, ENV_TERMUX_VERSION, "0.118.0");
+        ShellEnvironmentUtils.putToEnvIfSet(environment, ENV_TERMUX_APP__VERSION_NAME, "0.118.0");
         ShellEnvironmentUtils.putToEnvIfSet(environment, ENV_TERMUX_APP__VERSION_CODE, String.valueOf(PackageUtils.getVersionCodeForPackage(packageInfo)));
 
         ShellEnvironmentUtils.putToEnvIfSet(environment, ENV_TERMUX_APP__PACKAGE_NAME, packageName);

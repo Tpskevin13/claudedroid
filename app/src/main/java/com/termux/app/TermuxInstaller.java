@@ -62,13 +62,13 @@ final class TermuxInstaller {
     private static final String LOG_TAG = "TermuxInstaller";
 
     /** Performs bootstrap setup if necessary. */
-    /** Claudedroid: recibe el avance de la extracción (0-100) en lugar del diálogo de Termux. */
+    /** Claudedroid: receives extraction progress (0-100) instead of the Termux dialog. */
     public interface ProgressListener { void onProgress(int percent); }
 
-    /** Si no es null, no se muestra el diálogo de progreso y se informa el avance acá. */
+    /** When not null, the progress dialog is not shown and progress is reported here. */
     static volatile ProgressListener sProgressListener;
 
-    /** ByteArrayInputStream que deja ver cuánto se leyó, para calcular el porcentaje. */
+    /** ByteArrayInputStream that exposes how much was read, to compute the percentage. */
     private static final class PositionInputStream extends ByteArrayInputStream {
         PositionInputStream(byte[] buf) { super(buf); }
         int percent() { return count == 0 ? 100 : (int) (100L * pos / count); }

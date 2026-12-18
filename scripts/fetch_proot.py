@@ -1,7 +1,7 @@
-"""Descarga proot y libtalloc (aarch64) del repo oficial de Termux y los deja en
-app/src/main/assets/proot/. Verifica el SHA256 que publica el índice del repo.
+"""Downloads proot and its libraries (aarch64) from the official Termux repo into
+app/src/main/assets/proot/, checking the SHA256 published in the repo index.
 
-Uso: python scripts/fetch_proot.py   (solo hace falta al actualizar proot)
+Usage: python scripts/fetch_proot.py   (only needed to update proot)
 """
 import hashlib
 import io
@@ -16,7 +16,7 @@ ARCH = "aarch64"
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "app/src/main/assets/proot"
 PREFIX = "./data/data/com.termux/files/usr/"
-# paquete -> {ruta dentro del .deb: nombre en assets}
+# package -> {path inside the .deb: name in assets}
 WANTED = {
     "proot": {"bin/proot": "proot", "libexec/proot/loader": "loader"},
     "libtalloc": {"lib/libtalloc.so.2": "libtalloc.so.2"},
@@ -40,7 +40,7 @@ def packages_index():
 
 
 def deb_data_tar(deb):
-    """Un .deb es un archivo 'ar'; devuelve el data.tar.* que contiene."""
+    """A .deb is an 'ar' archive; returns the data.tar.* inside it."""
     assert deb[:8] == b"!<arch>\n"
     pos = 8
     while pos < len(deb):
@@ -52,7 +52,7 @@ def deb_data_tar(deb):
                 data = lzma.decompress(data)
             return tarfile.open(fileobj=io.BytesIO(data))
         pos += 60 + size + (size % 2)
-    raise ValueError("data.tar no encontrado")
+    raise ValueError("data.tar not found")
 
 
 def main():
@@ -62,7 +62,7 @@ def main():
         info = index[pkg]
         deb = get(f"{REPO}/{info['Filename']}")
         if hashlib.sha256(deb).hexdigest() != info["SHA256"]:
-            raise SystemExit(f"SHA256 no coincide para {pkg}")
+            raise SystemExit(f"SHA256 mismatch for {pkg}")
         tar = deb_data_tar(deb)
         for src, dst in files.items():
             member = tar.getmember(PREFIX + src)

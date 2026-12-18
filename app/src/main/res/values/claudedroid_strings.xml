@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid UI strings. Spanish translation: values-es/claudedroid_strings.xml -->
+<resources>
+    <string name="claudedroid_step_bootstrap">Preparing the system</string>
+    <string name="claudedroid_step_installer">Preparing the installation</string>
+    <string name="claudedroid_step_update">Updating packages</string>
+    <string name="claudedroid_step_base">Installing basic tools</string>
+    <string name="claudedroid_step_components">Installing components</string>
+    <string name="claudedroid_step_version">Looking up the latest Claude Code version</string>
+    <string name="claudedroid_step_download">Downloading Claude Code</string>
+    <string name="claudedroid_step_download_mb">Downloading Claude Code · %1$d of %2$d MB</string>
+    <string name="claudedroid_step_verify">Verifying the download</string>
+    <string name="claudedroid_step_patch">Adapting Claude Code to Android</string>
+    <string name="claudedroid_step_test">Testing Claude Code</string>
+    <string name="claudedroid_step_finish">Finishing</string>
+    <string name="claudedroid_step_done">Done!</string>
+
+    <string name="claudedroid_install_error">Claude Code could not be installed.\nCheck your internet connection and try again.</string>
+    <string name="claudedroid_install_error_log">Full log: ~/.claudedroid/install.log</string>
+    <string name="claudedroid_retry">Try again</string>
+
+    <string name="claudedroid_channel_progress">Installation progress</string>
+    <string name="claudedroid_channel_status">Installation status</string>
+    <string name="claudedroid_notification_installing">Installing Claude Code</string>
+    <string name="claudedroid_notification_done_title">Claude Code is ready</string>
+    <string name="claudedroid_notification_done_text">Tap to open it.</string>
+    <string name="claudedroid_notification_failed_title">Claude Code could not be installed</string>
+    <string name="claudedroid_notification_failed_text">Tap to try again.</string>
+</resources>

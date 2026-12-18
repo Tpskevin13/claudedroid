@@ -155,7 +155,7 @@ public class TermuxSession {
 
         Logger.logDebug(LOG_TAG, "Running \"" + executionCommand.getCommandIdAndLabelLogString() + "\" TermuxSession");
 
-        // Claudedroid: correr dentro de proot para que los paquetes vean /data/data/com.termux
+        // Claudedroid: run inside proot so packages see /data/data/com.termux
         String sessionExecutable = executionCommand.executable;
         String[] sessionArguments = executionCommand.arguments;
         ClaudedroidProot.Command prootCommand = ClaudedroidProot.wrap(sessionExecutable,

@@ -11,15 +11,15 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Claudedroid tiene su propio id (com.claudedroid) para convivir con Termux, pero los paquetes
- * de Termux traen la ruta /data/data/com.termux grabada en los binarios. Para que funcionen,
- * cada sesión corre dentro de proot, que hace ver la carpeta de Claudedroid en esa ruta.
+ * Claudedroid has its own id (com.claudedroid) so it can live next to Termux, but Termux packages
+ * have the path /data/data/com.termux built into their binaries. To make them work, every session
+ * runs inside proot, which shows the Claudedroid folder at that path.
  *
- * Los binarios de proot los copia la app desde assets/proot a {@link #getProotDirPath()}.
+ * The app copies the proot binaries from assets/proot to {@link #getProotDirPath()}.
  */
 public final class ClaudedroidProot {
 
-    /** Ruta que esperan los paquetes de Termux. */
+    /** Path that Termux packages expect. */
     public static final String VIRTUAL_DATA_DIR_PATH = "/data/data/com.termux";
 
     private ClaudedroidProot() {}
@@ -33,7 +33,7 @@ public final class ClaudedroidProot {
             && new File(getProotDirPath(), "loader").canExecute();
     }
 
-    /** Pasa una ruta real (/data/data/com.claudedroid/...) a la que ven los paquetes. */
+    /** Turns a real path (/data/data/com.claudedroid/...) into the one packages see. */
     @Nullable
     public static String toVirtualPath(@Nullable String value) {
         if (value == null) return null;
@@ -42,7 +42,7 @@ public final class ClaudedroidProot {
         return value.replace(realDataDirUser0, VIRTUAL_DATA_DIR_PATH).replace(realDataDir, VIRTUAL_DATA_DIR_PATH);
     }
 
-    /** Resultado de {@link #wrap}: ejecutable, argumentos (con argv[0]) y entorno para proot. */
+    /** Result of {@link #wrap}: executable, arguments (with argv[0]) and environment for proot. */
     public static final class Command {
         public final String executable;
         public final String[] arguments;
@@ -56,10 +56,10 @@ public final class ClaudedroidProot {
     }
 
     /**
-     * Envuelve un comando de Termux en proot. Devuelve null si no hace falta (shell del sistema
-     * de modo a prueba de fallos) o si proot no está instalado: entonces se ejecuta tal cual.
+     * Wraps a Termux command in proot. Returns null when it is not needed (failsafe system shell)
+     * or when proot is not installed: the command then runs as is.
      *
-     * @param arguments argumentos con argv[0] incluido, como los usa TerminalSession.
+     * @param arguments arguments including argv[0], as TerminalSession uses them.
      */
     @Nullable
     public static Command wrap(@NonNull String executable, @Nullable String workingDirectory,
@@ -79,13 +79,13 @@ public final class ClaudedroidProot {
             args.add("-w");
             args.add(toVirtualPath(workingDirectory));
         }
-        // env saca LD_LIBRARY_PATH: solo lo necesita proot para cargar sus librerías.
+        // env drops LD_LIBRARY_PATH: only proot needs it, to load its own libraries.
         args.add(virtualPrefix + "/bin/env");
         args.add("-u");
         args.add("LD_LIBRARY_PATH");
         args.add(toVirtualPath(executable));
-        // argv[0] ("-login" en sesiones de login) no se puede pasar por proot; login ya inicia
-        // la shell como login shell por su cuenta.
+        // argv[0] ("-login" for login sessions) cannot be passed through proot; login starts the
+        // shell as a login shell by itself.
         for (String arg : Arrays.copyOfRange(arguments, 1, arguments.length))
             args.add(toVirtualPath(arg));
 

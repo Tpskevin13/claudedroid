@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="claudedroid_step_bootstrap">Preparando el sistema</string>
+    <string name="claudedroid_step_installer">Preparando la instalación</string>
+    <string name="claudedroid_step_update">Actualizando paquetes</string>
+    <string name="claudedroid_step_base">Instalando herramientas básicas</string>
+    <string name="claudedroid_step_components">Instalando componentes</string>
+    <string name="claudedroid_step_version">Buscando la última versión de Claude Code</string>
+    <string name="claudedroid_step_download">Descargando Claude Code</string>
+    <string name="claudedroid_step_download_mb">Descargando Claude Code · %1$d de %2$d MB</string>
+    <string name="claudedroid_step_verify">Verificando la descarga</string>
+    <string name="claudedroid_step_patch">Adaptando Claude Code a Android</string>
+    <string name="claudedroid_step_test">Probando Claude Code</string>
+    <string name="claudedroid_step_finish">Terminando</string>
+    <string name="claudedroid_step_done">¡Listo!</string>
+
+    <string name="claudedroid_install_error">No se pudo instalar Claude Code.\nRevisá tu conexión a internet y reintentá.</string>
+    <string name="claudedroid_install_error_log">Detalle completo: ~/.claudedroid/install.log</string>
+    <string name="claudedroid_retry">Reintentar</string>
+
+    <string name="claudedroid_channel_progress">Progreso de la instalación</string>
+    <string name="claudedroid_channel_status">Estado de la instalación</string>
+    <string name="claudedroid_notification_installing">Instalando Claude Code</string>
+    <string name="claudedroid_notification_done_title">Claude Code está listo</string>
+    <string name="claudedroid_notification_done_text">Tocá para abrirlo.</string>
+    <string name="claudedroid_notification_failed_title">No se pudo instalar Claude Code</string>
+    <string name="claudedroid_notification_failed_text">Tocá para reintentar.</string>
+</resources>

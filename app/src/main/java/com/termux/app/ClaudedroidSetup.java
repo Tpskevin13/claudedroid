@@ -13,13 +13,13 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
- * Claudedroid: prepara lo que necesita cada sesión. Se llama cada vez que el bootstrap
- * está listo y sobrescribe los archivos, así una actualización de la app los renueva.
+ * Claudedroid: prepares what every session needs. Called every time the bootstrap is ready; it
+ * overwrites the files, so an app update refreshes them.
  * <ul>
- *   <li>assets/claudedroid.sh → $PREFIX/etc/profile.d/: abre Claude Code en cada sesión.</li>
- *   <li>assets/install-claude.sh → files/claudedroid/: lo usa {@link ClaudedroidInstaller}.</li>
- *   <li>assets/proot/* → files/proot/: ver {@link ClaudedroidProot}.</li>
- *   <li>~/.hushlogin: oculta el mensaje de bienvenida de Termux.</li>
+ *   <li>assets/claudedroid.sh → $PREFIX/etc/profile.d/: opens Claude Code in every session.</li>
+ *   <li>assets/install-claude.sh → files/claudedroid/: used by {@link ClaudedroidInstaller}.</li>
+ *   <li>assets/proot/* → files/proot/: see {@link ClaudedroidProot}.</li>
+ *   <li>~/.hushlogin: hides the Termux welcome message.</li>
  * </ul>
  */
 public final class ClaudedroidSetup {
@@ -30,7 +30,7 @@ public final class ClaudedroidSetup {
 
     private ClaudedroidSetup() {}
 
-    /** Script que instala Claude Code (ruta real). */
+    /** Script that installs Claude Code (real path). */
     static File getInstallScript() {
         return new File(TermuxConstants.TERMUX_FILES_DIR_PATH, "claudedroid/install-claude.sh");
     }
@@ -44,27 +44,27 @@ public final class ClaudedroidSetup {
             File hushLogin = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".hushlogin");
             File home = hushLogin.getParentFile();
             if (home != null && (home.isDirectory() || home.mkdirs()) && !hushLogin.exists() && !hushLogin.createNewFile())
-                Logger.logError(LOG_TAG, "No se pudo crear " + hushLogin);
+                Logger.logError(LOG_TAG, "Could not create " + hushLogin);
 
             File prootDir = new File(ClaudedroidProot.getProotDirPath());
             for (String name : PROOT_FILES)
                 copyAsset(context, "proot/" + name, new File(prootDir, name));
             for (String name : PROOT_EXECUTABLES)
                 if (!new File(prootDir, name).setExecutable(true, true))
-                    Logger.logError(LOG_TAG, "No se pudo marcar como ejecutable: " + name);
+                    Logger.logError(LOG_TAG, "Could not make executable: " + name);
             File tmp = new File(prootDir, "tmp");
             if (!tmp.isDirectory() && !tmp.mkdirs())
-                Logger.logError(LOG_TAG, "No se pudo crear " + tmp);
+                Logger.logError(LOG_TAG, "Could not create " + tmp);
         } catch (Exception e) {
-            Logger.logStackTraceWithMessage(LOG_TAG, "Falló la preparación de Claudedroid", e);
+            Logger.logStackTraceWithMessage(LOG_TAG, "Claudedroid setup failed", e);
         }
     }
 
     private static void copyAsset(Context context, String assetName, File target) throws IOException {
         File dir = target.getParentFile();
         if (dir != null && !dir.isDirectory() && !dir.mkdirs())
-            throw new IOException("No se pudo crear " + dir);
-        // Escribir a un temporal y renombrar: si un proceso está usando el archivo, no se corrompe.
+            throw new IOException("Could not create " + dir);
+        // Write to a temp file and rename: a process using the file never sees it half written.
         File tmp = new File(target.getPath() + ".tmp");
         try (InputStream in = context.getAssets().open(assetName);
              OutputStream out = new FileOutputStream(tmp)) {
@@ -73,6 +73,6 @@ public final class ClaudedroidSetup {
             while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
         }
         if (!tmp.renameTo(target))
-            throw new IOException("No se pudo reemplazar " + target);
+            throw new IOException("Could not replace " + target);
     }
 }

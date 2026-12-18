@@ -7,6 +7,7 @@ import android.os.Looper;
 
 import androidx.annotation.Nullable;
 
+import com.termux.R;
 import com.termux.shared.logger.Logger;
 import com.termux.shared.termux.TermuxConstants;
 import com.termux.shared.termux.shell.ClaudedroidProot;
@@ -24,16 +25,17 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Claudedroid: instala el sistema base y Claude Code en segundo plano e informa el avance
- * (0-100) a la pantalla de instalación. Es un singleton para que la instalación siga si la
- * pantalla se recrea (por ejemplo, al girar el teléfono).
+ * Claudedroid: installs the base system and Claude Code in the background and reports progress
+ * (0-100) to the install screen and the notification. It is a singleton, so the installation keeps
+ * going while the screen is closed or recreated; {@link ClaudedroidInstallService} keeps the app
+ * process alive meanwhile.
  *
- * El porcentaje sale de:
+ * Progress comes from:
  * <ul>
- *   <li>0-12: extracción del sistema base (real, por bytes del zip).</li>
- *   <li>12-100: los pasos que imprime el instalador ({@link #STEPS}). Entre un paso y otro la
- *   barra avanza despacio sin pasar al siguiente, así no parece trabada.</li>
- *   <li>Descarga de Claude Code: real, por el tamaño del archivo que se va descargando.</li>
+ *   <li>0-12: extracting the base system (real, by zip bytes read).</li>
+ *   <li>12-100: the steps the installer prints ({@link #STEPS}). Between two steps the bar creeps
+ *   slowly without reaching the next one, so it never looks stuck.</li>
+ *   <li>The Claude Code download: real, by the size of the file being downloaded.</li>
  * </ul>
  */
 final class ClaudedroidInstaller {
@@ -43,50 +45,55 @@ final class ClaudedroidInstaller {
         void onFinished(boolean success, @Nullable String errorDetail);
     }
 
+    private enum State { IDLE, RUNNING, SUCCESS, FAILED }
+
     private static final String LOG_TAG = "ClaudedroidInstaller";
 
     private static final int BOOTSTRAP_END = 12;
     private static final int DOWNLOAD_START = 55;
     private static final int DOWNLOAD_END = 88;
-    /** Tamaño aproximado del binario de Claude Code (el instalador dice ~233 MB). */
+    /** Approximate size of the Claude Code binary (the installer says ~233 MB). */
     private static final long DOWNLOAD_SIZE = 233L * 1024 * 1024;
 
-    /** Texto que imprime el instalador → porcentaje al empezar ese paso y lo que se muestra. */
+    /** Text printed by the installer → percent when that step starts, and its label. */
     private static final Object[][] STEPS = {
-        {"[claudedroid] descargando el instalador", 12, "Preparando la instalación"},
-        {"apt-get update", 14, "Actualizando paquetes"},
-        {"apt-get full-upgrade", 18, "Actualizando paquetes"},
-        {"installing base packages", 28, "Instalando herramientas básicas"},
-        {"glibc-repo", 34, "Instalando componentes"},
-        {"glibc-runner patchelf-glibc", 38, "Instalando componentes"},
-        {"latest claude version", 50, "Buscando la última versión de Claude Code"},
-        {"downloading", DOWNLOAD_START, "Descargando Claude Code"},
-        {"verifying checksum", 89, "Verificando la descarga"},
-        {"binary patched", 91, "Adaptando Claude Code a Android"},
-        {"testing the new Claude Code", 92, "Probando Claude Code"},
-        {"startup check passed", 96, "Terminando"},
-        {"wrapper installed", 98, "Terminando"},
+        {"[claudedroid] downloading the installer", 12, R.string.claudedroid_step_installer},
+        {"apt-get update", 14, R.string.claudedroid_step_update},
+        {"apt-get full-upgrade", 18, R.string.claudedroid_step_update},
+        {"installing base packages", 28, R.string.claudedroid_step_base},
+        {"glibc-repo", 34, R.string.claudedroid_step_components},
+        {"glibc-runner patchelf-glibc", 38, R.string.claudedroid_step_components},
+        {"latest claude version", 50, R.string.claudedroid_step_version},
+        {"downloading", DOWNLOAD_START, R.string.claudedroid_step_download},
+        {"verifying checksum", 89, R.string.claudedroid_step_verify},
+        {"binary patched", 91, R.string.claudedroid_step_patch},
+        {"testing the new Claude Code", 92, R.string.claudedroid_step_test},
+        {"startup check passed", 96, R.string.claudedroid_step_finish},
+        {"wrapper installed", 98, R.string.claudedroid_step_finish},
     };
 
     private static ClaudedroidInstaller sInstance;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
+    private Context mContext;
     private Listener mListener;
-    private boolean mRunning;
 
-    // Solo se tocan en el hilo principal.
+    // Only touched on the main thread.
+    private State mState = State.IDLE;
     private float mPercent;
-    private int mStepFloor;
     private int mStepCeiling = BOOTSTRAP_END;
-    private String mLabel = "Preparando el sistema";
+    private int mLabelRes = R.string.claudedroid_step_bootstrap;
     private boolean mDownloading;
+    private String mErrorDetail;
+    private int mNotifiedPercent = -1;
+    private String mNotifiedLabel;
 
     static synchronized ClaudedroidInstaller get() {
         if (sInstance == null) sInstance = new ClaudedroidInstaller();
         return sInstance;
     }
 
-    /** Hay Claude Code instalado: la marca de esta app o el launcher del instalador (instalado por v0.2.0). */
+    /** Claude Code is installed: this app's marker or the installer's launcher (installed by v0.2). */
     static boolean isInstalled() {
         return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/installed").exists()
             || new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, "claude").exists();
@@ -96,59 +103,87 @@ final class ClaudedroidInstaller {
         return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/install.log");
     }
 
-    void setListener(@Nullable Listener listener) {
-        mListener = listener;
-        if (listener != null) listener.onProgress((int) mPercent, mLabel);
+    boolean isRunning() {
+        return mState == State.RUNNING;
     }
 
-    /** Empieza la instalación si no está corriendo. Llamar desde el hilo principal. */
+    /**
+     * The visible install screen, or null when it is not visible. While there is no listener,
+     * the end of the installation is reported with a notification.
+     */
+    void setListener(@Nullable Listener listener) {
+        mListener = listener;
+        if (listener == null || mContext == null) return;
+        listener.onProgress((int) mPercent, currentLabel());
+        if (mState == State.SUCCESS) listener.onFinished(true, null);
+        else if (mState == State.FAILED) listener.onFinished(false, mErrorDetail);
+    }
+
+    /** Starts the installation unless it is already running. Call on the main thread. */
     void start(Activity activity) {
-        if (mRunning) return;
-        mRunning = true;
+        if (mState == State.RUNNING) return;
+        mContext = activity.getApplicationContext();
+        mState = State.RUNNING;
         mPercent = 0;
         mDownloading = false;
-        setStep(0, BOOTSTRAP_END, "Preparando el sistema");
+        mErrorDetail = null;
+        mNotifiedPercent = -1;
+        setStep(0, BOOTSTRAP_END, R.string.claudedroid_step_bootstrap);
+        ClaudedroidNotifications.cancelStatus(mContext);
+        ClaudedroidInstallService.start(mContext);
         mHandler.post(mTicker);
 
-        final Context appContext = activity.getApplicationContext();
         TermuxInstaller.sProgressListener = percent -> mHandler.post(() ->
             mPercent = Math.max(mPercent, percent * BOOTSTRAP_END / 100f));
         TermuxInstaller.setupBootstrapIfNeeded(activity, () -> {
             TermuxInstaller.sProgressListener = null;
             mPercent = Math.max(mPercent, BOOTSTRAP_END);
-            new Thread(() -> runInstallScript(appContext), "claudedroid-install").start();
+            new Thread(this::runInstallScript, "claudedroid-install").start();
         });
     }
 
-    private void setStep(int floor, int ceiling, String label) {
-        mStepFloor = floor;
+    private void setStep(int floor, int ceiling, int labelRes) {
         mStepCeiling = ceiling;
-        mLabel = label;
+        mLabelRes = labelRes;
         mPercent = Math.max(mPercent, floor);
     }
 
-    /** Cada medio segundo: avance lento dentro del paso, o avance real durante la descarga. */
+    private String currentLabel() {
+        if (!mDownloading) return mContext.getString(mLabelRes);
+        return mContext.getString(R.string.claudedroid_step_download_mb,
+            (int) (downloadedBytes() / (1024 * 1024)), (int) (DOWNLOAD_SIZE / (1024 * 1024)));
+    }
+
+    /** Every half second: slow creep inside the step, or real progress while downloading. */
     private final Runnable mTicker = new Runnable() {
         @Override
         public void run() {
-            if (!mRunning) return;
-            String label = mLabel;
+            if (mState != State.RUNNING) return;
             if (mDownloading) {
-                long bytes = downloadedBytes();
-                float fraction = Math.min(1f, bytes / (float) DOWNLOAD_SIZE);
+                float fraction = Math.min(1f, downloadedBytes() / (float) DOWNLOAD_SIZE);
                 mPercent = Math.max(mPercent, DOWNLOAD_START + fraction * (DOWNLOAD_END - DOWNLOAD_START));
-                label = String.format(java.util.Locale.ROOT, "%s · %d de %d MB", mLabel,
-                    bytes / (1024 * 1024), DOWNLOAD_SIZE / (1024 * 1024));
             } else {
                 float limit = mStepCeiling - 0.5f;
                 if (mPercent < limit) mPercent += (limit - mPercent) * 0.015f;
             }
-            if (mListener != null) mListener.onProgress((int) mPercent, label);
+            publishProgress();
             mHandler.postDelayed(this, 500);
         }
     };
 
-    /** Tamaño del binario que está bajando el instalador (versions/*.tmp). */
+    private void publishProgress() {
+        int percent = (int) mPercent;
+        String label = currentLabel();
+        if (mListener != null) mListener.onProgress(percent, label);
+        // The notification only changes when something visible changes, to avoid spamming the system.
+        if (percent != mNotifiedPercent || !label.equals(mNotifiedLabel)) {
+            mNotifiedPercent = percent;
+            mNotifiedLabel = label;
+            ClaudedroidNotifications.updateProgress(mContext, percent, label);
+        }
+    }
+
+    /** Size of the binary the installer is downloading (versions/*.tmp). */
     private static long downloadedBytes() {
         File[] files = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".local/share/claude/versions").listFiles();
         long size = 0;
@@ -163,16 +198,16 @@ final class ClaudedroidInstaller {
             if (!line.contains((String) STEPS[i][0])) continue;
             int floor = (int) STEPS[i][1];
             int ceiling = i + 1 < STEPS.length ? (int) STEPS[i + 1][1] : 100;
-            String label = (String) STEPS[i][2];
+            int labelRes = (int) STEPS[i][2];
             mHandler.post(() -> {
                 mDownloading = floor == DOWNLOAD_START;
-                setStep(floor, ceiling, label);
+                setStep(floor, ceiling, labelRes);
             });
             return;
         }
     }
 
-    private void runInstallScript(Context context) {
+    private void runInstallScript() {
         File logFile = getLogFile();
         //noinspection ResultOfMethodCallIgnored
         logFile.getParentFile().mkdirs();
@@ -180,13 +215,13 @@ final class ClaudedroidInstaller {
         int exitCode;
 
         try (Writer log = new FileWriter(logFile, false)) {
-            Process process = startProcess(context);
+            Process process = startProcess(mContext);
             process.getOutputStream().close();
             try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
-                    line = line.replaceAll("\u001B\\[[0-9;]*[A-Za-z]", "");
+                    line = line.replaceAll("\u001B\\[[0-9;]*[A-Za-z]", ""); // strip colors
                     log.write(line + "\n");
                     log.flush();
                     if (!line.trim().isEmpty()) lastLine = line.trim();
@@ -195,26 +230,34 @@ final class ClaudedroidInstaller {
             }
             exitCode = process.waitFor();
         } catch (Exception e) {
-            Logger.logStackTraceWithMessage(LOG_TAG, "Falló la instalación de Claude Code", e);
+            Logger.logStackTraceWithMessage(LOG_TAG, "Claude Code installation failed", e);
             exitCode = -1;
             lastLine = e.getMessage();
         }
 
         final boolean success = exitCode == 0 && isInstalled();
         final String detail = success ? null : lastLine;
-        mHandler.post(() -> {
-            mRunning = false;
-            mDownloading = false;
-            if (success) {
-                mPercent = 100;
-                mLabel = "¡Listo!";
-                if (mListener != null) mListener.onProgress(100, mLabel);
-            }
-            if (mListener != null) mListener.onFinished(success, detail);
-        });
+        mHandler.post(() -> finish(success, detail));
     }
 
-    /** Lanza "bash -l install-claude.sh" dentro de proot, con el entorno de una sesión de Termux. */
+    private void finish(boolean success, @Nullable String detail) {
+        mState = success ? State.SUCCESS : State.FAILED;
+        mDownloading = false;
+        mErrorDetail = detail;
+        if (success) {
+            mPercent = 100;
+            mLabelRes = R.string.claudedroid_step_done;
+        }
+        ClaudedroidInstallService.stop(mContext);
+        if (mListener != null) {
+            mListener.onProgress((int) mPercent, currentLabel());
+            mListener.onFinished(success, detail);
+        } else {
+            ClaudedroidNotifications.notifyFinished(mContext, success);
+        }
+    }
+
+    /** Runs "bash -l install-claude.sh" inside proot, with the environment of a Termux session. */
     private static Process startProcess(Context context) throws Exception {
         List<String> environment = new ArrayList<>();
         for (Map.Entry<String, String> entry : new TermuxShellEnvironment().getEnvironment(context, false).entrySet())
@@ -225,7 +268,7 @@ final class ClaudedroidInstaller {
         String[] arguments = {"bash", "-l", ClaudedroidSetup.getInstallScript().getAbsolutePath()};
         ClaudedroidProot.Command command = ClaudedroidProot.wrap(bash, TermuxConstants.TERMUX_HOME_DIR_PATH,
             arguments, environment.toArray(new String[0]));
-        if (command == null) throw new IllegalStateException("proot no está disponible");
+        if (command == null) throw new IllegalStateException("proot is not available");
 
         List<String> commandLine = new ArrayList<>();
         commandLine.add(command.executable);

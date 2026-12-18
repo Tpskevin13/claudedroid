@@ -23,7 +23,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-    <!-- Claudedroid: micrófono para el modo voz de Claude Code -->
+    <!-- Claudedroid: microphone for Claude Code voice mode -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -51,7 +51,7 @@
         android:theme="@style/Theme.TermuxApp.DayNight.DarkActionBar"
         tools:targetApi="m">
 
-        <!-- Claudedroid: entrada de la app. Instala Claude Code con barra de progreso y abre la terminal. -->
+        <!-- Claudedroid: app entry point. Installs Claude Code with a progress bar, then opens the terminal. -->
         <activity
             android:name=".app.ClaudedroidInstallActivity"
             android:exported="true"
@@ -206,6 +206,11 @@
 
         <service
             android:name=".app.TermuxService"
+            android:exported="false" />
+
+        <!-- Claudedroid: keeps the Claude Code installation running in the background -->
+        <service
+            android:name=".app.ClaudedroidInstallService"
             android:exported="false" />
 
         <service

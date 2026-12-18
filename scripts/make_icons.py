@@ -1,19 +1,19 @@
-"""Genera los PNG del logo de Claudedroid (mismo diseño que res/drawable/ic_foreground.xml).
+"""Generates the Claudedroid logo PNGs (same design as res/drawable/ic_foreground.xml).
 
-Uso: python scripts/make_icons.py   (requiere Pillow)
+Usage: python scripts/make_icons.py   (requires Pillow)
 """
 from pathlib import Path
 from PIL import Image, ImageDraw
 
 ORANGE = (0xD9, 0x77, 0x57, 255)
 WHITE = (255, 255, 255, 255)
-SS = 4  # supersampling para bordes suaves
+SS = 4  # supersampling for smooth edges
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "app/src/main/res"
 
 
 def draw_logo(size, shape):
-    """shape: 'square' (esquinas redondeadas), 'round' o 'full' (sin recorte)."""
+    """shape: 'square' (rounded corners), 'round' or 'full' (no clipping)."""
     S = size * SS
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -24,12 +24,12 @@ def draw_logo(size, shape):
     else:
         d.rectangle([0, 0, S, S], fill=ORANGE)
 
-    # El área visible de 72 de un ícono adaptativo de 108 ocupa todo el PNG.
+    # The visible 72-unit area of a 108-unit adaptive icon fills the whole PNG.
     k = S / 72.0
     def p(x, y):
         return ((x - 18) * k, (y - 18) * k)
 
-    # Cabeza (semicírculo) con ojos huecos
+    # Head (half circle) with hollow eyes
     cx, cy, r = p(54, 60)[0], p(54, 60)[1], 22 * k
     d.pieslice([cx - r, cy - r, cx + r, cy + r], 180, 360, fill=WHITE)
     for ex in (45, 63):
@@ -38,7 +38,7 @@ def draw_logo(size, shape):
 
     def line(a, b, w):
         d.line([p(*a), p(*b)], fill=WHITE, width=int(w * k))
-        for pt in (a, b):  # puntas redondeadas
+        for pt in (a, b):  # round caps
             x, y = p(*pt)
             d.ellipse([x - w * k / 2, y - w * k / 2, x + w * k / 2, y + w * k / 2], fill=WHITE)
 
@@ -59,4 +59,4 @@ if __name__ == "__main__":
         draw_logo(px, "round").save(out / "ic_launcher_round.png")
     (ROOT / "art").mkdir(exist_ok=True)
     draw_logo(512, "square").save(ROOT / "art/logo.png")
-    print("Íconos generados.")
+    print("Icons generated.")
