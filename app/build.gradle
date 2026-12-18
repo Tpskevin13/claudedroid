@@ -51,7 +51,8 @@ android {
 
         buildConfigField "String", "TERMUX_PACKAGE_VARIANT", "\"" + project.ext.packageVariant + "\"" // Used by TermuxApplication class
 
-        manifestPlaceholders.TERMUX_PACKAGE_NAME = "com.termux"
+        applicationId "com.claudedroid" // Claudedroid: id propio para convivir con Termux
+        manifestPlaceholders.TERMUX_PACKAGE_NAME = "com.claudedroid"
         manifestPlaceholders.TERMUX_APP_NAME = "Claudedroid"
         manifestPlaceholders.TERMUX_API_APP_NAME = "Termux:API"
         manifestPlaceholders.TERMUX_BOOT_APP_NAME = "Termux:Boot"
@@ -63,6 +64,7 @@ android {
         externalNativeBuild {
             ndkBuild {
                 cFlags "-std=c11", "-Wall", "-Wextra", "-Werror", "-Os", "-fno-stack-protector", "-Wl,--gc-sections"
+                abiFilters "arm64-v8a" // Claudedroid: solo el bootstrap de aarch64
             }
         }
 
@@ -71,7 +73,7 @@ android {
                 enable ((gradle.startParameter.taskNames.any { it.contains("Debug") } && splitAPKsForDebugBuilds == "1") ||
                     (gradle.startParameter.taskNames.any { it.contains("Release") } && splitAPKsForReleaseBuilds == "1"))
                 reset ()
-                include 'x86', 'x86_64', 'armeabi-v7a', 'arm64-v8a'
+                include 'arm64-v8a' // Claudedroid: Claude Code solo corre en 64 bits ARM
                 universalApk true
             }
         }

@@ -8,19 +8,30 @@
 
 ## Qué es
 
-Claudedroid es un fork de [Termux](https://github.com/termux/termux-app) con otro nombre y otro ícono. Al abrir la app:
+Claudedroid es un fork de [Termux](https://github.com/termux/termux-app) con otro nombre, otro ícono y
+**su propio id (`com.claudedroid`)**: podés tenerlo instalado junto a Termux. Al abrir la app:
 
-1. **La primera vez** instala Claude Code solo, con el instalador de
+1. **Pide permisos**: almacenamiento (crea `~/storage`), micrófono (modo voz de Claude) y quitar la
+   optimización de batería (para que Android no corte sesiones largas).
+2. **La primera vez** instala Claude Code solo, con el instalador de
    [ferrumclaudepilgrim/claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android) (Path A, nativo).
    Instala **solo lo necesario**: responde "no" a las herramientas de desarrollo opcionales y a Termux:API.
-2. **Siempre** arranca dentro de `claude`. Al salir (`/exit`) quedás en una terminal normal.
+3. **Siempre** arranca dentro de `claude`. Al salir (`/exit`) quedás en una terminal normal.
 
 ## Requisitos
 
 - Teléfono de 64 bits (`aarch64`) con Android 8 o superior.
 - Cuenta de Claude (suscripción o Console/API): la primera vez `claude` te pide iniciar sesión.
-- **Desinstalar Termux antes**: Claudedroid usa el mismo id interno (`com.termux`), porque todos los
-  paquetes de Termux están compilados para la ruta `/data/data/com.termux`. Por eso no pueden convivir.
+- Si instalaste la v0.1.0, desinstalala: usaba el id `com.termux` (Termux en sí no hace falta tocarlo).
+
+## Cómo convive con Termux
+
+Los paquetes de Termux traen la ruta `/data/data/com.termux` grabada adentro. Claudedroid guarda todo en
+`/data/data/com.claudedroid` y abre cada sesión dentro de [proot](https://github.com/termux/proot), que hace ver
+esa carpeta en la ruta que esperan los paquetes. Así `pkg`, `apt` y el instalador funcionan sin recompilar nada.
+El costo es algo de lentitud extra en comandos que hacen muchas llamadas al sistema.
+
+proot y sus dos librerías salen del repo oficial de Termux (`scripts/fetch_proot.py` los baja y verifica el SHA256).
 
 ## Instalar
 
@@ -38,7 +49,10 @@ Hace falta JDK 17+, el Android SDK (API 36) y el NDK que pide `gradle.properties
 | Archivo | Cambio |
 | --- | --- |
 | `app/src/main/assets/claudedroid.sh` | Script que instala y abre Claude Code en cada sesión |
-| `app/src/main/java/com/termux/app/ClaudedroidSetup.java` | Copia ese script a `$PREFIX/etc/profile.d/` al arrancar |
+| `app/src/main/java/com/termux/app/ClaudedroidSetup.java` | Copia ese script a `$PREFIX/etc/profile.d/` e instala proot desde `assets/proot/` |
+| `termux-shared/.../shell/ClaudedroidProot.java` | Envuelve cada sesión en proot |
+| `app/src/main/java/com/termux/app/ClaudedroidPermissions.java` | Pide los permisos al abrir la app |
+| `TermuxConstants.java`, `app/build.gradle` | Id `com.claudedroid`, solo arm64 |
 | `app/src/main/java/com/termux/app/TermuxInstaller.java` | Llama a `ClaudedroidSetup` cuando el sistema base está listo |
 | `res/drawable/ic_foreground.xml`, `mipmap-*` | Logo naranja (`scripts/make_icons.py` regenera los PNG) |
 | `strings.xml`, `app/build.gradle` | Nombre de la app: Claudedroid |

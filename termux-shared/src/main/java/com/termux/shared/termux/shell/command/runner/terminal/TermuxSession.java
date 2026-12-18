@@ -1,5 +1,6 @@
 package com.termux.shared.termux.shell.command.runner.terminal;
 
+import com.termux.shared.termux.shell.ClaudedroidProot;
 import android.content.Context;
 import android.system.OsConstants;
 
@@ -153,8 +154,20 @@ public class TermuxSession {
             Joiner.on("\n").join(environmentArray));
 
         Logger.logDebug(LOG_TAG, "Running \"" + executionCommand.getCommandIdAndLabelLogString() + "\" TermuxSession");
-        TerminalSession terminalSession = new TerminalSession(executionCommand.executable,
-            executionCommand.workingDirectory, executionCommand.arguments, environmentArray,
+
+        // Claudedroid: correr dentro de proot para que los paquetes vean /data/data/com.termux
+        String sessionExecutable = executionCommand.executable;
+        String[] sessionArguments = executionCommand.arguments;
+        ClaudedroidProot.Command prootCommand = ClaudedroidProot.wrap(sessionExecutable,
+            executionCommand.workingDirectory, sessionArguments, environmentArray);
+        if (prootCommand != null) {
+            sessionExecutable = prootCommand.executable;
+            sessionArguments = prootCommand.arguments;
+            environmentArray = prootCommand.environment;
+        }
+
+        TerminalSession terminalSession = new TerminalSession(sessionExecutable,
+            executionCommand.workingDirectory, sessionArguments, environmentArray,
             executionCommand.terminalTranscriptRows, terminalSessionClient);
 
         if (executionCommand.shellName != null) {

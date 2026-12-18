@@ -37,3 +37,6 @@ local.properties
 .swp
 ehthumbs.db
 Thumbs.db
+
+# Claudedroid: binarios de proot que van dentro del APK
+!app/src/main/assets/proot/*.so
