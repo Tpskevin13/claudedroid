@@ -127,7 +127,7 @@ final class ClaudedroidTheme {
         String content = TERMINAL_MARKER + " (" + theme + "), rewritten when the theme changes.\n"
             + "background=" + hex(color(context, theme, R.attr.cdBackground)) + "\n"
             + "foreground=" + hex(color(context, theme, R.attr.cdText)) + "\n"
-            + "cursor=" + hex(context.getColor(R.color.claudedroid_orange)) + "\n";
+            + "cursor=" + hex(androidx.core.content.ContextCompat.getColor(context, R.color.claudedroid_orange)) + "\n";
         writeFile(file, content);
     }
 

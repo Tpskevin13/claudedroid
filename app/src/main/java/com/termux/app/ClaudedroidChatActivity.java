@@ -130,7 +130,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         setContentView(R.layout.activity_claudedroid_chat);
 
         mChat = ClaudedroidChat.get(this);
-        int orange = getColor(R.color.claudedroid_orange);
+        int orange = androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange);
         int text = ClaudedroidTheme.color(this, R.attr.cdText);
         int surface = ClaudedroidTheme.color(this, R.attr.cdSurface);
         int track = ClaudedroidTheme.color(this, R.attr.cdTrack);
@@ -636,7 +636,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         findViewById(R.id.claudedroid_chat_menu).setOnClickListener(v -> {
             hideKeyboard();
             fillDrawer();
-            mDrawer.openDrawer(android.view.Gravity.START);
+            mDrawer.openDrawer(androidx.core.view.GravityCompat.START);
         });
         mDrawerSearch.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
@@ -649,7 +649,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             @Override
             public void onDrawerStateChanged(int state) {
                 // Opened with a swipe: up to date before it shows.
-                if (state == androidx.drawerlayout.widget.DrawerLayout.STATE_DRAGGING && !mDrawer.isDrawerOpen(android.view.Gravity.START)) {
+                if (state == androidx.drawerlayout.widget.DrawerLayout.STATE_DRAGGING && !mDrawer.isDrawerOpen(androidx.core.view.GravityCompat.START)) {
                     hideKeyboard();
                     fillDrawer();
                 }
@@ -673,12 +673,12 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     }
 
     private void closeDrawer() {
-        mDrawer.closeDrawer(android.view.Gravity.START);
+        mDrawer.closeDrawer(androidx.core.view.GravityCompat.START);
     }
 
     @Override
     public void onBackPressed() {
-        if (mDrawer != null && mDrawer.isDrawerOpen(android.view.Gravity.START)) closeDrawer();
+        if (mDrawer != null && mDrawer.isDrawerOpen(androidx.core.view.GravityCompat.START)) closeDrawer();
         else super.onBackPressed();
     }
 
@@ -724,7 +724,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             avatar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             avatar.setGravity(Gravity.CENTER);
             avatar.setBackgroundResource(R.drawable.claudedroid_icon_circle);
-            avatar.getBackground().mutate().setTint(getColor(R.color.claudedroid_orange));
+            avatar.getBackground().mutate().setTint(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
             LinearLayout row = (LinearLayout) settings;
             View icon = row.getChildAt(0);
             row.removeViewAt(0);
@@ -748,8 +748,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             if (!query.isEmpty() && !saved.text.contains(query)) continue;
             View row = drawerRow(0, saved.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : saved.title, null, () -> {
                 closeDrawer();
-                if (!mChat.openSaved(saved))
-                    Toast.makeText(this, R.string.claudedroid_history_busy, Toast.LENGTH_LONG).show();
+                if (mChat.isBusy()) Toast.makeText(this, R.string.claudedroid_history_busy, Toast.LENGTH_LONG).show();
+                else if (!mChat.openSaved(saved)) Toast.makeText(this, R.string.claudedroid_history_unreadable, Toast.LENGTH_LONG).show();
             });
             row.setOnLongClickListener(v -> {
                 new ClaudedroidSheet(this, saved.title)
@@ -1226,7 +1226,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                     showMessageMenu(item);
                     return true;
                 });
-                text.setLinkTextColor(getColor(R.color.claudedroid_orange));
+                text.setLinkTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
                 LinearLayout.LayoutParams params = wrap();
                 params.topMargin = dp(8);
                 params.bottomMargin = dp(4);
@@ -1278,7 +1278,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         View state;
         if (running) {
             android.widget.ProgressBar spinner = new android.widget.ProgressBar(this);
-            spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.claudedroid_orange)));
+            spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange)));
             state = spinner;
         } else {
             ImageView icon = new ImageView(this);
@@ -1455,7 +1455,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     }
 
     private int resolve(int color) {
-        return color == R.color.claudedroid_orange ? getColor(color) : ClaudedroidTheme.color(this, color);
+        return color == R.color.claudedroid_orange ? androidx.core.content.ContextCompat.getColor(this, color) : ClaudedroidTheme.color(this, color);
     }
 
     private Button newButton(int textRes, int colorRes) {

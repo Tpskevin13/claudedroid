@@ -27,7 +27,6 @@
     <string name="claudedroid_notification_failed_title">Claude Code could not be installed</string>
     <string name="claudedroid_notification_failed_text">Tap to try again.</string>
 
-    <string name="claudedroid_chat_title">Claude</string>
     <string name="claudedroid_chat_empty">What can I help you with?</string>
     <string name="claudedroid_chat_hint">Message Claude</string>
     <string name="claudedroid_chat_send">Send</string>
@@ -35,7 +34,6 @@
     <string name="claudedroid_chat_new">New chat</string>
     <string name="claudedroid_chat_new_confirm">Start a new chat? This one is kept in Earlier chats.</string>
     <string name="claudedroid_chat_terminal">Open the terminal</string>
-    <string name="claudedroid_chat_thinking">Claude is working…</string>
     <string name="claudedroid_chat_mode_default">Ask first</string>
     <string name="claudedroid_chat_mode_acceptEdits">Auto-edit</string>
     <string name="claudedroid_chat_mode_plan">Plan</string>
@@ -59,7 +57,6 @@
     <string name="claudedroid_chat_start_failed">Could not start Claude Code.</string>
     <string name="claudedroid_chat_login_hint">If you are not logged in yet: tap the terminal button at the top, type /login and follow the steps. Then come back here.</string>
     <string name="claudedroid_chat_cancel">Cancel</string>
-    <string name="claudedroid_chat_tool_line" translatable="false">● %1$s  %2$s</string>
 
     <!-- Setup -->
     <string name="claudedroid_setup_step">Step %1$d of %2$d</string>
@@ -103,7 +100,7 @@
     <string name="claudedroid_login_checking_code">Checking the code…</string>
     <string name="claudedroid_login_failed">Could not log in. Try again.</string>
     <string name="claudedroid_login_api_key_help">The key is saved only on this phone, inside the app. Claude Code reads it from there.</string>
-    <string name="claudedroid_login_api_key_hint">sk-ant-…</string>
+    <string name="claudedroid_login_api_key_hint" translatable="false">sk-ant-…</string>
     <string name="claudedroid_login_save">Save</string>
     <string name="claudedroid_login_api_key_invalid">That does not look like an API key (it starts with sk-ant-).</string>
 
@@ -165,7 +162,6 @@
     <string name="claudedroid_settings_tools_text">Install Git, Python, Node.js and more</string>
     <string name="claudedroid_settings_terminal_text">The full Claude Code and a Linux shell</string>
     <string name="claudedroid_settings_about">ABOUT</string>
-    <string name="claudedroid_settings_about_text">Claude Code on Android. Unofficial app, not affiliated with Anthropic.</string>
     <string name="claudedroid_settings_claude_version">Claude Code version</string>
     <string name="claudedroid_settings_unknown">Unknown</string>
     <string name="claudedroid_settings_guide">Installation guide</string>
@@ -183,7 +179,7 @@
     <string name="claudedroid_project_create">Create</string>
     <string name="claudedroid_project_add_folder">Add a folder</string>
     <string name="claudedroid_project_add_folder_text">An existing folder. Your phone files are in ~/storage/shared (needs the storage permission).</string>
-    <string name="claudedroid_project_folder_hint">~/storage/shared/…</string>
+    <string name="claudedroid_project_folder_hint" translatable="false">~/storage/shared/…</string>
     <string name="claudedroid_project_add">Add</string>
     <string name="claudedroid_project_folder_missing">That folder does not exist.</string>
     <string name="claudedroid_project_remove">Remove a project</string>
@@ -203,12 +199,10 @@
     <string name="claudedroid_shortcut_new_chat">New chat</string>
     <!-- v1.0: history, export, pictures, model, copy, tool details, updates -->
     <string name="claudedroid_close">Close</string>
-    <string name="claudedroid_history_title">Earlier chats</string>
     <string name="claudedroid_history_export">Export this chat (Markdown)</string>
     <string name="claudedroid_history_untitled">(untitled)</string>
     <string name="claudedroid_history_empty">No earlier chats yet. When you start a new chat, the current one is kept here.</string>
     <string name="claudedroid_history_busy">Wait for Claude to finish (or stop it) before opening another chat.</string>
-    <string name="claudedroid_history_hint">Long press a chat to delete it.</string>
     <string name="claudedroid_history_delete_confirm">Delete this chat? It cannot be undone.</string>
     <string name="claudedroid_history_delete">Delete</string>
     <string name="claudedroid_export_you">You</string>
@@ -220,10 +214,6 @@
     <string name="claudedroid_attach_remove">Remove picture</string>
     <string name="claudedroid_model_title">Model</string>
     <string name="claudedroid_model_default">Default</string>
-    <string name="claudedroid_model_default_text">your plan\'s default</string>
-    <string name="claudedroid_model_opus_text">most capable</string>
-    <string name="claudedroid_model_sonnet_text">fast and smart</string>
-    <string name="claudedroid_model_haiku_text">fastest, uses the least</string>
     <string name="claudedroid_message_copy">Copy</string>
     <string name="claudedroid_message_share">Share</string>
     <string name="claudedroid_message_select">Select text</string>
@@ -249,13 +239,10 @@
     <string name="claudedroid_model_more">More models</string>
     <string name="claudedroid_model_loading">Getting the full list of models from Claude Code…</string>
     <string name="claudedroid_model_note">Changes right away, also in the middle of a chat.</string>
-    <string name="claudedroid_tool_running">running</string>
     <!-- v1.2 -->
     <string name="claudedroid_attach_file">Attach a file</string>
     <string name="claudedroid_attach_file_text">PDF, text, code… Claude reads it</string>
     <string name="claudedroid_attach_file_failed">Could not attach that file (it may be bigger than 30 MB).</string>
-    <string name="claudedroid_usage_turn">%1$s in · %2$s out · %3$s</string>
-    <string name="claudedroid_usage_chat">chat total %2$s</string>
     <string name="claudedroid_effort_title">Effort (how much Claude thinks)</string>
     <string name="claudedroid_effort_auto">Automatic</string>
     <string name="claudedroid_effort_auto_text">The model\'s default</string>
@@ -364,4 +351,8 @@
     <string name="claudedroid_update_failed">Could not download the update · tap to try again</string>
     <string name="claudedroid_update_permission">To update, Android has to let Claudedroid install apps. Turn on \"Allow from this source\" and come back: the installer opens by itself.</string>
     <string name="claudedroid_update_needs_permission">Downloaded · waiting for permission to install</string>
+    <!-- v1.6 -->
+    <string name="claudedroid_history_unreadable">This chat could not be read</string>
+    <string name="claudedroid_update_downloaded">Downloaded · tap to install</string>
+    <string name="claudedroid_storage_busy">Wait until Claude finishes: it may be reading those files</string>
 </resources>

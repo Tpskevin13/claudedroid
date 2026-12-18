@@ -143,8 +143,9 @@ final class ClaudedroidUpdater {
                 // The file must be exactly the one GitHub published.
                 StringBuilder hex = new StringBuilder();
                 for (byte b : digest.digest()) hex.append(String.format("%02x", b));
-                if (!release.sha256.isEmpty() && !release.sha256.equals(hex.toString()))
-                    throw new Exception("SHA-256 does not match");
+                // Without GitHub's hash there is nothing to check it against: not installed.
+                if (release.sha256.isEmpty()) throw new Exception("GitHub gave no SHA-256 for " + release.tag);
+                if (!release.sha256.equals(hex.toString())) throw new Exception("SHA-256 does not match");
             } catch (Exception e) {
                 error = e.getMessage() == null ? e.toString() : e.getMessage();
                 //noinspection ResultOfMethodCallIgnored

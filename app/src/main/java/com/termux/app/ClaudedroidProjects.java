@@ -100,10 +100,18 @@ final class ClaudedroidProjects {
         writeJson(json);
     }
 
+    /**
+     * A name as a folder and id: "My App" → "my-app". Dots and dashes are trimmed from the ends,
+     * so ".." (the folder above) or ".hidden" can never be one.
+     */
+    private static String slug(String name) {
+        return name.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]+", "-").replaceAll("^[.-]+|[.-]+$", "");
+    }
+
     /** Creates ~/projects/&lt;name&gt; and adds it. Returns null if the name is not usable. */
     @Nullable
     static Project create(Context context, String name) {
-        String folder = name.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]+", "-").replaceAll("^-+|-+$", "");
+        String folder = slug(name);
         if (folder.isEmpty()) return null;
         // The id is unique ("app", "app-2"...): it is also the folder, so two projects never share one.
         String id = uniqueId(context, folder);
@@ -126,7 +134,8 @@ final class ClaudedroidProjects {
         // The same folder twice: open the project that already has it.
         for (Project existing : list(context))
             if (!existing.isGeneral() && existing.path.equals(path)) return existing;
-        Project project = new Project(uniqueId(context, name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]+", "-")), name, path);
+        String id = slug(name);
+        Project project = new Project(uniqueId(context, id.isEmpty() ? "project" : id), name, path);
         if (!project.getDirectory().isDirectory()) return null;
         add(project);
         return project;

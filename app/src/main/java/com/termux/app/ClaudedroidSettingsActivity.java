@@ -78,7 +78,11 @@ public class ClaudedroidSettingsActivity extends Activity {
             return;
         }
         refreshAccount();
-        if (mPendingApk != null && ClaudedroidUpdater.canInstall(this)) installUpdate(mPendingApk);
+        sShown = new java.lang.ref.WeakReference<>(this);
+        if (sWaitingPermission && sDownloadedApk != null && sDownloadedApk.isFile() && ClaudedroidUpdater.canInstall(this)) {
+            mAppStatus.setText(R.string.claudedroid_update_ready);
+            installUpdate(sDownloadedApk);
+        }
     }
 
     private void build() {
@@ -149,6 +153,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         mAppStatus = app.findViewWithTag("text");
         setClick(app, v -> onAppUpdateClicked());
         if (sDownloading) mAppStatus.setText(R.string.claudedroid_update_downloading_start);
+        else if (sDownloadedApk != null && sDownloadedApk.isFile()) mAppStatus.setText(R.string.claudedroid_update_downloaded);
         else checkAppUpdate(mAppStatus);
         View version = row(R.drawable.claudedroid_ic_update, getString(R.string.claudedroid_settings_claude_version), "…", v -> confirmClaudeUpdate());
         mClaudeVersion = version.findViewWithTag("text");
@@ -255,10 +260,15 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     private void confirmClearFiles(TextView status) {
+        if (ClaudedroidChat.get(this).isBusy()) {
+            Toast.makeText(this, R.string.claudedroid_storage_busy, Toast.LENGTH_LONG).show();
+            return;
+        }
         new AlertDialog.Builder(this)
             .setMessage(R.string.claudedroid_storage_clear_confirm)
             .setPositiveButton(R.string.claudedroid_history_delete, (d, w) -> new Thread(() -> {
                 for (File directory : fileDirectories()) deleteContents(directory);
+                sDownloadedApk = null;
                 runOnUiThread(() -> {
                     if (!isDestroyed()) measureFiles(status);
                 });
@@ -272,13 +282,30 @@ public class ClaudedroidSettingsActivity extends Activity {
     private static final String KOFI_URL = "https://ko-fi.com/kevindibella";
     /** True while an update downloads (also if this screen is closed and opened again). */
     private static volatile boolean sDownloading;
+    /** The checked APK, kept while this run of the app lasts: tapping again installs it without downloading. */
+    @Nullable private static File sDownloadedApk;
+    /** Waiting for Android's permission to install apps: back here, the installer opens. */
+    private static boolean sWaitingPermission;
+    /**
+     * The Settings screen on view. The download outlives the screen (a new theme or language
+     * builds it again): its progress and end go to the one on view, not to a closed one.
+     */
+    @Nullable private static java.lang.ref.WeakReference<ClaudedroidSettingsActivity> sShown;
     private TextView mAppStatus;
     @Nullable private ClaudedroidUpdater.Release mLatest;
-    /** Downloaded, waiting for Android's permission to install apps. */
-    @Nullable private File mPendingApk;
+
+    @Nullable
+    private static ClaudedroidSettingsActivity shown() {
+        ClaudedroidSettingsActivity activity = sShown == null ? null : sShown.get();
+        return activity == null || activity.isFinishing() || activity.isDestroyed() ? null : activity;
+    }
 
     private void onAppUpdateClicked() {
         if (sDownloading) return;
+        if (sDownloadedApk != null && sDownloadedApk.isFile()) {
+            installUpdate(sDownloadedApk); // already downloaded and checked
+            return;
+        }
         if (mLatest == null) {
             // No answer yet (or no network): ask again.
             mAppStatus.setText(R.string.claudedroid_settings_update_checking);
@@ -304,32 +331,41 @@ public class ClaudedroidSettingsActivity extends Activity {
     private void downloadUpdate(ClaudedroidUpdater.Release release) {
         sDownloading = true;
         mAppStatus.setText(R.string.claudedroid_update_downloading_start);
-        mAppStatus.setTextColor(getColor(R.color.claudedroid_orange));
+        mAppStatus.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
         ClaudedroidUpdater.download(this, release,
             percent -> {
-                if (!isDestroyed() && percent >= 0) mAppStatus.setText(getString(R.string.claudedroid_update_downloading, percent));
+                ClaudedroidSettingsActivity shown = shown();
+                if (shown != null && percent >= 0)
+                    shown.mAppStatus.setText(shown.getString(R.string.claudedroid_update_downloading, percent));
             },
             (apk, error) -> {
                 sDownloading = false;
-                if (isDestroyed()) return;
-                if (apk == null) {
-                    mAppStatus.setText(R.string.claudedroid_update_failed);
-                    Toast.makeText(this, getString(R.string.claudedroid_update_failed) + (error == null ? "" : "\n" + error), Toast.LENGTH_LONG).show();
+                sDownloadedApk = apk;
+                ClaudedroidSettingsActivity shown = shown();
+                if (apk != null && shown == null) {
+                    sWaitingPermission = true; // installed when Settings is on view again
                     return;
                 }
-                mAppStatus.setText(R.string.claudedroid_update_ready);
-                installUpdate(apk);
+                if (shown == null) return;
+                if (apk == null) {
+                    shown.mAppStatus.setText(R.string.claudedroid_update_failed);
+                    Toast.makeText(shown, shown.getString(R.string.claudedroid_update_failed) + (error == null ? "" : "\n" + error),
+                        Toast.LENGTH_LONG).show();
+                    return;
+                }
+                shown.mAppStatus.setText(R.string.claudedroid_update_ready);
+                shown.installUpdate(apk);
             });
     }
 
     private void installUpdate(File apk) {
         if (ClaudedroidUpdater.canInstall(this)) {
-            mPendingApk = null;
+            sWaitingPermission = false;
             ClaudedroidUpdater.install(this, apk);
             return;
         }
         // Android asks once to let Claudedroid install apps; back here, the installer opens.
-        mPendingApk = apk;
+        sWaitingPermission = true;
         mAppStatus.setText(R.string.claudedroid_update_needs_permission);
         new AlertDialog.Builder(this)
             .setMessage(R.string.claudedroid_update_permission)
@@ -497,9 +533,9 @@ public class ClaudedroidSettingsActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
             int[][] states = {{android.R.attr.state_checked}, {}};
             swtch.setThumbTintList(new android.content.res.ColorStateList(states,
-                new int[]{getColor(R.color.claudedroid_orange), ClaudedroidTheme.color(this, R.attr.cdTextSecondary)}));
+                new int[]{androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange), ClaudedroidTheme.color(this, R.attr.cdTextSecondary)}));
             swtch.setTrackTintList(new android.content.res.ColorStateList(states,
-                new int[]{getColor(R.color.claudedroid_orange), ClaudedroidTheme.color(this, R.attr.cdTrack)}));
+                new int[]{androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange), ClaudedroidTheme.color(this, R.attr.cdTrack)}));
         }
         View outer = row(icon, title, text, v -> {
             boolean on = !swtch.isChecked();
@@ -549,7 +585,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         if (tag == null) status.setText(R.string.claudedroid_settings_update_unknown);
         else if (isNewer(tag, BuildConfig.VERSION_NAME)) {
             status.setText(getString(R.string.claudedroid_settings_update_available, tag));
-            status.setTextColor(getColor(R.color.claudedroid_orange));
+            status.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
         } else status.setText(R.string.claudedroid_settings_update_none);
     }
 
@@ -791,7 +827,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             image.setPadding(dp(8), dp(8), dp(8), dp(8));
             row.addView(image, new LinearLayout.LayoutParams(dp(38), dp(38)));
         } else {
-            TextView avatar = text(17, getColor(R.color.claudedroid_orange));
+            TextView avatar = text(17, androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
             avatar.setTypeface(Typeface.DEFAULT_BOLD);
             avatar.setGravity(Gravity.CENTER);
             avatar.setBackgroundResource(R.drawable.claudedroid_icon_circle);

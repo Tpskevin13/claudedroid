@@ -32,6 +32,8 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
         if (!ACTION_ANSWER.equals(intent.getAction())) return;
         String requestId = intent.getStringExtra(EXTRA_REQUEST_ID);
         boolean allow = intent.getBooleanExtra(EXTRA_ALLOW, false);
+        // Turned off in Settings > Security after the notification was shown: only the app answers.
+        if (!ClaudedroidSecurity.hasNotificationButtons(context)) return;
         ClaudedroidNotifications.cancelPermission(context);
         if (requestId != null) ClaudedroidChat.get(context).answerPermission(requestId, allow);
     }

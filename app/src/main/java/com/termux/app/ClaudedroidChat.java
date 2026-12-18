@@ -163,6 +163,11 @@ final class ClaudedroidChat {
     /** Tokens and cost of the whole chat (all its turns). */
     private double mChatCost;
     private long mChatTokens;
+    /**
+     * The chat's cost when Claude Code started: its "total_cost_usd" is a running total of
+     * that process (it starts at 0 again with --resume), so it is added to this, not summed.
+     */
+    private double mCostBase;
     /** A name the user gave the chat, or null: then its first message. */
     @Nullable private String mTitle;
     /** Index of the first item of the current turn, to find its reply for the notification. */
@@ -413,7 +418,8 @@ final class ClaudedroidChat {
                             .put("type", "base64").put("media_type", "image/jpeg").put("data", data)));
                     }
                     if (!fullText.trim().isEmpty()) blocks.put(new JSONObject().put("type", "text").put("text", fullText));
-                    content = blocks;
+                    // Claude Code rejects an empty message.
+                    content = blocks.length() > 0 ? blocks : "[The attached picture could not be read]";
                 }
                 JSONObject message = new JSONObject()
                     .put("type", "user")
@@ -610,6 +616,7 @@ final class ClaudedroidChat {
         }
         mProcess = process;
         mStdin = process.getOutputStream();
+        mCostBase = mChatCost;
         mStderrTail.clear();
         mInitRequestId = sendControlRequest(new JSONObject(), "initialize");
 
@@ -670,6 +677,7 @@ final class ClaudedroidChat {
         mStdin = null;
         mStreaming = null;
         mRestartAfterTurn = false;
+        denyPending();
         if (mBusy) {
             StringBuilder message = new StringBuilder(ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_chat_exited));
             for (String line : mStderrTail) message.append('\n').append(line);
@@ -895,12 +903,7 @@ final class ClaudedroidChat {
             addItem(new Item(Type.ERROR, text));
         }
         addUsage(message);
-        // Permission requests left unanswered no longer matter.
-        for (Item item : mItems)
-            if (item.type == Type.PERMISSION && item.permission == PENDING) {
-                item.permission = DENIED;
-                notifyChanged(item);
-            }
+        denyPending();
         setBusy(false);
         save();
         if (mRestartAfterTurn) {
@@ -920,8 +923,8 @@ final class ClaudedroidChat {
             input = usage.optLong("input_tokens") + usage.optLong("cache_creation_input_tokens") + usage.optLong("cache_read_input_tokens");
             output = usage.optLong("output_tokens");
         }
-        mChatCost += cost;
-        mChatTokens += input + output;
+        if (cost > 0) mChatCost = mCostBase + cost; // a running total of this Claude Code
+        mChatTokens += input + output; // "usage" is the turn's
         // Only counted (saved with the chat): the line under each answer was removed in v1.4.
     }
 
@@ -982,6 +985,16 @@ final class ClaudedroidChat {
         return value.replace(home, "~").replace(ClaudedroidProot.toVirtualPath(home), "~");
     }
 
+    /** Permission requests left unanswered no longer matter (the turn ended, or Claude Code closed). */
+    private void denyPending() {
+        for (Item item : mItems)
+            if (item.type == Type.PERMISSION && item.permission == PENDING) {
+                item.permission = DENIED;
+                notifyChanged(item);
+            }
+        ClaudedroidNotifications.cancelPermission(mContext);
+    }
+
     // ---------------------------------------------------------------- items
 
     private void addItem(Item item) {
@@ -1034,6 +1047,7 @@ final class ClaudedroidChat {
                 .put("session_id", mSessionId == null ? "" : mSessionId)
                 .put("mode", mMode)
                 .put("title", mTitle != null ? mTitle : title())
+                .put("renamed", mTitle != null)
                 .put("cost", mChatCost)
                 .put("tokens", mChatTokens)
                 .put("date", System.currentTimeMillis())
@@ -1086,7 +1100,6 @@ final class ClaudedroidChat {
         }
     }
 
-    /** The first message, as the chat's name in the history. */
     /** Tokens of the open chat (in and out), for the usage line. */
     long getChatTokens() {
         return mChatTokens;
@@ -1180,6 +1193,7 @@ final class ClaudedroidChat {
         if (mBusy) return false;
         // Read it first: keeping the current chat may delete the oldest saved ones.
         String json = ClaudedroidTheme.readFile(saved.file);
+        if (json == null || json.trim().isEmpty()) return false; // unreadable: keep the file
         //noinspection ResultOfMethodCallIgnored
         saved.file.delete(); // it becomes the current chat
         archive();

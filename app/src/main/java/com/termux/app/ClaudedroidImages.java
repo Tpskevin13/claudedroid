@@ -60,6 +60,7 @@ final class ClaudedroidImages {
         } catch (Exception ignored) {}
         if (name == null || name.trim().isEmpty()) name = "file";
         name = name.replaceAll("[/\\\\:*?\"<>|]", "_");
+        if (name.matches("\\.+")) name = "file"; // "." and ".." are folders, not names
         File file = new File(new File(getDirectory(), UUID.randomUUID().toString().substring(0, 8)), name);
         //noinspection ResultOfMethodCallIgnored
         file.getParentFile().mkdirs();

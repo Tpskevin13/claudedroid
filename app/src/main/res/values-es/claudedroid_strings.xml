@@ -33,7 +33,6 @@
     <string name="claudedroid_chat_new">Chat nuevo</string>
     <string name="claudedroid_chat_new_confirm">¿Empezar un chat nuevo? Este queda guardado en Chats anteriores.</string>
     <string name="claudedroid_chat_terminal">Abrir la terminal</string>
-    <string name="claudedroid_chat_thinking">Claude está trabajando…</string>
     <string name="claudedroid_chat_mode_default">Preguntar</string>
     <string name="claudedroid_chat_mode_acceptEdits">Editar solo</string>
     <string name="claudedroid_chat_mode_plan">Planear</string>
@@ -161,7 +160,6 @@
     <string name="claudedroid_settings_tools_text">Instalá Git, Python, Node.js y más</string>
     <string name="claudedroid_settings_terminal_text">Claude Code completo y una terminal Linux</string>
     <string name="claudedroid_settings_about">ACERCA DE</string>
-    <string name="claudedroid_settings_about_text">Claude Code en Android. App no oficial, sin relación con Anthropic.</string>
     <string name="claudedroid_settings_claude_version">Versión de Claude Code</string>
     <string name="claudedroid_settings_unknown">Desconocida</string>
     <string name="claudedroid_settings_guide">Guía de instalación</string>
@@ -198,12 +196,10 @@
     <string name="claudedroid_shortcut_new_chat">Nuevo chat</string>
     <!-- v1.0: historial, exportar, imágenes, modelo, copiar, detalle de herramientas, actualizaciones -->
     <string name="claudedroid_close">Cerrar</string>
-    <string name="claudedroid_history_title">Chats anteriores</string>
     <string name="claudedroid_history_export">Exportar este chat (Markdown)</string>
     <string name="claudedroid_history_untitled">(sin título)</string>
     <string name="claudedroid_history_empty">Todavía no hay chats anteriores. Cuando empezás un chat nuevo, el actual se guarda acá.</string>
     <string name="claudedroid_history_busy">Esperá a que Claude termine (o detenelo) antes de abrir otro chat.</string>
-    <string name="claudedroid_history_hint">Mantené apretado un chat para borrarlo.</string>
     <string name="claudedroid_history_delete_confirm">¿Borrar este chat? No se puede deshacer.</string>
     <string name="claudedroid_history_delete">Borrar</string>
     <string name="claudedroid_export_you">Vos</string>
@@ -215,10 +211,6 @@
     <string name="claudedroid_attach_remove">Quitar imagen</string>
     <string name="claudedroid_model_title">Modelo</string>
     <string name="claudedroid_model_default">Predeterminado</string>
-    <string name="claudedroid_model_default_text">el de tu plan</string>
-    <string name="claudedroid_model_opus_text">el más capaz</string>
-    <string name="claudedroid_model_sonnet_text">rápido e inteligente</string>
-    <string name="claudedroid_model_haiku_text">el más rápido, el que menos consume</string>
     <string name="claudedroid_message_copy">Copiar</string>
     <string name="claudedroid_message_share">Compartir</string>
     <string name="claudedroid_message_select">Seleccionar texto</string>
@@ -244,13 +236,10 @@
     <string name="claudedroid_model_more">Más modelos</string>
     <string name="claudedroid_model_loading">Pidiéndole a Claude Code la lista completa de modelos…</string>
     <string name="claudedroid_model_note">Cambia al instante, también en medio de un chat.</string>
-    <string name="claudedroid_tool_running">trabajando</string>
     <!-- v1.2 -->
     <string name="claudedroid_attach_file">Adjuntar un archivo</string>
     <string name="claudedroid_attach_file_text">PDF, texto, código… Claude lo lee</string>
     <string name="claudedroid_attach_file_failed">No se pudo adjuntar ese archivo (puede pesar más de 30 MB).</string>
-    <string name="claudedroid_usage_turn">%1$s entrada · %2$s salida · %3$s</string>
-    <string name="claudedroid_usage_chat">total del chat %2$s</string>
     <string name="claudedroid_effort_title">Esfuerzo (cuánto piensa Claude)</string>
     <string name="claudedroid_effort_auto">Automático</string>
     <string name="claudedroid_effort_auto_text">El predeterminado del modelo</string>
@@ -359,4 +348,8 @@
     <string name="claudedroid_update_failed">No se pudo descargar · tocá para reintentar</string>
     <string name="claudedroid_update_permission">Para actualizar, Android tiene que dejar que Claudedroid instale apps. Activá \"Permitir de esta fuente\" y volvé: el instalador se abre solo.</string>
     <string name="claudedroid_update_needs_permission">Descargada · falta el permiso para instalar</string>
+    <!-- v1.6 -->
+    <string name="claudedroid_history_unreadable">No se pudo leer este chat</string>
+    <string name="claudedroid_update_downloaded">Descargada · tocá para instalar</string>
+    <string name="claudedroid_storage_busy">Esperá a que Claude termine: puede estar leyendo esos archivos</string>
 </resources>

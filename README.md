@@ -136,8 +136,8 @@ Claude Code is an agent that runs commands on your phone. Read the original proj
 [security section](https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone)
 before giving it more access (storage, Termux:API, ADB).
 
-**Virus scan.** Every APK is checked before release. v1.5: Windows Defender found no threats.
-SHA-256 of `claudedroid-v1.5-arm64.apk`: `ab6065b4c5c121e1b8d1dcad72ffb9ec54eed4a71e855e346c9d71c8dde5ec4e`
+**Virus scan.** Every APK is checked before release. v1.6: Windows Defender found no threats.
+SHA-256 of `claudedroid-v1.6-arm64.apk`: `433764de473a40421e347843d1293c60099ba1e0d021aa48c85cd97a06ad91fb`
 
 v1.1 was scanned with
 [VirusTotal](https://www.virustotal.com/gui/file/81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750). Two engines out of 65 flag it, both as a *tool*, not as malware:
