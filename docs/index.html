@@ -71,6 +71,9 @@
     .btn.primary:hover { background: var(--orange-hover); color: #fff; }
     .btn svg { width: 20px; height: 20px; }
     .release-info { color: var(--muted); font-size: 14px; margin-top: 14px; min-height: 1.6em; }
+    .support { text-align: center; }
+    .support .actions { margin-top: 18px; }
+    .kofi img { height: 40px; display: block; }
 
     /* Sections */
     section { padding-top: 48px; }
@@ -193,6 +196,7 @@
       <a href="#update">Update</a>
       <a href="#troubleshooting">Troubleshooting</a>
       <a href="#faq">FAQ</a>
+      <a href="#support">Support</a>
       <a href="https://github.com/Tpskevin13/claudedroid">GitHub</a>
     </div>
   </div>
@@ -213,6 +217,7 @@
       <a class="btn" href="https://github.com/Tpskevin13/claudedroid">Source code</a>
     </div>
     <p class="release-info" id="release-info">Latest release on GitHub</p>
+    <p class="release-info">🛡️ v1.1 scanned: <a href="https://www.virustotal.com/gui/file/81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750">VirusTotal</a> (0 engines flag it as malicious) and Windows Defender (no threats). <a href="#security">Details</a></p>
   </header>
 
   <!-- What it is -->
@@ -435,6 +440,7 @@ cd claudedroid
     <ul style="color:var(--muted)">
       <li>It asks before running commands or editing files unless you change its permission settings. Read what it wants to do before approving.</li>
       <li>With the storage permission it can reach your shared files (photos, downloads…). Do not grant it if you do not need it.</li>
+      <li><strong>Virus scan:</strong> every APK is checked before release. v1.1 was scanned with <a href="https://www.virustotal.com/gui/file/81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750">VirusTotal</a> (about 70 antivirus engines): none flags it as malicious. One engine (AhnLab) labels it a "PUP" (potentially unwanted program), a generic warning that apps able to install packages and run commands often get, like Termux. Windows Defender found no threats. To check that your download is the same file, its SHA-256 is <code style="word-break:break-all">81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750</code>.</li>
       <li>Extra access (Termux:API, ADB) gives it control over more of your phone. Read the <a href="https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone">security notes of claude-code-android</a> first.</li>
     </ul>
   </section>
@@ -472,6 +478,17 @@ cd claudedroid
       <summary>Is it on the Play Store or F-Droid?</summary>
       <div class="body"><p>Not yet. Download it from <a href="https://github.com/Tpskevin13/claudedroid/releases">GitHub Releases</a>.</p></div>
     </details>
+  </section>
+
+  <!-- Support -->
+  <section id="support" class="support">
+    <h2>💖 Support</h2>
+    <p class="lead">If Claudedroid saved you the hassle of setting up Claude Code on your phone, consider buying me a coffee.</p>
+    <div class="actions">
+      <a class="kofi" href="https://ko-fi.com/kevindibella"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a>
+      <a class="btn" href="https://github.com/Tpskevin13/claudedroid">⭐ Star on GitHub</a>
+    </div>
+    <p style="color:var(--muted)">A star is free and helps other people find the project.</p>
   </section>
 
 </main>
