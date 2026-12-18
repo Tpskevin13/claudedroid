@@ -3,6 +3,7 @@
      project files browser opens or shares files of the home folder and shared storage (ClaudedroidFiles). -->
 <paths>
     <cache-path name="camera" path="camera/" />
+    <cache-path name="updates" path="updates/" />
     <files-path name="home" path="home/" />
     <external-path name="shared" path="." />
 </paths>

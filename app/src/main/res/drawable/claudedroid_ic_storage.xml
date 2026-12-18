@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid: storage (a cylinder). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="@color/claudedroid_orange" android:strokeWidth="1.8"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M4.5,6.5 a7.5,2.5 0 1,0 15,0 a7.5,2.5 0 1,0 -15,0 M4.5,6.5 V17.5 a7.5,2.5 0 0,0 15,0 V6.5 M4.5,12 a7.5,2.5 0 0,0 15,0" />
+</vector>

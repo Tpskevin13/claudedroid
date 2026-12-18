@@ -1,0 +1,73 @@
+package com.termux.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/** Chat options of Settings: text size, usage line, Enter to send, screen on and vibration. */
+final class ClaudedroidOptions {
+
+    private static final String PREFS = "claudedroid_options";
+    private static final String KEY_TEXT_SIZE = "text_size";
+    private static final String KEY_USAGE = "usage";
+    private static final String KEY_ENTER_SENDS = "enter_sends";
+    private static final String KEY_KEEP_SCREEN_ON = "keep_screen_on";
+    private static final String KEY_VIBRATE = "vibrate";
+
+    /** Message text in sp: small, normal, large. */
+    static final int[] TEXT_SIZES = {14, 16, 18};
+
+    /** What the line under the project name shows. */
+    static final String USAGE_NONE = "none", USAGE_TOKENS = "tokens", USAGE_COST = "cost", USAGE_BOTH = "both";
+    static final String[] USAGES = {USAGE_NONE, USAGE_TOKENS, USAGE_COST, USAGE_BOTH};
+
+    private ClaudedroidOptions() {}
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    static int getTextSize(Context context) {
+        return prefs(context).getInt(KEY_TEXT_SIZE, 16);
+    }
+
+    static void setTextSize(Context context, int sp) {
+        prefs(context).edit().putInt(KEY_TEXT_SIZE, sp).apply();
+    }
+
+    static String getUsage(Context context) {
+        return prefs(context).getString(KEY_USAGE, USAGE_NONE);
+    }
+
+    static void setUsage(Context context, String usage) {
+        prefs(context).edit().putString(KEY_USAGE, usage).apply();
+    }
+
+    static boolean isEnterSends(Context context) {
+        return prefs(context).getBoolean(KEY_ENTER_SENDS, false);
+    }
+
+    static void setEnterSends(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_ENTER_SENDS, on).apply();
+    }
+
+    static boolean isKeepScreenOn(Context context) {
+        return prefs(context).getBoolean(KEY_KEEP_SCREEN_ON, false);
+    }
+
+    static void setKeepScreenOn(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_KEEP_SCREEN_ON, on).apply();
+    }
+
+    static boolean isVibrate(Context context) {
+        return prefs(context).getBoolean(KEY_VIBRATE, false);
+    }
+
+    static void setVibrate(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_VIBRATE, on).apply();
+    }
+
+    /** Changes that need the chat screen built again (text size, the keyboard's Enter key). */
+    static String layoutStamp(Context context) {
+        return getTextSize(context) + "/" + isEnterSends(context);
+    }
+}

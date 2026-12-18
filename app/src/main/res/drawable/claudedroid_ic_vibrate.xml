@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid: vibration (a phone with waves). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="@color/claudedroid_orange" android:strokeWidth="1.8"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M9.5,5 H14.5 A1,1 0 0,1 15.5,6 V18 A1,1 0 0,1 14.5,19 H9.5 A1,1 0 0,1 8.5,18 V6 A1,1 0 0,1 9.5,5 Z M5,9 V15 M19,9 V15 M2.5,10.5 V13.5 M21.5,10.5 V13.5" />
+</vector>

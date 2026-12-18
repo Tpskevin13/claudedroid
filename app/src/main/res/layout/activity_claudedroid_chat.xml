@@ -31,22 +31,42 @@
             android:contentDescription="@string/claudedroid_menu"
             android:src="@drawable/claudedroid_ic_menu" />
 
-        <TextView
-            android:id="@+id/claudedroid_chat_project"
+        <!-- The project (tap: change it) and, if chosen in Settings > Appearance, the chat's usage. -->
+        <LinearLayout
+            android:id="@+id/claudedroid_chat_title"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:layout_marginStart="56dp"
             android:layout_marginEnd="56dp"
             android:background="@drawable/claudedroid_chip_outline_borderless"
-            android:ellipsize="end"
             android:gravity="center"
-            android:maxLines="1"
+            android:minHeight="40dp"
+            android:orientation="vertical"
             android:paddingStart="14dp"
+            android:paddingTop="2dp"
             android:paddingEnd="10dp"
-            android:textColor="?attr/cdText"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:paddingBottom="2dp">
+
+            <TextView
+                android:id="@+id/claudedroid_chat_project"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="?attr/cdText"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/claudedroid_chat_usage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="?attr/cdTextSecondary"
+                android:textSize="11sp"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <ImageButton
             android:id="@+id/claudedroid_chat_new"

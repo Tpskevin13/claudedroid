@@ -119,7 +119,11 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 - **Tool details:** tap a tool line to see the change (red and green) or the command's output.
 - **Copy and share:** long-press a message. From other apps, **Share → Claudedroid** sends text or a picture to the chat.
 - **Terminal:** opens in the current project's folder.
-- **Updates:** Settings says when there is a new Claudedroid, and updates Claude Code with one tap.
+- **Updates:** Settings says when there is a new Claudedroid and installs it from the app (the download is
+  checked against GitHub's SHA-256), and updates Claude Code with one tap.
+- **Chat usage:** Settings → Appearance can show the chat's tokens and cost under the project name.
+- **More settings:** text size, send with Enter, keep the screen on while Claude works, vibrate when it ends,
+  and free the space used by attachments.
 - **Stop an answer:** the send button turns into a stop button while Claude is working.
 - **Do not open Claude automatically:** `touch ~/.claudedroid/no-autostart` (delete it to go back).
 - **Retry the installation** if it failed (for example, no internet): tap **Try again** on the install screen
@@ -132,8 +136,8 @@ Claude Code is an agent that runs commands on your phone. Read the original proj
 [security section](https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone)
 before giving it more access (storage, Termux:API, ADB).
 
-**Virus scan.** Every APK is checked before release. v1.4: Windows Defender found no threats.
-SHA-256 of `claudedroid-v1.4-arm64.apk`: `dbf96c0b598869c334e5d07723c3df7d3c9466565127ada98a1907341c7eaa3c`
+**Virus scan.** Every APK is checked before release. v1.5: Windows Defender found no threats.
+SHA-256 of `claudedroid-v1.5-arm64.apk`: `ab6065b4c5c121e1b8d1dcad72ffb9ec54eed4a71e855e346c9d71c8dde5ec4e`
 
 v1.1 was scanned with
 [VirusTotal](https://www.virustotal.com/gui/file/81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750). Two engines out of 65 flag it, both as a *tool*, not as malware:

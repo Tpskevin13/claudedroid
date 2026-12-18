@@ -92,6 +92,12 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private ScrollView mScroll;
     private LinearLayout mList;
     private TextView mEmpty;
+    /** Under the project name: tokens and/or cost of the chat (Settings > Appearance). */
+    private TextView mUsage;
+    /** Messages' text size in sp (Settings > Appearance). */
+    private int mTextSize = 16;
+    /** Options that need the screen built again when they change. */
+    private String mOptions = "";
     private TextView mMode;
     private EditText mInput;
     private ImageButton mSend;
@@ -184,7 +190,21 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         });
         findViewById(R.id.claudedroid_chat_attach).setOnClickListener(v -> chooseAttachment());
         findViewById(R.id.claudedroid_chat_new).setOnClickListener(v -> confirmNewChat());
-        mProject.setOnClickListener(v -> chooseProject());
+        findViewById(R.id.claudedroid_chat_title).setOnClickListener(v -> chooseProject());
+        mUsage = findViewById(R.id.claudedroid_chat_usage);
+        mTextSize = ClaudedroidOptions.getTextSize(this);
+        mOptions = ClaudedroidOptions.layoutStamp(this);
+        if (ClaudedroidOptions.isEnterSends(this)) {
+            // The keyboard's Enter key sends (a new line is still possible by pasting).
+            mInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+            mInput.setRawInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
+            mInput.setOnEditorActionListener((view, action, event) -> {
+                if (action != android.view.inputmethod.EditorInfo.IME_ACTION_SEND) return false;
+                if (!mChat.isBusy()) onSendClicked(); // not "stop"
+                return true;
+            });
+        }
         setUpDrawer();
         // Settings opens with everything already found out (account, versions).
         mInput.postDelayed(() -> ClaudedroidSettingsActivity.prefetch(this), 4000);
@@ -219,7 +239,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     protected void onResume() {
         super.onResume();
         ClaudedroidSecurity.onResume(this);
-        if (!mTheme.equals(ClaudedroidTheme.get(this)) || !mLanguage.equals(ClaudedroidLocale.current(this))) {
+        if (!mTheme.equals(ClaudedroidTheme.get(this)) || !mLanguage.equals(ClaudedroidLocale.current(this))
+            || !mOptions.equals(ClaudedroidOptions.layoutStamp(this))) {
             recreate();
             return;
         }
@@ -928,6 +949,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private void updateBusy() {
         boolean busy = mChat.isBusy();
         updateTyping();
+        // Settings > Chat: the screen stays on while Claude works.
+        if (busy && ClaudedroidOptions.isKeepScreenOn(this)) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         mSend.setImageResource(busy ? R.drawable.claudedroid_ic_stop : R.drawable.claudedroid_ic_send);
         mSend.setContentDescription(getString(busy ? R.string.claudedroid_chat_stop : R.string.claudedroid_chat_send));
     }
@@ -978,6 +1002,10 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     @Override
     public void onBusyChanged(boolean busy) {
         updateBusy();
+        if (!busy) {
+            updateUsage(); // the turn's tokens and cost arrived with its end
+            if (ClaudedroidOptions.isVibrate(this)) vibrate();
+        }
         // Tools without a result stop showing "working" when the answer ends.
         if (!busy)
             for (ClaudedroidChat.Item item : mChat.getItems())
@@ -1011,6 +1039,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         updateMode();
         updateModel();
         updateBusy();
+        updateUsage();
         scrollToBottom();
     }
 
@@ -1102,6 +1131,35 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         });
     }
 
+    /** "12.3k tokens · $0.04" under the project name, as chosen in Settings > Appearance. */
+    private void updateUsage() {
+        String usage = ClaudedroidOptions.getUsage(this);
+        long tokens = mChat.getChatTokens();
+        double cost = mChat.getChatCost();
+        String tokensText = getString(R.string.claudedroid_usage_tokens, ClaudedroidChat.formatTokens(tokens));
+        String costText = ClaudedroidChat.formatCost(cost);
+        String text;
+        switch (usage) {
+            case ClaudedroidOptions.USAGE_TOKENS: text = tokens > 0 ? tokensText : ""; break;
+            case ClaudedroidOptions.USAGE_COST: text = cost > 0 ? costText : ""; break;
+            case ClaudedroidOptions.USAGE_BOTH: text = tokens > 0 || cost > 0 ? tokensText + "  ·  " + costText : ""; break;
+            default: text = "";
+        }
+        mUsage.setText(text);
+        mUsage.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /** A short tap when an answer ends (Settings > Chat). */
+    private void vibrate() {
+        android.os.Vibrator vibrator = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+        if (vibrator == null || !vibrator.hasVibrator()) return;
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
+            vibrator.vibrate(android.os.VibrationEffect.createOneShot(40, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+        else
+            //noinspection deprecation
+            vibrator.vibrate(40);
+    }
+
     private void addView(ClaudedroidChat.Item item) {
         View view = createView(item);
         mViews.put(item, view);
@@ -1143,7 +1201,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                     message.addView(file, fileParams);
                 }
                 if (item.text.length() > 0) {
-                    TextView text = newText(16, R.attr.cdText);
+                    TextView text = newText(mTextSize, R.attr.cdText);
                     text.setText(item.text);
                     text.setBackgroundResource(R.drawable.claudedroid_bubble_user);
                     text.setPadding(dp(14), dp(10), dp(14), dp(10));
@@ -1158,7 +1216,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             }
             case ASSISTANT: {
                 // In a bubble at the left, the size of its text (the "typing" bubble grows into it).
-                TextView text = newText(16, R.attr.cdText);
+                TextView text = newText(mTextSize, R.attr.cdText);
                 text.setBackgroundResource(R.drawable.claudedroid_bubble_assistant);
                 text.setPadding(dp(14), dp(10), dp(14), dp(10));
                 text.setMaxWidth(getResources().getDisplayMetrics().widthPixels * 9 / 10);
@@ -1188,7 +1246,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             }
             case ERROR:
             default: {
-                TextView text = newText(14, R.attr.cdError);
+                TextView text = newText(mTextSize - 2, R.attr.cdError);
                 text.setText(item.text);
                 text.setOnLongClickListener(v -> {
                     showMessageMenu(item);

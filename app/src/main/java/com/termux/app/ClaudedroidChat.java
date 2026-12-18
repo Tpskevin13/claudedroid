@@ -1087,6 +1087,16 @@ final class ClaudedroidChat {
     }
 
     /** The first message, as the chat's name in the history. */
+    /** Tokens of the open chat (in and out), for the usage line. */
+    long getChatTokens() {
+        return mChatTokens;
+    }
+
+    /** Cost of the open chat in US dollars, as Claude Code reports it. */
+    double getChatCost() {
+        return mChatCost;
+    }
+
     /** The open chat's title: the user's name for it, or the start of the first message. */
     String getTitle() {
         return mTitle != null ? mTitle : title();

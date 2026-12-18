@@ -24,6 +24,7 @@ import com.termux.R;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -77,6 +78,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             return;
         }
         refreshAccount();
+        if (mPendingApk != null && ClaudedroidUpdater.canInstall(this)) installUpdate(mPendingApk);
     }
 
     private void build() {
@@ -99,6 +101,29 @@ public class ClaudedroidSettingsActivity extends Activity {
             v -> openStep(ClaudedroidSetupActivity.STEP_THEME));
         row(R.drawable.claudedroid_ic_language, getString(R.string.claudedroid_settings_language), getString(ClaudedroidLocale.nameOf(mLanguage)),
             v -> chooseLanguage());
+        View textSize = row(R.drawable.claudedroid_ic_text_size, getString(R.string.claudedroid_options_text_size),
+            textSizeName(ClaudedroidOptions.getTextSize(this)), null);
+        setClick(textSize, v -> chooseTextSize(textSize.findViewWithTag("text")));
+        View usage = row(R.drawable.claudedroid_ic_usage, getString(R.string.claudedroid_options_usage),
+            usageName(ClaudedroidOptions.getUsage(this)), null);
+        setClick(usage, v -> chooseUsage(usage.findViewWithTag("text")));
+
+        section(R.string.claudedroid_settings_chat);
+        toggle(R.drawable.claudedroid_ic_enter, getString(R.string.claudedroid_options_enter),
+            getString(R.string.claudedroid_options_enter_text), ClaudedroidOptions.isEnterSends(this), on -> {
+                ClaudedroidOptions.setEnterSends(this, on);
+                return true;
+            });
+        toggle(R.drawable.claudedroid_ic_screen, getString(R.string.claudedroid_options_screen),
+            getString(R.string.claudedroid_options_screen_text), ClaudedroidOptions.isKeepScreenOn(this), on -> {
+                ClaudedroidOptions.setKeepScreenOn(this, on);
+                return true;
+            });
+        toggle(R.drawable.claudedroid_ic_vibrate, getString(R.string.claudedroid_options_vibrate),
+            getString(R.string.claudedroid_options_vibrate_text), ClaudedroidOptions.isVibrate(this), on -> {
+                ClaudedroidOptions.setVibrate(this, on);
+                return true;
+            });
 
         section(R.string.claudedroid_settings_work);
         ClaudedroidProjects.Project project = ClaudedroidProjects.current(this);
@@ -112,10 +137,19 @@ public class ClaudedroidSettingsActivity extends Activity {
         row(R.drawable.claudedroid_ic_terminal, getString(R.string.claudedroid_menu_terminal), getString(R.string.claudedroid_settings_terminal_text),
             v -> startActivity(new Intent(this, TermuxActivity.class)));
 
+        section(R.string.claudedroid_settings_storage);
+        View storage = row(R.drawable.claudedroid_ic_storage, getString(R.string.claudedroid_storage_files),
+            getString(R.string.claudedroid_storage_measuring), null);
+        setClick(storage, v -> confirmClearFiles(storage.findViewWithTag("text")));
+        measureFiles(storage.findViewWithTag("text"));
+
         section(R.string.claudedroid_settings_about);
         View app = row(R.drawable.claudedroid_ic_info, "Claudedroid " + BuildConfig.VERSION_NAME, getString(R.string.claudedroid_settings_update_checking),
-            v -> openUrl(REPO_URL + "/releases/latest"));
-        checkAppUpdate(app.findViewWithTag("text"));
+            null);
+        mAppStatus = app.findViewWithTag("text");
+        setClick(app, v -> onAppUpdateClicked());
+        if (sDownloading) mAppStatus.setText(R.string.claudedroid_update_downloading_start);
+        else checkAppUpdate(mAppStatus);
         View version = row(R.drawable.claudedroid_ic_update, getString(R.string.claudedroid_settings_claude_version), "…", v -> confirmClaudeUpdate());
         mClaudeVersion = version.findViewWithTag("text");
         if (sUpdatingClaude) mClaudeVersion.setText(R.string.claudedroid_settings_claude_updating);
@@ -126,6 +160,182 @@ public class ClaudedroidSettingsActivity extends Activity {
             v -> openUrl(REPO_URL + "/issues/new"));
         row(R.drawable.claudedroid_ic_license, getString(R.string.claudedroid_settings_licenses), getString(R.string.claudedroid_settings_licenses_text),
             v -> openUrl(REPO_URL + "#license-and-credits"));
+        row(R.drawable.claudedroid_ic_heart, getString(R.string.claudedroid_settings_support), getString(R.string.claudedroid_settings_support_text),
+            v -> openUrl(KOFI_URL));
+    }
+
+    /** A row built without an action gets one (and the arrow) afterwards: for rows whose action needs the row's own text. */
+    private void setClick(View outer, View.OnClickListener listener) {
+        LinearLayout row = (LinearLayout) ((LinearLayout) outer).getChildAt(((LinearLayout) outer).getChildCount() - 1);
+        TypedValue ripple = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+        row.setBackgroundResource(ripple.resourceId);
+        row.setOnClickListener(listener);
+        ImageView arrow = new ImageView(this);
+        arrow.setImageDrawable(ClaudedroidTheme.icon(this, R.drawable.claudedroid_ic_chevron_right,
+            ClaudedroidTheme.color(this, R.attr.cdTextSecondary)));
+        row.addView(arrow, new LinearLayout.LayoutParams(dp(20), dp(20)));
+    }
+
+    // ---------------------------------------------------------------- appearance and chat options
+
+    private String textSizeName(int sp) {
+        return getString(sp <= ClaudedroidOptions.TEXT_SIZES[0] ? R.string.claudedroid_options_text_small
+            : sp >= ClaudedroidOptions.TEXT_SIZES[2] ? R.string.claudedroid_options_text_large : R.string.claudedroid_options_text_normal);
+    }
+
+    private void chooseTextSize(TextView status) {
+        ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_options_text_size));
+        int current = ClaudedroidOptions.getTextSize(this);
+        for (int sp : ClaudedroidOptions.TEXT_SIZES)
+            sheet.option(textSizeName(sp), null, sp == current, () -> {
+                ClaudedroidOptions.setTextSize(this, sp);
+                status.setText(textSizeName(sp));
+            });
+        sheet.show();
+    }
+
+    private String usageName(String usage) {
+        switch (usage) {
+            case ClaudedroidOptions.USAGE_TOKENS: return getString(R.string.claudedroid_options_usage_tokens);
+            case ClaudedroidOptions.USAGE_COST: return getString(R.string.claudedroid_options_usage_cost);
+            case ClaudedroidOptions.USAGE_BOTH: return getString(R.string.claudedroid_options_usage_both);
+            default: return getString(R.string.claudedroid_options_usage_none);
+        }
+    }
+
+    private void chooseUsage(TextView status) {
+        ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_options_usage));
+        String current = ClaudedroidOptions.getUsage(this);
+        for (String usage : ClaudedroidOptions.USAGES)
+            sheet.option(usageName(usage), null, usage.equals(current), () -> {
+                ClaudedroidOptions.setUsage(this, usage);
+                status.setText(usageName(usage));
+            });
+        sheet.note(getString(R.string.claudedroid_options_usage_note));
+        sheet.show();
+    }
+
+    // ---------------------------------------------------------------- storage
+
+    /** Attachments sent to Claude, camera photos and downloaded updates: copies, safe to delete. */
+    private java.util.List<File> fileDirectories() {
+        return java.util.Arrays.asList(ClaudedroidImages.getAttachmentsDirectory(),
+            new File(getCacheDir(), "camera"), new File(getCacheDir(), "updates"));
+    }
+
+    private void measureFiles(TextView status) {
+        new Thread(() -> {
+            long size = 0;
+            for (File directory : fileDirectories()) size += sizeOf(directory);
+            final long total = size;
+            runOnUiThread(() -> {
+                if (!isDestroyed()) status.setText(getString(R.string.claudedroid_storage_files_text,
+                    android.text.format.Formatter.formatShortFileSize(this, total)));
+            });
+        }, "claudedroid-storage").start();
+    }
+
+    private static long sizeOf(File file) {
+        if (file.isFile()) return file.length();
+        long size = 0;
+        File[] children = file.listFiles();
+        if (children != null) for (File child : children) size += sizeOf(child);
+        return size;
+    }
+
+    private static void deleteContents(File directory) {
+        File[] children = directory.listFiles();
+        if (children == null) return;
+        for (File child : children) {
+            if (child.isDirectory()) deleteContents(child);
+            //noinspection ResultOfMethodCallIgnored
+            child.delete();
+        }
+    }
+
+    private void confirmClearFiles(TextView status) {
+        new AlertDialog.Builder(this)
+            .setMessage(R.string.claudedroid_storage_clear_confirm)
+            .setPositiveButton(R.string.claudedroid_history_delete, (d, w) -> new Thread(() -> {
+                for (File directory : fileDirectories()) deleteContents(directory);
+                runOnUiThread(() -> {
+                    if (!isDestroyed()) measureFiles(status);
+                });
+            }, "claudedroid-storage-clear").start())
+            .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+            .show();
+    }
+
+    // ---------------------------------------------------------------- app update
+
+    private static final String KOFI_URL = "https://ko-fi.com/kevindibella";
+    /** True while an update downloads (also if this screen is closed and opened again). */
+    private static volatile boolean sDownloading;
+    private TextView mAppStatus;
+    @Nullable private ClaudedroidUpdater.Release mLatest;
+    /** Downloaded, waiting for Android's permission to install apps. */
+    @Nullable private File mPendingApk;
+
+    private void onAppUpdateClicked() {
+        if (sDownloading) return;
+        if (mLatest == null) {
+            // No answer yet (or no network): ask again.
+            mAppStatus.setText(R.string.claudedroid_settings_update_checking);
+            checkAppUpdate(mAppStatus);
+            return;
+        }
+        if (!isNewer(mLatest.tag, BuildConfig.VERSION_NAME)) {
+            Toast.makeText(this, R.string.claudedroid_update_latest, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // What is new, then Update.
+        String notes = mLatest.notes.replaceFirst("^\\s*#+[^\\n]*\\n", "").trim();
+        CharSequence message = notes.isEmpty() ? getString(R.string.claudedroid_update_text)
+            : io.noties.markwon.Markwon.create(this).toMarkdown(notes);
+        new AlertDialog.Builder(this)
+            .setTitle(getString(R.string.claudedroid_update_title, mLatest.tag))
+            .setMessage(message)
+            .setPositiveButton(R.string.claudedroid_update_button, (d, w) -> downloadUpdate(mLatest))
+            .setNegativeButton(R.string.claudedroid_update_later, null)
+            .show();
+    }
+
+    private void downloadUpdate(ClaudedroidUpdater.Release release) {
+        sDownloading = true;
+        mAppStatus.setText(R.string.claudedroid_update_downloading_start);
+        mAppStatus.setTextColor(getColor(R.color.claudedroid_orange));
+        ClaudedroidUpdater.download(this, release,
+            percent -> {
+                if (!isDestroyed() && percent >= 0) mAppStatus.setText(getString(R.string.claudedroid_update_downloading, percent));
+            },
+            (apk, error) -> {
+                sDownloading = false;
+                if (isDestroyed()) return;
+                if (apk == null) {
+                    mAppStatus.setText(R.string.claudedroid_update_failed);
+                    Toast.makeText(this, getString(R.string.claudedroid_update_failed) + (error == null ? "" : "\n" + error), Toast.LENGTH_LONG).show();
+                    return;
+                }
+                mAppStatus.setText(R.string.claudedroid_update_ready);
+                installUpdate(apk);
+            });
+    }
+
+    private void installUpdate(File apk) {
+        if (ClaudedroidUpdater.canInstall(this)) {
+            mPendingApk = null;
+            ClaudedroidUpdater.install(this, apk);
+            return;
+        }
+        // Android asks once to let Claudedroid install apps; back here, the installer opens.
+        mPendingApk = apk;
+        mAppStatus.setText(R.string.claudedroid_update_needs_permission);
+        new AlertDialog.Builder(this)
+            .setMessage(R.string.claudedroid_update_permission)
+            .setPositiveButton(R.string.claudedroid_security_open_settings, (d, w) -> ClaudedroidUpdater.askInstallPermission(this))
+            .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+            .show();
     }
 
     // ---------------------------------------------------------------- account
@@ -324,8 +534,10 @@ public class ClaudedroidSettingsActivity extends Activity {
         String cached = cache(this).getString(CACHE_LATEST, null);
         if (cached != null) showAppUpdate(status, cached);
         new Thread(() -> {
-            String tag = fetchLatestTag();
+            ClaudedroidUpdater.Release release = ClaudedroidUpdater.fetchLatest();
+            String tag = release == null || release.tag.isEmpty() ? null : release.tag;
             if (tag != null) cache(this).edit().putString(CACHE_LATEST, tag).apply();
+            runOnUiThread(() -> mLatest = release);
             runOnUiThread(() -> {
                 if (isDestroyed() || tag == null && cached != null) return;
                 showAppUpdate(status, tag);
