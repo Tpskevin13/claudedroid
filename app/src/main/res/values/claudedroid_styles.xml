@@ -1,9 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid themes, chosen in the setup screen (ClaudedroidTheme.java). -->
 <resources>
+    <!-- Dark (default). The manifest uses this one; each screen then applies the chosen theme. -->
     <style name="Theme.Claudedroid.Install" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/claudedroid_background</item>
-        <item name="android:statusBarColor">@color/claudedroid_background</item>
-        <item name="android:navigationBarColor">@color/claudedroid_background</item>
+        <item name="cdBackground">@color/claudedroid_background</item>
+        <item name="cdSurface">@color/claudedroid_surface</item>
+        <item name="cdTrack">@color/claudedroid_track</item>
+        <item name="cdText">@color/claudedroid_text</item>
+        <item name="cdTextSecondary">@color/claudedroid_text_secondary</item>
+        <item name="cdError">@color/claudedroid_error</item>
+        <item name="android:windowBackground">?attr/cdBackground</item>
+        <item name="android:statusBarColor">?attr/cdBackground</item>
+        <item name="android:navigationBarColor">?attr/cdBackground</item>
         <item name="android:colorAccent">@color/claudedroid_orange</item>
+        <item name="android:textColorPrimary">?attr/cdText</item>
+    </style>
+
+    <style name="Theme.Claudedroid.Black" parent="Theme.Claudedroid.Install">
+        <item name="cdBackground">@color/claudedroid_black_background</item>
+        <item name="cdSurface">@color/claudedroid_black_surface</item>
+        <item name="cdTrack">@color/claudedroid_black_track</item>
+        <item name="cdText">@color/claudedroid_black_text</item>
+        <item name="cdTextSecondary">@color/claudedroid_black_text_secondary</item>
+    </style>
+
+    <style name="Theme.Claudedroid.Midnight" parent="Theme.Claudedroid.Install">
+        <item name="cdBackground">@color/claudedroid_midnight_background</item>
+        <item name="cdSurface">@color/claudedroid_midnight_surface</item>
+        <item name="cdTrack">@color/claudedroid_midnight_track</item>
+        <item name="cdText">@color/claudedroid_midnight_text</item>
+        <item name="cdTextSecondary">@color/claudedroid_midnight_text_secondary</item>
+    </style>
+
+    <style name="Theme.Claudedroid.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="cdBackground">@color/claudedroid_light_background</item>
+        <item name="cdSurface">@color/claudedroid_light_surface</item>
+        <item name="cdTrack">@color/claudedroid_light_track</item>
+        <item name="cdText">@color/claudedroid_light_text</item>
+        <item name="cdTextSecondary">@color/claudedroid_light_text_secondary</item>
+        <item name="cdError">@color/claudedroid_light_error</item>
+        <item name="android:windowBackground">?attr/cdBackground</item>
+        <item name="android:statusBarColor">?attr/cdBackground</item>
+        <item name="android:navigationBarColor">?attr/cdBackground</item>
+        <item name="android:colorAccent">@color/claudedroid_orange</item>
+        <item name="android:textColorPrimary">?attr/cdText</item>
     </style>
 </resources>

@@ -13,9 +13,10 @@
 Claudedroid is a fork of [Termux](https://github.com/termux/termux-app) with its own name, icon and
 **its own app id (`com.claudedroid`)**, so it can be installed next to Termux. When you open it:
 
-1. **It asks for permissions**: storage (creates `~/storage`), microphone (Claude voice mode) and
-   disabling battery optimization (so Android does not kill long sessions).
-2. **The first time**, it shows the logo and a progress bar while it installs Claude Code in the background,
+1. **The first time**, a short setup: pick a theme (Dark, Black, Light or Midnight), log in
+   (Claude subscription, Anthropic Console or API key, without touching the terminal) and choose
+   optional tools to install (Git, ripgrep, GitHub CLI, Python, Node.js…).
+2. **Meanwhile** it installs Claude Code in the background, with a progress bar,
    using the installer from [ferrumclaudepilgrim/claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android) (Path A, native).
    It installs **only what is needed**: it answers "no" to the optional developer tools and Termux:API.
    You can leave the app: the installation continues and a notification tells you when it is done.
@@ -30,8 +31,7 @@ The app is in English, and in Spanish when the phone is set to Spanish.
 ## Requirements
 
 - A 64-bit (`aarch64`) phone with Android 8 or newer.
-- A Claude account (subscription or Console/API). Log in once from the terminal (top-right button in the chat)
-  with `/login`.
+- A Claude account: subscription (Pro/Max), Anthropic Console or an API key. The setup logs you in.
 - If you installed v0.1, uninstall it first: it used the `com.termux` id (Termux itself does not need to be touched).
 
 ## Install
@@ -62,12 +62,16 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 | `ClaudedroidInstallActivity.java`, `ClaudedroidInstaller.java` | Entry screen: installs with a progress bar, then opens the chat |
 | `ClaudedroidChatActivity.java`, `ClaudedroidChat.java` | Chat screen: runs `claude -p` in stream-json mode, saves the chat in `~/.claudedroid/chat.json` |
 | `ClaudedroidProcess.java` | Starts Termux programs without a terminal, inside proot |
+| `ClaudedroidSetupActivity.java` | First-run setup: theme, login, tools (also from the chat menu) |
+| `ClaudedroidTheme.java`, `res/values/claudedroid_styles.xml` | The four themes, also applied to the terminal and Claude Code |
+| `ClaudedroidLogin.java` | Login with `claude auth login` in the background, or an API key (`apiKeyHelper`) |
+| `ClaudedroidTools.java` | Optional tools installed with `apt-get` |
 | `ClaudedroidInstallService.java`, `ClaudedroidNotifications.java` | Keeps the installation running in the background, with notifications |
 | `app/src/main/assets/install-claude.sh` | Installs Claude Code (log in `~/.claudedroid/install.log`) |
 | `app/src/main/assets/claudedroid.sh` | Clears the screen and opens Claude Code in every session |
 | `ClaudedroidSetup.java` | Copies those scripts and installs proot from `assets/proot/` |
 | `termux-shared/.../shell/ClaudedroidProot.java` | Wraps every session in proot |
-| `ClaudedroidPermissions.java` | Asks for permissions when the app opens |
+| `ClaudedroidPermissions.java` | Asks for permissions (storage, microphone, battery) when the chat opens |
 | `TermuxConstants.java`, `app/build.gradle` | `com.claudedroid` id, arm64 only, short version names |
 | `TermuxInstaller.java` | Reports bootstrap progress and calls `ClaudedroidSetup` |
 | `res/drawable/ic_foreground.xml`, `mipmap-*` | Orange logo (`scripts/make_icons.py` regenerates the PNGs) |
@@ -75,6 +79,7 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 
 ## Usage
 
+- **Theme, account, tools:** the **⋮** menu in the chat.
 - **New chat:** the **+** button at the top. The chat continues where you left it when you reopen the app.
 - **Stop an answer:** the send button turns into a stop button while Claude is working.
 - **Do not open Claude automatically:** `touch ~/.claudedroid/no-autostart` (delete it to go back).

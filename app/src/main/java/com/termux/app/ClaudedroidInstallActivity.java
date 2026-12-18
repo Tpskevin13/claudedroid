@@ -13,8 +13,9 @@ import androidx.annotation.Nullable;
 import com.termux.R;
 
 /**
- * Claudedroid: entry screen. If Claude Code is already installed it opens the chat right away;
- * otherwise it shows the logo and a progress bar while {@link ClaudedroidInstaller} works.
+ * Claudedroid: entry screen. It sends the user where they belong
+ * ({@link ClaudedroidSetupActivity#nextScreen}): the setup the first time, the chat once everything
+ * is ready; otherwise it shows the logo and a progress bar while {@link ClaudedroidInstaller} works.
  * The user can leave the screen: the installation continues and ends with a notification.
  */
 public class ClaudedroidInstallActivity extends Activity implements ClaudedroidInstaller.Listener {
@@ -28,10 +29,11 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        ClaudedroidTheme.apply(this);
         super.onCreate(savedInstanceState);
 
-        if (ClaudedroidInstaller.isInstalled() && !ClaudedroidInstaller.get().isRunning()) {
-            openChat();
+        if (ClaudedroidSetupActivity.nextScreen(this) != null) {
+            openNext();
             return;
         }
 
@@ -78,8 +80,8 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
     @Override
     public void onFinished(boolean success, @Nullable String errorDetail) {
         if (success) {
-            // A moment at 100% and then the chat.
-            mProgress.postDelayed(this::openChat, 700);
+            // A moment at 100% and then the setup (login, tools) or the chat.
+            mProgress.postDelayed(this::openNext, 700);
         } else {
             mProgressGroup.setVisibility(View.GONE);
             mErrorGroup.setVisibility(View.VISIBLE);
@@ -88,9 +90,10 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
         }
     }
 
-    private void openChat() {
+    private void openNext() {
         if (isFinishing()) return;
-        startActivity(new Intent(this, ClaudedroidChatActivity.class));
+        Intent next = ClaudedroidSetupActivity.nextScreen(this);
+        startActivity(next != null ? next : new Intent(this, ClaudedroidChatActivity.class));
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();
     }

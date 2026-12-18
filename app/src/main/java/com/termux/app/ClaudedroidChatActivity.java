@@ -15,6 +15,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -54,8 +55,13 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private final Map<ClaudedroidChat.Item, View> mViews = new HashMap<>();
     private final Set<ClaudedroidChat.Item> mPendingRender = new HashSet<>();
 
+    /** Theme this screen was created with: if the menu changes it, the screen is recreated. */
+    private String mTheme;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ClaudedroidTheme.apply(this);
+        mTheme = ClaudedroidTheme.get(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_claudedroid_chat);
 
@@ -80,6 +86,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         });
         findViewById(R.id.claudedroid_chat_new).setOnClickListener(v -> confirmNewChat());
         findViewById(R.id.claudedroid_chat_terminal).setOnClickListener(v -> openTerminal());
+        findViewById(R.id.claudedroid_chat_menu).setOnClickListener(this::showMenu);
 
         ClaudedroidPermissions.requestOnStart(this);
     }
@@ -87,6 +94,10 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     @Override
     protected void onResume() {
         super.onResume();
+        if (!mTheme.equals(ClaudedroidTheme.get(this))) {
+            recreate();
+            return;
+        }
         mChat.setListener(this);
         rebuild();
     }
@@ -128,6 +139,26 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     private void openTerminal() {
         startActivity(new Intent(this, TermuxActivity.class));
+    }
+
+    /** Theme, account and tools reopen that step of the setup screen. */
+    private void showMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(0, ClaudedroidSetupActivity.STEP_THEME, 0, R.string.claudedroid_menu_theme);
+        menu.getMenu().add(0, ClaudedroidSetupActivity.STEP_LOGIN, 1, R.string.claudedroid_menu_account);
+        menu.getMenu().add(0, ClaudedroidSetupActivity.STEP_TOOLS, 2, R.string.claudedroid_menu_tools);
+        menu.getMenu().add(0, -1, 3, R.string.claudedroid_menu_terminal);
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() < 0) {
+                openTerminal();
+            } else {
+                startActivity(new Intent(this, ClaudedroidSetupActivity.class)
+                    .putExtra(ClaudedroidSetupActivity.EXTRA_STEP, item.getItemId())
+                    .putExtra(ClaudedroidSetupActivity.EXTRA_SINGLE, true));
+            }
+            return true;
+        });
+        menu.show();
     }
 
     private void updateMode() {
@@ -211,7 +242,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private View createView(ClaudedroidChat.Item item) {
         switch (item.type) {
             case USER: {
-                TextView text = newText(16, R.color.claudedroid_text);
+                TextView text = newText(16, R.attr.cdText);
                 text.setText(item.text);
                 text.setBackgroundResource(R.drawable.claudedroid_bubble_user);
                 text.setPadding(dp(14), dp(10), dp(14), dp(10));
@@ -225,7 +256,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 return text;
             }
             case ASSISTANT: {
-                TextView text = newText(16, R.color.claudedroid_text);
+                TextView text = newText(16, R.attr.cdText);
                 text.setLineSpacing(0, 1.15f);
                 text.setTextIsSelectable(true);
                 text.setMovementMethod(LinkMovementMethod.getInstance());
@@ -238,7 +269,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 return text;
             }
             case TOOL: {
-                TextView text = newText(13, R.color.claudedroid_text_secondary);
+                TextView text = newText(13, R.attr.cdTextSecondary);
                 text.setText(getString(R.string.claudedroid_chat_tool_line, item.tool, item.text));
                 text.setTypeface(Typeface.MONOSPACE);
                 text.setMaxLines(3);
@@ -253,7 +284,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 return createPermissionCard(item);
             case ERROR:
             default: {
-                TextView text = newText(14, R.color.claudedroid_error);
+                TextView text = newText(14, R.attr.cdError);
                 text.setText(item.text);
                 text.setTextIsSelectable(true);
                 LinearLayout.LayoutParams params = matchWidth();
@@ -275,13 +306,13 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         params.bottomMargin = dp(8);
         card.setLayoutParams(params);
 
-        TextView title = newText(15, R.color.claudedroid_text);
+        TextView title = newText(15, R.attr.cdText);
         title.setText(getString(R.string.claudedroid_chat_permission, item.tool));
         title.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(title, matchWidth());
 
         if (item.text.length() > 0) {
-            TextView detail = newText(13, R.color.claudedroid_text_secondary);
+            TextView detail = newText(13, R.attr.cdTextSecondary);
             detail.setText(item.text);
             detail.setTypeface(Typeface.MONOSPACE);
             detail.setTextIsSelectable(true);
@@ -295,7 +326,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         if (item.permission == ClaudedroidChat.PENDING) {
             LinearLayout buttons = new LinearLayout(this);
             buttons.setGravity(Gravity.END);
-            Button deny = newButton(R.string.claudedroid_chat_deny, R.color.claudedroid_text_secondary);
+            Button deny = newButton(R.string.claudedroid_chat_deny, R.attr.cdTextSecondary);
             deny.setOnClickListener(v -> mChat.answerPermission(item, false));
             Button allow = newButton(R.string.claudedroid_chat_allow, R.color.claudedroid_orange);
             allow.setOnClickListener(v -> mChat.answerPermission(item, true));
@@ -304,7 +335,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             card.addView(buttons, matchWidth());
         } else {
             boolean allowed = item.permission == ClaudedroidChat.ALLOWED;
-            TextView status = newText(13, allowed ? R.color.claudedroid_orange : R.color.claudedroid_text_secondary);
+            TextView status = newText(13, allowed ? R.color.claudedroid_orange : R.attr.cdTextSecondary);
             status.setText(allowed ? R.string.claudedroid_chat_allowed : R.string.claudedroid_chat_denied);
             status.setGravity(Gravity.END);
             status.setPadding(0, dp(6), 0, dp(4));
@@ -317,17 +348,22 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mMarkwon.setMarkdown(view, item.text.toString());
     }
 
-    private TextView newText(int sp, int colorRes) {
+    /** @param color a theme attribute (R.attr.cdText...) or the orange color resource. */
+    private TextView newText(int sp, int color) {
         TextView text = new TextView(this);
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        text.setTextColor(getColor(colorRes));
+        text.setTextColor(resolve(color));
         return text;
+    }
+
+    private int resolve(int color) {
+        return color == R.color.claudedroid_orange ? getColor(color) : ClaudedroidTheme.color(this, color);
     }
 
     private Button newButton(int textRes, int colorRes) {
         Button button = new Button(this, null, android.R.attr.borderlessButtonStyle);
         button.setText(textRes);
-        button.setTextColor(getColor(colorRes));
+        button.setTextColor(resolve(colorRes));
         button.setAllCaps(false);
         return button;
     }

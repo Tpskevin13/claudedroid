@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid theme colors, set by each theme in claudedroid_styles.xml. -->
+<resources>
+    <attr name="cdBackground" format="color" />
+    <attr name="cdSurface" format="color" />
+    <attr name="cdTrack" format="color" />
+    <attr name="cdText" format="color" />
+    <attr name="cdTextSecondary" format="color" />
+    <attr name="cdError" format="color" />
+</resources>

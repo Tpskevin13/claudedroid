@@ -3,7 +3,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/claudedroid_background"
+    android:background="?attr/cdBackground"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="32dp">
@@ -19,7 +19,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
         android:text="@string/application_name"
-        android:textColor="@color/claudedroid_text"
+        android:textColor="?attr/cdText"
         android:textSize="26sp"
         android:textStyle="bold" />
 
@@ -37,7 +37,7 @@
             android:layout_width="match_parent"
             android:layout_height="8dp"
             android:max="100"
-            android:progressBackgroundTint="@color/claudedroid_track"
+            android:progressBackgroundTint="?attr/cdTrack"
             android:progressTint="@color/claudedroid_orange" />
 
         <TextView
@@ -45,7 +45,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:textColor="@color/claudedroid_text"
+            android:textColor="?attr/cdText"
             android:textSize="22sp"
             android:textStyle="bold" />
 
@@ -55,7 +55,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="center"
-            android:textColor="@color/claudedroid_text_secondary"
+            android:textColor="?attr/cdTextSecondary"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -73,7 +73,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="@string/claudedroid_install_error"
-            android:textColor="@color/claudedroid_text"
+            android:textColor="?attr/cdText"
             android:textSize="16sp" />
 
         <TextView
@@ -82,7 +82,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:textColor="@color/claudedroid_text_secondary"
+            android:textColor="?attr/cdTextSecondary"
             android:textSize="12sp" />
 
         <Button

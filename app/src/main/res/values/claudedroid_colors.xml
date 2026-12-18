@@ -1,10 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid palettes. The screens use the theme attributes (claudedroid_attrs.xml), so each
+     theme in claudedroid_styles.xml picks one palette. -->
 <resources>
     <color name="claudedroid_orange">#D97757</color>
+
+    <!-- Dark (default): warm gray. -->
     <color name="claudedroid_background">#1F1E1D</color>
+    <color name="claudedroid_surface">#2A2826</color>
     <color name="claudedroid_track">#3A3836</color>
     <color name="claudedroid_text">#F5F4EF</color>
     <color name="claudedroid_text_secondary">#A8A49C</color>
-    <color name="claudedroid_surface">#2A2826</color>
     <color name="claudedroid_error">#E5736B</color>
+
+    <!-- Black: pure black, saves battery on OLED screens. -->
+    <color name="claudedroid_black_background">#000000</color>
+    <color name="claudedroid_black_surface">#121212</color>
+    <color name="claudedroid_black_track">#2A2A2A</color>
+    <color name="claudedroid_black_text">#F5F4EF</color>
+    <color name="claudedroid_black_text_secondary">#9A968E</color>
+
+    <!-- Light: warm paper. -->
+    <color name="claudedroid_light_background">#FAF9F5</color>
+    <color name="claudedroid_light_surface">#FFFFFF</color>
+    <color name="claudedroid_light_track">#E6E3DA</color>
+    <color name="claudedroid_light_text">#1F1E1D</color>
+    <color name="claudedroid_light_text_secondary">#6B6860</color>
+    <color name="claudedroid_light_error">#C0392B</color>
+
+    <!-- Midnight: dark blue. -->
+    <color name="claudedroid_midnight_background">#0F1420</color>
+    <color name="claudedroid_midnight_surface">#182030</color>
+    <color name="claudedroid_midnight_track">#28334A</color>
+    <color name="claudedroid_midnight_text">#E8ECF4</color>
+    <color name="claudedroid_midnight_text_secondary">#9AA6BC</color>
 </resources>

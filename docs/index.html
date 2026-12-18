@@ -220,7 +220,7 @@
     <h2>What you get</h2>
     <p class="lead">Claudedroid is a fork of Termux that sets everything up for you and launches Claude Code.</p>
     <div class="grid">
-      <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-zap"/></svg></div><h3>One tap to Claude</h3><p>Every time you open the app you land in Claude Code on a clean screen.</p></div>
+      <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-zap"/></svg></div><h3>One tap to Claude</h3><p>Every time you open the app you land in a chat with Claude Code. The terminal is one tap away.</p></div>
       <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-package"/></svg></div><h3>Automatic install</h3><p>The first launch installs Claude Code with a progress bar. Only what is needed, nothing extra.</p></div>
       <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-bell"/></svg></div><h3>Background install</h3><p>Leave the app while it installs. A notification tells you when Claude Code is ready.</p></div>
       <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-link"/></svg></div><h3>Works next to Termux</h3><p>Its own app id: keep Termux installed, both apps stay independent.</p></div>
@@ -258,23 +258,30 @@
         </ul>
       </li>
       <li>
-        <h3>Open Claudedroid and allow the permissions</h3>
-        <p>The app asks for:</p>
-        <ul>
-          <li><strong>Storage</strong>: lets Claude read and write your files (they appear in <code>~/storage</code>).</li>
-          <li><strong>Microphone</strong>: for Claude Code voice mode.</li>
-          <li><strong>Notifications</strong> (Android 13+): to tell you when the installation is done.</li>
-          <li><strong>No battery restrictions</strong>: so Android does not stop long sessions.</li>
-        </ul>
-        <p>All of them are optional; you can change them later in Settings → Apps → Claudedroid.</p>
+        <h3>Choose a theme</h3>
+        <p>The first time, Claudedroid opens a short setup. Pick <strong>Dark</strong>, <strong>Black</strong> (pure black for OLED screens), <strong>Light</strong> or <strong>Midnight</strong> (deep blue). The terminal and Claude Code follow the same theme. Meanwhile Claude Code is already installing in the background.</p>
       </li>
       <li>
         <h3>Wait for the installation</h3>
-        <p>You will see the logo and a progress bar with the current step. The Claude Code download shows real megabytes. You can switch to other apps or turn the screen off; the installation keeps going and a notification lets you know when it is ready.</p>
+        <p>If it is not done yet, you will see the logo and a progress bar with the current step. The Claude Code download shows real megabytes. You can switch to other apps or turn the screen off; the installation keeps going and a notification lets you know when it is ready.</p>
       </li>
       <li>
         <h3>Log in to Claude</h3>
-        <p>When the installation ends, the chat opens. The first time, tap the terminal button (top right): Claude Code opens there. Type <code>/login</code>, open the link it shows in your browser, approve access and paste the code back. Then go back to the chat. You only do this once.</p>
+        <p>Pick one of the three ways, no terminal needed:</p>
+        <ul>
+          <li><strong>Claude subscription</strong> (Pro or Max): the login page opens in your browser. Allow access; if the page shows a code, paste it in the app.</li>
+          <li><strong>Anthropic Console</strong>: the same, with your Console account (pay per use with API credits).</li>
+          <li><strong>API key</strong>: paste a key from the Claude Console. It stays on your phone, inside the app.</li>
+        </ul>
+        <p>You can also skip it and log in later from the chat menu (⋮ → Account).</p>
+      </li>
+      <li>
+        <h3>Install tools (optional)</h3>
+        <p>A list of tools Claude works better with: Git, ripgrep, GitHub CLI, Python, Node.js, OpenSSH, jq, nano, Vim, tmux, C/C++, Rust and Go. Tick what you want and tap <strong>Install</strong>, or <strong>Skip</strong> and use Claude as it is. Come back any time from ⋮ → Tools.</p>
+      </li>
+      <li>
+        <h3>Allow the permissions</h3>
+        <p>When the chat opens, the app asks for <strong>storage</strong> (your files appear in <code>~/storage</code>), <strong>microphone</strong> (voice mode), <strong>notifications</strong> (Android 13+) and <strong>no battery restrictions</strong> (so Android does not stop long sessions). All optional; change them later in Settings → Apps → Claudedroid.</p>
       </li>
     </ol>
     <div class="note"><strong>Upgrading from v0.1?</strong> Uninstall it first. v0.1 used the Termux app id (<code>com.termux</code>); from v0.2 on, Claudedroid has its own id and installs on top of itself.</div>
@@ -308,6 +315,7 @@
       <div class="card"><h3>Chat</h3><p>Write like in any messaging app, with autocorrect and dictation. Answers appear as they are written. The send button turns into a stop button while Claude works.</p></div>
       <div class="card"><h3>Permissions</h3><p>When Claude wants to run a command or edit a file you get <strong>Allow</strong> / <strong>Deny</strong>. The button at the top switches between Ask first, Auto-edit and Plan.</p></div>
       <div class="card"><h3>New chat</h3><p>Tap <strong>+</strong> at the top. Otherwise the chat continues where you left it, even after closing the app.</p></div>
+      <div class="card"><h3>Menu ⋮</h3><p>Change the theme, log in with another account or install more tools at any time.</p></div>
       <div class="card"><h3>Terminal</h3><p>The top-right button opens the full Claude Code. Type <code>/exit</code> to get a regular shell, <code>claude</code> to go back.</p></div>
       <div class="card"><h3>More sessions</h3><p>In the terminal, swipe from the left edge and tap <strong>New session</strong>. Each new session opens Claude.</p></div>
       <div class="card"><h3>Your files</h3><p>With the storage permission, your phone files are in <code>~/storage/shared</code>.</p></div>

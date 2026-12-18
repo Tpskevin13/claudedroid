@@ -3,10 +3,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/claudedroid_background"
+    android:background="?attr/cdBackground"
     android:orientation="vertical">
 
-    <!-- Top bar: logo, title, permission mode, new chat and terminal. -->
+    <!-- Top bar: logo, title, permission mode, new chat, terminal and menu. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
@@ -27,7 +27,7 @@
             android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:text="@string/claudedroid_chat_title"
-            android:textColor="@color/claudedroid_text"
+            android:textColor="?attr/cdText"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -57,6 +57,14 @@
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/claudedroid_chat_terminal"
             android:src="@drawable/claudedroid_ic_terminal" />
+
+        <ImageButton
+            android:id="@+id/claudedroid_chat_menu"
+            android:layout_width="40dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/claudedroid_chat_menu"
+            android:src="@drawable/claudedroid_ic_menu" />
     </LinearLayout>
 
     <FrameLayout
@@ -91,7 +99,7 @@
             android:gravity="center"
             android:padding="32dp"
             android:text="@string/claudedroid_chat_empty"
-            android:textColor="@color/claudedroid_text_secondary"
+            android:textColor="?attr/cdTextSecondary"
             android:textSize="20sp" />
     </FrameLayout>
 
@@ -133,8 +141,8 @@
             android:paddingTop="12dp"
             android:paddingEnd="18dp"
             android:paddingBottom="12dp"
-            android:textColor="@color/claudedroid_text"
-            android:textColorHint="@color/claudedroid_text_secondary"
+            android:textColor="?attr/cdText"
+            android:textColorHint="?attr/cdTextSecondary"
             android:textSize="16sp" />
 
         <ImageButton

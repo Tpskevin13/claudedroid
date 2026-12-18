@@ -1,0 +1,574 @@
+package com.termux.app;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.InputType;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
+
+import com.termux.R;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Claudedroid: first-run setup in three steps: theme, login and tools. While the user picks a
+ * theme, Claude Code is already being installed in the background; the login step comes once it
+ * is installed. The chat menu opens a single step again (EXTRA_STEP + EXTRA_SINGLE).
+ */
+public class ClaudedroidSetupActivity extends Activity implements ClaudedroidInstaller.Listener {
+
+    static final int STEP_THEME = 0, STEP_LOGIN = 1, STEP_TOOLS = 2;
+    static final String EXTRA_STEP = "step";
+    /** Only that step, then back to where it was opened from. */
+    static final String EXTRA_SINGLE = "single";
+
+    private static final String PREFS = "claudedroid";
+    private static final String KEY_SETUP_DONE = "setup_done";
+
+    private int mStep;
+    private boolean mSingle;
+
+    private TextView mStepText;
+    private TextView mTitle;
+    private TextView mSubtitle;
+    private LinearLayout mContent;
+    private ProgressBar mProgress;
+    private TextView mStatus;
+    private Button mPrimary;
+    private Button mSecondary;
+
+    private final ClaudedroidLogin mLogin = new ClaudedroidLogin();
+    private final Map<ClaudedroidTools.Tool, CheckBox> mToolBoxes = new LinkedHashMap<>();
+    private boolean mInstallingTools;
+
+    // ---------------------------------------------------------------- where the app starts
+
+    static boolean isSetupDone(Context context) {
+        return context.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_SETUP_DONE, false);
+    }
+
+    /**
+     * The screen to show when the app opens, or null for the install screen: theme first
+     * (installing in the background), then install progress, then login and tools, then the chat.
+     */
+    @Nullable
+    static Intent nextScreen(Context context) {
+        if (ClaudedroidTheme.getChosen(context) == null)
+            return new Intent(context, ClaudedroidSetupActivity.class).putExtra(EXTRA_STEP, STEP_THEME);
+        if (!ClaudedroidInstaller.isInstalled() || ClaudedroidInstaller.get().isRunning())
+            return null;
+        if (!isSetupDone(context))
+            return new Intent(context, ClaudedroidSetupActivity.class).putExtra(EXTRA_STEP, STEP_LOGIN);
+        return new Intent(context, ClaudedroidChatActivity.class);
+    }
+
+    // ---------------------------------------------------------------- lifecycle
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        ClaudedroidTheme.apply(this);
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_claudedroid_setup);
+
+        mStepText = findViewById(R.id.claudedroid_setup_step);
+        mTitle = findViewById(R.id.claudedroid_setup_title);
+        mSubtitle = findViewById(R.id.claudedroid_setup_subtitle);
+        mContent = findViewById(R.id.claudedroid_setup_content);
+        mProgress = findViewById(R.id.claudedroid_setup_progress);
+        mStatus = findViewById(R.id.claudedroid_setup_status);
+        mPrimary = findViewById(R.id.claudedroid_setup_primary);
+        mSecondary = findViewById(R.id.claudedroid_setup_secondary);
+
+        mSingle = getIntent().getBooleanExtra(EXTRA_SINGLE, false);
+        mStep = savedInstanceState != null
+            ? savedInstanceState.getInt(EXTRA_STEP)
+            : getIntent().getIntExtra(EXTRA_STEP, STEP_THEME);
+
+        // Install Claude Code while the user picks a theme.
+        if (mStep == STEP_THEME && !ClaudedroidInstaller.isInstalled() && !ClaudedroidInstaller.get().isRunning())
+            ClaudedroidInstaller.get().start(this);
+
+        showStep(mStep);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(EXTRA_STEP, mStep);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (mStep == STEP_THEME) ClaudedroidInstaller.get().setListener(this);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (mStep == STEP_THEME) ClaudedroidInstaller.get().setListener(null);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (!isChangingConfigurations()) mLogin.cancel();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (mInstallingTools) return; // wait for apt to finish
+        if (!mSingle && mStep == STEP_TOOLS) showStep(STEP_LOGIN);
+        else super.onBackPressed();
+    }
+
+    private void showStep(int step) {
+        if (mStep == STEP_THEME && step != STEP_THEME) ClaudedroidInstaller.get().setListener(null);
+        mStep = step;
+        mContent.removeAllViews();
+        mProgress.setVisibility(View.GONE);
+        setStatus(null);
+        mSecondary.setVisibility(View.GONE);
+        mPrimary.setEnabled(true);
+        mStepText.setText(mSingle ? "" : getString(R.string.claudedroid_setup_step, step + 1, 3));
+
+        switch (step) {
+            case STEP_THEME: showTheme(); break;
+            case STEP_LOGIN: showLogin(); break;
+            default: showTools(); break;
+        }
+    }
+
+    // ---------------------------------------------------------------- step 1: theme
+
+    private void showTheme() {
+        mTitle.setText(R.string.claudedroid_setup_theme_title);
+        mSubtitle.setText(R.string.claudedroid_setup_theme_subtitle);
+        String current = ClaudedroidTheme.get(this);
+        for (String theme : ClaudedroidTheme.ALL) mContent.addView(createThemeCard(theme, theme.equals(current)));
+
+        mPrimary.setText(mSingle ? R.string.claudedroid_setup_done : R.string.claudedroid_setup_continue);
+        mPrimary.setOnClickListener(v -> {
+            if (ClaudedroidTheme.getChosen(this) == null) ClaudedroidTheme.set(this, ClaudedroidTheme.DARK);
+            if (mSingle) {
+                ClaudedroidTheme.writeClaudeSettings(this);
+                finish();
+            } else if (ClaudedroidInstaller.isInstalled() && !ClaudedroidInstaller.get().isRunning()) {
+                showStep(STEP_LOGIN);
+            } else {
+                // Still installing (or failed): the install screen shows the progress and Retry.
+                startActivity(new Intent(this, ClaudedroidInstallActivity.class));
+                finish();
+            }
+        });
+    }
+
+    private View createThemeCard(String theme, boolean selected) {
+        int background = ClaudedroidTheme.color(this, theme, R.attr.cdBackground);
+        int text = ClaudedroidTheme.color(this, theme, R.attr.cdText);
+        int secondary = ClaudedroidTheme.color(this, theme, R.attr.cdTextSecondary);
+        int track = ClaudedroidTheme.color(this, theme, R.attr.cdTrack);
+        int orange = getColor(R.color.claudedroid_orange);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(background);
+        shape.setCornerRadius(dp(14));
+        shape.setStroke(dp(selected ? 2 : 1), selected ? orange : track);
+        card.setBackground(shape);
+        LinearLayout.LayoutParams params = matchWidth();
+        params.bottomMargin = dp(12);
+        card.setLayoutParams(params);
+
+        // A small "chat" preview: a user bubble in the theme's colors.
+        TextView sample = text(15, text);
+        sample.setText("Aa");
+        sample.setTypeface(Typeface.DEFAULT_BOLD);
+        GradientDrawable bubble = new GradientDrawable();
+        bubble.setColor(track);
+        bubble.setCornerRadius(dp(12));
+        sample.setBackground(bubble);
+        sample.setPadding(dp(12), dp(8), dp(12), dp(8));
+        card.addView(sample);
+
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        labelParams.setMarginStart(dp(14));
+        TextView name = text(16, text);
+        name.setText(ClaudedroidTheme.nameOf(theme));
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        labels.addView(name);
+        TextView description = text(13, secondary);
+        description.setText(themeDescription(theme));
+        labels.addView(description);
+        card.addView(labels, labelParams);
+
+        if (selected) {
+            TextView check = text(20, orange);
+            check.setText("✓");
+            card.addView(check);
+        }
+
+        card.setOnClickListener(v -> {
+            if (theme.equals(ClaudedroidTheme.getChosen(this))) return;
+            ClaudedroidTheme.set(this, theme);
+            recreate(); // shows the whole screen in the new theme
+        });
+        return card;
+    }
+
+    private int themeDescription(String theme) {
+        switch (theme) {
+            case ClaudedroidTheme.BLACK: return R.string.claudedroid_theme_black_text;
+            case ClaudedroidTheme.LIGHT: return R.string.claudedroid_theme_light_text;
+            case ClaudedroidTheme.MIDNIGHT: return R.string.claudedroid_theme_midnight_text;
+            default: return R.string.claudedroid_theme_dark_text;
+        }
+    }
+
+    @Override
+    public void onProgress(int percent, String label) {
+        if (mStep == STEP_THEME) setStatus(getString(R.string.claudedroid_setup_installing, percent));
+    }
+
+    @Override
+    public void onFinished(boolean success, @Nullable String errorDetail) {
+        if (mStep != STEP_THEME) return;
+        setStatus(getString(success ? R.string.claudedroid_setup_installed : R.string.claudedroid_setup_install_failed));
+    }
+
+    // ---------------------------------------------------------------- step 2: login
+
+    private void showLogin() {
+        mTitle.setText(R.string.claudedroid_setup_login_title);
+        mSubtitle.setText(R.string.claudedroid_setup_login_subtitle);
+        mContent.addView(message(getString(R.string.claudedroid_setup_login_checking)));
+        mProgress.setVisibility(View.VISIBLE);
+        mPrimary.setEnabled(false);
+        mPrimary.setText(R.string.claudedroid_setup_continue);
+        ClaudedroidLogin.checkStatus(this, loggedIn -> {
+            if (isFinishing() || mStep != STEP_LOGIN) return;
+            if (loggedIn) showLoggedIn();
+            else showLoginOptions();
+        });
+    }
+
+    private void showLoggedIn() {
+        mContent.removeAllViews();
+        mProgress.setVisibility(View.GONE);
+        mContent.addView(card(getString(R.string.claudedroid_setup_logged_in),
+            getString(R.string.claudedroid_setup_logged_in_text), null));
+        mPrimary.setEnabled(true);
+        mPrimary.setText(mSingle ? R.string.claudedroid_setup_done : R.string.claudedroid_setup_continue);
+        mPrimary.setOnClickListener(v -> afterLogin());
+        mSecondary.setVisibility(View.VISIBLE);
+        mSecondary.setText(R.string.claudedroid_setup_login_other);
+        mSecondary.setOnClickListener(v -> showLoginOptions());
+    }
+
+    private void showLoginOptions() {
+        mLogin.cancel();
+        mContent.removeAllViews();
+        mProgress.setVisibility(View.GONE);
+        setStatus(null);
+        mContent.addView(card(getString(R.string.claudedroid_login_subscription),
+            getString(R.string.claudedroid_login_subscription_text),
+            v -> startBrowserLogin(ClaudedroidLogin.SUBSCRIPTION)));
+        mContent.addView(card(getString(R.string.claudedroid_login_console),
+            getString(R.string.claudedroid_login_console_text),
+            v -> startBrowserLogin(ClaudedroidLogin.CONSOLE)));
+        mContent.addView(card(getString(R.string.claudedroid_login_api_key),
+            getString(R.string.claudedroid_login_api_key_text),
+            v -> showApiKey()));
+
+        mPrimary.setEnabled(false);
+        mPrimary.setText(R.string.claudedroid_setup_continue);
+        mSecondary.setVisibility(View.VISIBLE);
+        mSecondary.setText(R.string.claudedroid_setup_later);
+        mSecondary.setOnClickListener(v -> afterLogin());
+    }
+
+    private void startBrowserLogin(String method) {
+        mContent.removeAllViews();
+        mProgress.setVisibility(View.VISIBLE);
+        mContent.addView(message(getString(R.string.claudedroid_login_opening)));
+
+        final String[] url = {null};
+        Button reopen = outlineButton(R.string.claudedroid_login_open_again);
+        reopen.setVisibility(View.GONE);
+        reopen.setOnClickListener(v -> openUrl(url[0]));
+        mContent.addView(reopen);
+
+        mContent.addView(message(getString(R.string.claudedroid_login_code_help)));
+        EditText code = input(R.string.claudedroid_login_code_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        mContent.addView(code);
+        Button send = outlineButton(R.string.claudedroid_login_send_code);
+        send.setOnClickListener(v -> {
+            if (code.getText().toString().trim().isEmpty()) return;
+            mLogin.sendCode(code.getText().toString());
+            setStatus(getString(R.string.claudedroid_login_checking_code));
+        });
+        mContent.addView(send);
+
+        mPrimary.setEnabled(false);
+        mSecondary.setVisibility(View.VISIBLE);
+        mSecondary.setText(R.string.claudedroid_chat_cancel);
+        mSecondary.setOnClickListener(v -> showLoginOptions());
+
+        mLogin.start(this, method, new ClaudedroidLogin.Listener() {
+            @Override
+            public void onUrl(String link) {
+                url[0] = link;
+                reopen.setVisibility(View.VISIBLE);
+                openUrl(link);
+            }
+
+            @Override
+            public void onFinished(boolean success, String detail) {
+                if (isFinishing() || mStep != STEP_LOGIN) return;
+                if (success) {
+                    showLoggedIn();
+                } else {
+                    showLoginOptions();
+                    setStatus(getString(R.string.claudedroid_login_failed) + (detail.isEmpty() ? "" : "\n" + detail));
+                }
+            }
+        });
+    }
+
+    private void showApiKey() {
+        mLogin.cancel();
+        mContent.removeAllViews();
+        mContent.addView(message(getString(R.string.claudedroid_login_api_key_help)));
+        EditText key = input(R.string.claudedroid_login_api_key_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        mContent.addView(key);
+
+        mPrimary.setEnabled(true);
+        mPrimary.setText(R.string.claudedroid_login_save);
+        mPrimary.setOnClickListener(v -> {
+            String value = key.getText().toString().trim();
+            if (!value.startsWith("sk-ant-")) {
+                setStatus(getString(R.string.claudedroid_login_api_key_invalid));
+                return;
+            }
+            if (ClaudedroidLogin.saveApiKey(value)) showLoggedIn();
+            else setStatus(getString(R.string.claudedroid_login_failed));
+        });
+        mSecondary.setVisibility(View.VISIBLE);
+        mSecondary.setText(R.string.claudedroid_chat_cancel);
+        mSecondary.setOnClickListener(v -> showLoginOptions());
+    }
+
+    private void afterLogin() {
+        mLogin.cancel();
+        if (mSingle) finish();
+        else showStep(STEP_TOOLS);
+    }
+
+    private void openUrl(@Nullable String url) {
+        if (url == null) return;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            setStatus(url); // no browser: at least show the link, it can be copied
+        }
+    }
+
+    // ---------------------------------------------------------------- step 3: tools
+
+    private void showTools() {
+        mTitle.setText(R.string.claudedroid_setup_tools_title);
+        mSubtitle.setText(R.string.claudedroid_setup_tools_subtitle);
+        mToolBoxes.clear();
+        boolean firstTime = !isSetupDone(this);
+        for (ClaudedroidTools.Tool tool : ClaudedroidTools.TOOLS) {
+            boolean installed = tool.isInstalled();
+            CheckBox box = new CheckBox(this);
+            box.setText(installed ? getString(R.string.claudedroid_tool_installed, tool.name) : tool.name);
+            box.setTextColor(ClaudedroidTheme.color(this, R.attr.cdText));
+            box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            box.setButtonTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.claudedroid_orange)));
+            box.setChecked(installed || (firstTime && tool.recommended));
+            box.setEnabled(!installed);
+            box.setOnCheckedChangeListener((button, checked) -> updateToolsButton());
+            LinearLayout.LayoutParams boxParams = matchWidth();
+            boxParams.topMargin = dp(6);
+            mContent.addView(box, boxParams);
+
+            TextView description = text(13, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
+            description.setText(tool.descriptionRes);
+            description.setPadding(dp(32), 0, 0, dp(4));
+            mContent.addView(description);
+            if (!installed) mToolBoxes.put(tool, box);
+        }
+
+        mPrimary.setOnClickListener(v -> {
+            List<ClaudedroidTools.Tool> selected = selectedTools();
+            if (selected.isEmpty()) finishTools();
+            else installTools(selected);
+        });
+        mSecondary.setVisibility(View.VISIBLE);
+        mSecondary.setText(R.string.claudedroid_setup_skip);
+        mSecondary.setOnClickListener(v -> finishTools());
+        updateToolsButton();
+    }
+
+    private List<ClaudedroidTools.Tool> selectedTools() {
+        List<ClaudedroidTools.Tool> selected = new ArrayList<>();
+        for (Map.Entry<ClaudedroidTools.Tool, CheckBox> entry : mToolBoxes.entrySet())
+            if (entry.getValue().isChecked()) selected.add(entry.getKey());
+        return selected;
+    }
+
+    private void updateToolsButton() {
+        int count = selectedTools().size();
+        if (count == 0) mPrimary.setText(mSingle ? R.string.claudedroid_setup_done : R.string.claudedroid_setup_finish);
+        else mPrimary.setText(getString(R.string.claudedroid_setup_install_count, count));
+    }
+
+    private void installTools(List<ClaudedroidTools.Tool> tools) {
+        mInstallingTools = true;
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        for (CheckBox box : mToolBoxes.values()) box.setEnabled(false);
+        mPrimary.setEnabled(false);
+        mSecondary.setVisibility(View.GONE);
+        mProgress.setVisibility(View.VISIBLE);
+        setStatus(getString(R.string.claudedroid_setup_installing_tools));
+
+        ClaudedroidTools.install(this, tools, new ClaudedroidTools.Listener() {
+            @Override
+            public void onLine(String line) {
+                setStatus(line);
+            }
+
+            @Override
+            public void onFinished(boolean success) {
+                mInstallingTools = false;
+                getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                if (isFinishing()) return;
+                if (success) {
+                    finishTools();
+                } else {
+                    showStep(STEP_TOOLS);
+                    setStatus(getString(R.string.claudedroid_setup_tools_failed));
+                }
+            }
+        });
+    }
+
+    private void finishTools() {
+        if (mSingle) {
+            finish();
+            return;
+        }
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_SETUP_DONE, true).apply();
+        ClaudedroidTheme.writeClaudeSettings(this);
+        startActivity(new Intent(this, ClaudedroidChatActivity.class));
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        finish();
+    }
+
+    // ---------------------------------------------------------------- views
+
+    private void setStatus(@Nullable String text) {
+        mStatus.setVisibility(text == null ? View.GONE : View.VISIBLE);
+        mStatus.setText(text);
+    }
+
+    /** A card with a title and a description; tappable when listener is not null. */
+    private View card(String title, String description, @Nullable View.OnClickListener listener) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.claudedroid_option);
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        LinearLayout.LayoutParams params = matchWidth();
+        params.bottomMargin = dp(12);
+        card.setLayoutParams(params);
+
+        TextView titleView = text(16, ClaudedroidTheme.color(this, R.attr.cdText));
+        titleView.setText(title);
+        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        card.addView(titleView);
+        TextView descriptionView = text(13, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
+        descriptionView.setText(description);
+        card.addView(descriptionView);
+
+        if (listener != null) {
+            card.setOnClickListener(listener);
+        }
+        return card;
+    }
+
+    private TextView message(String value) {
+        TextView view = text(15, ClaudedroidTheme.color(this, R.attr.cdText));
+        view.setText(value);
+        view.setPadding(0, dp(4), 0, dp(12));
+        return view;
+    }
+
+    private EditText input(int hintRes, int inputType) {
+        EditText input = new EditText(this);
+        input.setHint(hintRes);
+        input.setInputType(inputType);
+        input.setSingleLine(true);
+        input.setBackgroundResource(R.drawable.claudedroid_input);
+        input.setPadding(dp(18), dp(12), dp(18), dp(12));
+        input.setTextColor(ClaudedroidTheme.color(this, R.attr.cdText));
+        input.setHintTextColor(ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
+        LinearLayout.LayoutParams params = matchWidth();
+        params.bottomMargin = dp(8);
+        input.setLayoutParams(params);
+        return input;
+    }
+
+    private Button outlineButton(int textRes) {
+        Button button = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        button.setText(textRes);
+        button.setAllCaps(false);
+        button.setTextColor(getColor(R.color.claudedroid_orange));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.gravity = Gravity.END;
+        params.bottomMargin = dp(8);
+        button.setLayoutParams(params);
+        return button;
+    }
+
+    private TextView text(int sp, int color) {
+        TextView view = new TextView(this);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        view.setTextColor(color);
+        return view;
+    }
+
+    private LinearLayout.LayoutParams matchWidth() {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}

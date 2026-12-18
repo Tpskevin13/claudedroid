@@ -52,6 +52,15 @@
         tools:targetApi="m">
 
         <!-- Claudedroid: app entry point. Installs Claude Code with a progress bar, then opens the terminal. -->
+        <!-- Claudedroid: first-run setup (theme, login, tools). -->
+        <activity
+            android:name=".app.ClaudedroidSetupActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation"
+            android:label="@string/application_name"
+            android:theme="@style/Theme.Claudedroid.Install"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Claudedroid: chat screen, the main screen once Claude Code is installed. -->
         <activity
             android:name=".app.ClaudedroidChatActivity"

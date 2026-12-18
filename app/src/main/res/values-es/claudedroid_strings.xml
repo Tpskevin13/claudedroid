@@ -47,4 +47,75 @@
     <string name="claudedroid_chat_start_failed">No se pudo iniciar Claude Code.</string>
     <string name="claudedroid_chat_login_hint">Si todavía no iniciaste sesión: tocá el botón de la terminal arriba, escribí /login y seguí los pasos. Después volvé acá.</string>
     <string name="claudedroid_chat_cancel">Cancelar</string>
+
+    <!-- Setup -->
+    <string name="claudedroid_setup_step">Paso %1$d de %2$d</string>
+    <string name="claudedroid_setup_continue">Continuar</string>
+    <string name="claudedroid_setup_done">Listo</string>
+    <string name="claudedroid_setup_finish">Terminar</string>
+    <string name="claudedroid_setup_skip">Saltar</string>
+    <string name="claudedroid_setup_later">Más tarde</string>
+
+    <string name="claudedroid_setup_theme_title">Elegí un tema</string>
+    <string name="claudedroid_setup_theme_subtitle">Lo podés cambiar después desde el menú del chat.</string>
+    <string name="claudedroid_theme_dark">Oscuro</string>
+    <string name="claudedroid_theme_dark_text">Gris cálido, descansa la vista</string>
+    <string name="claudedroid_theme_black">Negro</string>
+    <string name="claudedroid_theme_black_text">Negro puro, ahorra batería en pantallas OLED</string>
+    <string name="claudedroid_theme_light">Claro</string>
+    <string name="claudedroid_theme_light_text">Papel cálido, para usar de día</string>
+    <string name="claudedroid_theme_midnight">Medianoche</string>
+    <string name="claudedroid_theme_midnight_text">Azul profundo</string>
+    <string name="claudedroid_setup_installing">Instalando Claude Code en segundo plano · %1$d%%</string>
+    <string name="claudedroid_setup_installed">Claude Code está instalado.</string>
+    <string name="claudedroid_setup_install_failed">La instalación falló. Tocá Continuar para ver por qué y reintentar.</string>
+
+    <string name="claudedroid_setup_login_title">Iniciá sesión</string>
+    <string name="claudedroid_setup_login_subtitle">Elegí cómo usás Claude Code.</string>
+    <string name="claudedroid_setup_login_checking">Revisando tu cuenta…</string>
+    <string name="claudedroid_setup_logged_in">✓ Ya iniciaste sesión</string>
+    <string name="claudedroid_setup_logged_in_text">Claude Code está listo para usar.</string>
+    <string name="claudedroid_setup_login_other">Usar otra cuenta</string>
+    <string name="claudedroid_login_subscription">Suscripción de Claude</string>
+    <string name="claudedroid_login_subscription_text">Plan Pro o Max. Recomendado.</string>
+    <string name="claudedroid_login_console">Anthropic Console</string>
+    <string name="claudedroid_login_console_text">Pagás lo que usás con créditos de la API.</string>
+    <string name="claudedroid_login_api_key">API key</string>
+    <string name="claudedroid_login_api_key_text">Pegá una key que creaste en la Claude Console.</string>
+    <string name="claudedroid_login_opening">Iniciá sesión en la página que se abre en el navegador y permití el acceso.</string>
+    <string name="claudedroid_login_open_again">Abrir la página de nuevo</string>
+    <string name="claudedroid_login_code_help">Si la página te muestra un código, copialo y pegalo acá:</string>
+    <string name="claudedroid_login_code_hint">Código</string>
+    <string name="claudedroid_login_send_code">Enviar código</string>
+    <string name="claudedroid_login_checking_code">Revisando el código…</string>
+    <string name="claudedroid_login_failed">No se pudo iniciar sesión. Probá de nuevo.</string>
+    <string name="claudedroid_login_api_key_help">La key se guarda solo en este teléfono, dentro de la app. Claude Code la lee de ahí.</string>
+    <string name="claudedroid_login_save">Guardar</string>
+    <string name="claudedroid_login_api_key_invalid">Eso no parece una API key (empieza con sk-ant-).</string>
+
+    <string name="claudedroid_setup_tools_title">Instalar herramientas</string>
+    <string name="claudedroid_setup_tools_subtitle">Opcional. Elegí las que quieras, o saltá y usá Claude así nomás. Podés volver desde el menú del chat.</string>
+    <string name="claudedroid_tool_installed">%1$s · instalado</string>
+    <string name="claudedroid_setup_install_count">Instalar (%1$d)</string>
+    <string name="claudedroid_setup_installing_tools">Instalando…</string>
+    <string name="claudedroid_setup_tools_failed">No se pudieron instalar algunas herramientas. Revisá la conexión y probá de nuevo. Log: ~/.claudedroid/tools.log</string>
+    <string name="claudedroid_tool_git">Control de versiones. Claude lo usa todo el tiempo.</string>
+    <string name="claudedroid_tool_ripgrep">Búsqueda de código muy rápida, la usa Claude.</string>
+    <string name="claudedroid_tool_gh">GitHub desde la terminal: repos, issues, pull requests.</string>
+    <string name="claudedroid_tool_python">Python 3 y pip.</string>
+    <string name="claudedroid_tool_nodejs">Node.js y npm, para proyectos de JavaScript.</string>
+    <string name="claudedroid_tool_openssh">Conectarte a servidores y usar Git por SSH.</string>
+    <string name="claudedroid_tool_jq">Leer y editar JSON desde la terminal.</string>
+    <string name="claudedroid_tool_nano">Editor de texto simple.</string>
+    <string name="claudedroid_tool_vim">Editor de texto Vim.</string>
+    <string name="claudedroid_tool_tmux">Varias terminales en una ventana.</string>
+    <string name="claudedroid_tool_clang">Compilar C y C++ (también lo piden algunos paquetes de Python).</string>
+    <string name="claudedroid_tool_rust">Compilador de Rust y cargo. Descarga grande.</string>
+    <string name="claudedroid_tool_go">Compilador de Go. Descarga grande.</string>
+
+    <string name="claudedroid_chat_menu">Más opciones</string>
+    <string name="claudedroid_menu_theme">Tema</string>
+    <string name="claudedroid_menu_account">Cuenta</string>
+    <string name="claudedroid_menu_tools">Herramientas</string>
+    <string name="claudedroid_menu_terminal">Terminal</string>
 </resources>
