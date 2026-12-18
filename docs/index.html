@@ -219,7 +219,7 @@
       <a class="btn" href="https://github.com/Tpskevin13/claudedroid">Source code</a>
     </div>
     <p class="release-info" id="release-info">Latest release on GitHub</p>
-    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v1.8: Windows Defender found no threats. <a href="#security">Details</a></p>
+    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v1.9: Windows Defender found no threats. <a href="#security">Details</a></p>
   </header>
 
   <!-- What it is -->
@@ -341,6 +341,10 @@
       <div class="card"><h3>Lock and privacy</h3><p>Settings → Security: lock the app with your phone's fingerprint or PIN, so nobody who picks up your phone can ask Claude to do things. Also: hide the screen in recent apps, notification buttons, private notifications and delete all chats.</p></div>
       <div class="card"><h3>Tour and ideas</h3><p>The first time, a short guide lights up each button of the chat and explains it; see it again in Settings → About. An empty chat suggests messages to send with one tap.</p></div>
       <div class="card"><h3>Read aloud and share</h3><p>Hold an answer to hear it with the phone's voice, or have every answer read when it ends. Share a chat as a Markdown file to WhatsApp, Drive or email.</p></div>
+      <div class="card"><h3>Web link</h3><p>Optional: from the session panel, a link that opens this same chat in any browser, on your computer or anywhere, through a free Cloudflare tunnel. Each time it has a new key, wrong keys stop it, and a notification with Stop stays while it is on.</p></div>
+      <div class="card"><h3>Remote Control</h3><p>Run Claude Code's Remote Control on the phone and use it from claude.ai/code or the Claude app (Pro or Max).</p></div>
+      <div class="card"><h3>MCP servers and instructions</h3><p>Add MCP servers (address and token) so Claude can use their tools, and write the project's <code>CLAUDE.md</code> from the session panel.</p></div>
+      <div class="card"><h3>GitHub and quick replies</h3><p>Connect GitHub in Settings → Account so Claude can clone and push. Reply from the notification when Claude answers, and keep messages you send often.</p></div>
       <div class="card"><h3>Phone control</h3><p>Optional, off by default: from the chat's session panel, Claude can see the screen, tap, swipe, type and open apps when you ask. Each action asks first, it does nothing while the phone is locked, and a notification with Stop stays while it is on.</p></div>
       <div class="card"><h3>Usage and options</h3><p>Settings can show the chat's tokens and cost under the project name, change the text size, send with Enter, keep the screen on while Claude works, vibrate when it ends and free the space used by attachments.</p></div>
       <div class="card"><h3>Settings</h3><p>At the bottom of the side menu: account and log out, theme, language, projects, tools, terminal and about.</p></div>
@@ -451,7 +455,7 @@ cd claudedroid
     <ul style="color:var(--muted)">
       <li>It asks before running commands or editing files unless you change its permission settings. Read what it wants to do before approving.</li>
       <li>With the storage permission it can reach your shared files (photos, downloads…). Do not grant it if you do not need it.</li>
-      <li><strong>Virus scan:</strong> every APK is checked before release. v1.8: Windows Defender found no threats; its SHA-256 is <code style="word-break:break-all">1bf9febaaafa0120a9529d37bb55d5b5d96648d5534b798b9e7d519094079e59</code>.</li>
+      <li><strong>Virus scan:</strong> every APK is checked before release. v1.9: Windows Defender found no threats; its SHA-256 is <code style="word-break:break-all">88a3f46120ecb7e6c936686b2a30cd28d558ea6a93c44ffb2b2fefcae3a758dd</code>.</li>
       <li>Extra access (Termux:API, ADB) gives it control over more of your phone. Read the <a href="https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone">security notes of claude-code-android</a> first.</li>
     </ul>
   </section>

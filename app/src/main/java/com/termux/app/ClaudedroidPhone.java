@@ -111,35 +111,24 @@ final class ClaudedroidPhone {
 
     // ---------------------------------------------------------------- Claude Code
 
-    /** Arguments for Claude Code: the MCP server and which tools need no question. Empty when off. */
-    static List<String> claudeArguments(Context context) {
-        List<String> arguments = new ArrayList<>();
-        if (!isEnabled(context)) return arguments;
+    /** The phone's MCP server for Claude Code's config, or null when off. See {@link ClaudedroidMcp#claudeArguments}. */
+    @Nullable
+    static JSONObject serverConfig(Context context) throws JSONException {
+        if (!isEnabled(context)) return null;
         int port = ensureServer();
-        if (port <= 0) return arguments;
-        try {
-            JSONObject config = new JSONObject().put("mcpServers", new JSONObject().put(SERVER, new JSONObject()
-                .put("type", "http")
-                .put("url", "http://127.0.0.1:" + port + "/mcp")
-                .put("headers", new JSONObject().put("Authorization", "Bearer " + sToken))));
-            File file = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/phone-mcp.json");
-            //noinspection ResultOfMethodCallIgnored
-            file.getParentFile().mkdirs();
-            ClaudedroidTheme.writeFile(file, config.toString());
-            arguments.add("--mcp-config");
-            arguments.add(ClaudedroidProot.toVirtualPath(file.getAbsolutePath()));
-            StringBuilder allowed = new StringBuilder();
-            if (isAsk(context)) {
-                for (String tool : READ_ONLY) allowed.append(allowed.length() > 0 ? "," : "").append("mcp__").append(SERVER).append("__").append(tool);
-            } else {
-                allowed.append("mcp__").append(SERVER); // every tool of the server
-            }
-            arguments.add("--allowedTools");
-            arguments.add(allowed.toString());
-        } catch (JSONException e) {
-            Logger.logStackTraceWithMessage(LOG_TAG, "Could not write the MCP config", e);
-        }
-        return arguments;
+        if (port <= 0) return null;
+        return new JSONObject()
+            .put("type", "http")
+            .put("url", "http://127.0.0.1:" + port + "/mcp")
+            .put("headers", new JSONObject().put("Authorization", "Bearer " + sToken));
+    }
+
+    /** The phone tools that need no question: looking only, or all of them when the panel says so. */
+    static String allowedTools(Context context) {
+        if (!isAsk(context)) return "mcp__" + SERVER; // every tool of the server
+        StringBuilder allowed = new StringBuilder();
+        for (String tool : READ_ONLY) allowed.append(allowed.length() > 0 ? "," : "").append("mcp__").append(SERVER).append("__").append(tool);
+        return allowed.toString();
     }
 
     // ---------------------------------------------------------------- server

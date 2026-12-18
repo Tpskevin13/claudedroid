@@ -85,6 +85,22 @@ public class ClaudedroidSettingsActivity extends Activity {
         }
     }
 
+    /** GitHub for git and gh: log in (device code) or out. */
+    private void buildGitHub() {
+        String user = ClaudedroidGitHub.user();
+        View github = row(R.drawable.claudedroid_ic_github, user == null ? getString(R.string.claudedroid_github_connect) : "GitHub · " + user,
+            getString(user == null ? R.string.claudedroid_github_connect_text : R.string.claudedroid_github_connected_text), null);
+        setClick(github, v -> {
+            Runnable refresh = () -> {
+                String now = ClaudedroidGitHub.user();
+                github.<TextView>findViewWithTag("title").setText(now == null ? getString(R.string.claudedroid_github_connect) : "GitHub · " + now);
+                github.<TextView>findViewWithTag("text").setText(now == null ? R.string.claudedroid_github_connect_text : R.string.claudedroid_github_connected_text);
+            };
+            if (ClaudedroidGitHub.user() == null) ClaudedroidGitHub.login(this, refresh);
+            else ClaudedroidGitHub.logout(this, refresh);
+        });
+    }
+
     private void build() {
         section(R.string.claudedroid_settings_account);
         View account = row(0, getString(R.string.claudedroid_setup_login_checking), "…", v -> openStep(ClaudedroidSetupActivity.STEP_LOGIN));
@@ -97,6 +113,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             getString(R.string.claudedroid_settings_logout_text), v -> confirmLogout());
         mLogout.<TextView>findViewWithTag("title").setTextColor(ClaudedroidTheme.color(this, R.attr.cdError));
         mLogout.setVisibility(View.GONE);
+        buildGitHub();
 
         buildSecurity();
 

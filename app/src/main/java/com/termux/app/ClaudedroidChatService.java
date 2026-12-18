@@ -12,8 +12,8 @@ import androidx.core.content.ContextCompat;
 /**
  * Claudedroid: foreground service that keeps the app alive while Claude answers, so a long task
  * keeps going when the user leaves the app or turns the screen off. It shows the silent
- * "Claude is working" notification and holds a partial wake lock. {@link ClaudedroidChat} starts
- * it when a message is sent and stops it when the answer ends.
+ * "Claude is working" notification and holds a partial wake lock. It also runs while Remote Control
+ * is on ({@link ClaudedroidRemote}), then with that notification instead.
  */
 public class ClaudedroidChatService extends Service {
 
@@ -22,17 +22,20 @@ public class ClaudedroidChatService extends Service {
 
     private PowerManager.WakeLock mWakeLock;
 
-    static void start(Context context) {
-        ContextCompat.startForegroundService(context, new Intent(context, ClaudedroidChatService.class));
-    }
-
-    static void stop(Context context) {
-        context.stopService(new Intent(context, ClaudedroidChatService.class));
+    /** Runs while Claude answers or Remote Control is on; stops when neither is. */
+    static void update(Context context) {
+        if (ClaudedroidChat.get(context).isBusy() || ClaudedroidRemote.isRunning() || ClaudedroidWebLink.isRunning())
+            ContextCompat.startForegroundService(context, new Intent(context, ClaudedroidChatService.class));
+        else
+            context.stopService(new Intent(context, ClaudedroidChatService.class));
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        startForeground(ClaudedroidNotifications.WORKING_ID, ClaudedroidNotifications.working(this));
+        // The web link's notification comes first: it is how to stop it from anywhere.
+        startForeground(ClaudedroidNotifications.WORKING_ID, ClaudedroidWebLink.isRunning() ? ClaudedroidNotifications.webLink(this)
+            : ClaudedroidChat.get(this).isBusy() || !ClaudedroidRemote.isRunning()
+            ? ClaudedroidNotifications.working(this) : ClaudedroidNotifications.remote(this));
         if (mWakeLock == null) {
             PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
             mWakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "claudedroid:chat");

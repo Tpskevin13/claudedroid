@@ -252,6 +252,12 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             return;
         }
         mChat.setListener(this);
+        Runnable linkChanged = () -> {
+            updatePanelButton();
+            if (isPanelOpen()) fillPanel();
+        };
+        ClaudedroidRemote.setListener(linkChanged);
+        ClaudedroidWebLink.setListener(linkChanged);
         rebuild();
         // Back from the Accessibility settings: the phone row shows whether it is on now.
         updatePanelButton();
@@ -265,6 +271,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         super.onPause();
         ClaudedroidSecurity.onPause(this);
         mChat.setListener(null);
+        ClaudedroidRemote.setListener(null);
+        ClaudedroidWebLink.setListener(null);
         mVoice.cancel();
     }
 
@@ -329,7 +337,32 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             .icon(R.drawable.claudedroid_ic_file)
             .option(getString(R.string.claudedroid_commands_title), getString(R.string.claudedroid_commands_hint), false, this::chooseCommand)
             .icon(R.drawable.claudedroid_ic_command)
+            .option(getString(R.string.claudedroid_snippets_title), getString(R.string.claudedroid_snippets_hint), false, this::chooseSnippet)
+            .icon(R.drawable.claudedroid_ic_bookmark)
             .show();
+    }
+
+    /** Saved messages (the same saved texts as the quick commands): tap puts one in the box, hold deletes it. */
+    private void chooseSnippet() {
+        ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_snippets_title));
+        String typed = mInput.getText().toString().trim();
+        if (!typed.isEmpty())
+            sheet.option(getString(R.string.claudedroid_snippets_save), typed, false, () -> {
+                mChat.addPhrase(typed);
+                Toast.makeText(this, R.string.claudedroid_snippets_saved, Toast.LENGTH_SHORT).show();
+            }).icon(R.drawable.claudedroid_ic_plus);
+        List<String> snippets = mChat.getPhrases();
+        for (String snippet : snippets)
+            sheet.option(snippet, null, false, () -> {
+                mInput.setText("");
+                insertText(snippet);
+            }, () -> new AlertDialog.Builder(this)
+                .setMessage(getString(R.string.claudedroid_snippets_delete, snippet))
+                .setPositiveButton(R.string.claudedroid_mcp_delete, (d, w) -> mChat.removePhrase(snippet))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()).icon(R.drawable.claudedroid_ic_bookmark, R.attr.cdTextSecondary);
+        sheet.note(getString(snippets.isEmpty() ? R.string.claudedroid_snippets_empty : R.string.claudedroid_snippets_note));
+        sheet.show();
     }
 
     private void openFile() {
@@ -784,7 +817,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     /** The sliders get a dot while Claude can use the phone. */
     private void updatePanelButton() {
         if (mPanelButton == null) return;
-        boolean active = ClaudedroidPhone.isEnabled(this);
+        boolean active = ClaudedroidPhone.isEnabled(this) || ClaudedroidRemote.isRunning() || ClaudedroidWebLink.isRunning();
         mPanelButton.setImageResource(active ? R.drawable.claudedroid_ic_tune_active : R.drawable.claudedroid_ic_tune);
         mPanelButton.setContentDescription(getString(active ? R.string.claudedroid_panel_active : R.string.claudedroid_panel));
     }
@@ -848,6 +881,14 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         if (branch != null)
             mPanel.addView(panelRow(R.drawable.claudedroid_ic_branch, getString(R.string.claudedroid_panel_branch), branch, null, null));
 
+        // CLAUDE.md: what Claude reads at the start of every chat.
+        mPanel.addView(panelRow(R.drawable.claudedroid_ic_instructions, getString(project.isGeneral()
+                ? R.string.claudedroid_instructions_general : R.string.claudedroid_instructions_title),
+            ClaudedroidInstructions.summary(this, project), null, () -> {
+                closePanel();
+                ClaudedroidInstructions.edit(this, project, () -> {});
+            }));
+
         if (!mChat.getItems().isEmpty())
             mPanel.addView(panelRow(R.drawable.claudedroid_ic_share, getString(R.string.claudedroid_export_current),
                 getString(R.string.claudedroid_export_text), null, () -> {
@@ -860,6 +901,52 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2));
         line.setMargins(dp(20), dp(6), dp(20), dp(6));
         mPanel.addView(divider, line);
+
+        // The user's MCP servers.
+        int servers = ClaudedroidMcp.list(this).size(), enabledServers = ClaudedroidMcp.countEnabled(this);
+        mPanel.addView(panelRow(R.drawable.claudedroid_ic_plug, getString(R.string.claudedroid_mcp_title),
+            servers == 0 ? getString(R.string.claudedroid_mcp_none)
+                : getResources().getQuantityString(R.plurals.claudedroid_mcp_count, enabledServers, enabledServers, servers),
+            null, () -> {
+                closePanel();
+                ClaudedroidMcp.show(this, () -> {});
+            }));
+
+        // Remote Control: this session from claude.ai/code or the Claude app.
+        ClaudedroidRemote.State remote = ClaudedroidRemote.getState();
+        boolean remoteOn = ClaudedroidRemote.isRunning();
+        String remoteText;
+        if (remote == ClaudedroidRemote.State.ON) remoteText = getString(R.string.claudedroid_remote_on, ClaudedroidRemote.getFolder());
+        else if (remote == ClaudedroidRemote.State.STARTING) remoteText = getString(R.string.claudedroid_remote_starting);
+        else if (remote == ClaudedroidRemote.State.FAILED) remoteText = getString(R.string.claudedroid_remote_failed);
+        else remoteText = getString(R.string.claudedroid_remote_off);
+        View remoteRow = panelRow(R.drawable.claudedroid_ic_remote, getString(R.string.claudedroid_remote_title), remoteText,
+            panelSwitch(remoteOn), () -> {
+                if (remote == ClaudedroidRemote.State.ON) remoteOptions();
+                else if (remoteOn) ClaudedroidRemote.stop(this);
+                else if (remote == ClaudedroidRemote.State.FAILED) remoteFailed();
+                else confirmRemote();
+            });
+        if (remote == ClaudedroidRemote.State.FAILED)
+            ((TextView) remoteRow.findViewWithTag("text")).setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+        mPanel.addView(remoteRow);
+
+        // Web link: this same chat from any browser.
+        ClaudedroidWebLink.State web = ClaudedroidWebLink.getState();
+        boolean webOn = ClaudedroidWebLink.isRunning();
+        int webText = web == ClaudedroidWebLink.State.ON ? R.string.claudedroid_web_on
+            : web == ClaudedroidWebLink.State.STARTING ? R.string.claudedroid_web_starting
+            : web == ClaudedroidWebLink.State.FAILED ? R.string.claudedroid_web_failed : R.string.claudedroid_web_off;
+        View webRow = panelRow(R.drawable.claudedroid_ic_link, getString(R.string.claudedroid_web_title), getString(webText),
+            panelSwitch(webOn), () -> {
+                if (web == ClaudedroidWebLink.State.ON) webLinkOptions();
+                else if (webOn) ClaudedroidWebLink.stop(this);
+                else if (web == ClaudedroidWebLink.State.FAILED) webLinkFailed();
+                else confirmWebLink();
+            });
+        if (web == ClaudedroidWebLink.State.FAILED || web == ClaudedroidWebLink.State.ON)
+            ((TextView) webRow.findViewWithTag("text")).setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+        mPanel.addView(webRow);
 
         // Phone control.
         boolean enabled = ClaudedroidPhone.isEnabled(this);
@@ -887,6 +974,106 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                     fillPanel();
                 }));
         }
+    }
+
+    private void confirmRemote() {
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_remote_title)
+            .setMessage(getString(R.string.claudedroid_remote_explain, folderText(mChat.getProject())))
+            .setPositiveButton(R.string.claudedroid_remote_start, (d, w) -> {
+                ClaudedroidProjects.Project project = mChat.getProject();
+                String name = "Claudedroid · " + (project.isGeneral() ? getString(R.string.claudedroid_project_general) : project.name);
+                ClaudedroidRemote.start(this, project, name);
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    /** While it is on: open the session, copy its link, or stop. */
+    private void remoteOptions() {
+        String url = ClaudedroidRemote.getUrl();
+        new ClaudedroidSheet(this, getString(R.string.claudedroid_remote_title))
+            .option(getString(R.string.claudedroid_remote_open), url, false, () -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(this, R.string.claudedroid_attach_no_app, Toast.LENGTH_LONG).show();
+                }
+            }).icon(R.drawable.claudedroid_ic_remote)
+            .option(getString(R.string.claudedroid_remote_copy), null, false, () -> {
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("Remote Control", url));
+                Toast.makeText(this, R.string.claudedroid_panel_copied, Toast.LENGTH_SHORT).show();
+            }).icon(R.drawable.claudedroid_ic_copy)
+            .option(getString(R.string.claudedroid_remote_stop), null, false, () -> ClaudedroidRemote.stop(this))
+            .icon(R.drawable.claudedroid_ic_stop)
+            .note(getString(R.string.claudedroid_remote_note))
+            .show();
+    }
+
+    private void confirmWebLink() {
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_web_title)
+            .setMessage(R.string.claudedroid_web_explain)
+            .setPositiveButton(R.string.claudedroid_web_start, (d, w) -> ClaudedroidWebLink.start(this))
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    /** While it is on: open, copy or share the link, or stop it. */
+    private void webLinkOptions() {
+        String link = ClaudedroidWebLink.getLink();
+        if (link == null) return;
+        new ClaudedroidSheet(this, getString(R.string.claudedroid_web_title))
+            .option(getString(R.string.claudedroid_web_copy), null, false, () -> {
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (clipboard != null) {
+                    ClipData clip = ClipData.newPlainText(getString(R.string.claudedroid_web_title), link);
+                    // Android 13+ shows copied text in a preview: marked sensitive, it hides the key.
+                    if (android.os.Build.VERSION.SDK_INT >= 24) {
+                        android.os.PersistableBundle extras = new android.os.PersistableBundle();
+                        extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+                        clip.getDescription().setExtras(extras);
+                    }
+                    clipboard.setPrimaryClip(clip);
+                }
+                Toast.makeText(this, R.string.claudedroid_panel_copied, Toast.LENGTH_SHORT).show();
+            }).icon(R.drawable.claudedroid_ic_copy)
+            .option(getString(R.string.claudedroid_web_share), null, false, () -> {
+                Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link);
+                startActivity(Intent.createChooser(share, getString(R.string.claudedroid_web_share)));
+            }).icon(R.drawable.claudedroid_ic_share)
+            .option(getString(R.string.claudedroid_web_open), null, false, () -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link)));
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(this, R.string.claudedroid_attach_no_app, Toast.LENGTH_LONG).show();
+                }
+            }).icon(R.drawable.claudedroid_ic_link)
+            .option(getString(R.string.claudedroid_web_stop), null, false, () -> ClaudedroidWebLink.stop(this))
+            .icon(R.drawable.claudedroid_ic_stop)
+            .note(getString(R.string.claudedroid_web_note))
+            .show();
+    }
+
+    private void webLinkFailed() {
+        String error = ClaudedroidWebLink.getError();
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_web_failed)
+            .setMessage(getString(R.string.claudedroid_web_failed_text) + (error == null ? "" : "\n\n" + error))
+            .setPositiveButton(R.string.claudedroid_remote_retry, (d, w) -> confirmWebLink())
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    private void remoteFailed() {
+        String error = ClaudedroidRemote.getError();
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_remote_failed)
+            .setMessage(getString(R.string.claudedroid_remote_failed_text) + (error == null ? "" : "\n\n" + error))
+            .setPositiveButton(R.string.claudedroid_remote_retry, (d, w) -> confirmRemote())
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
     }
 
     /** "~/projects/app", or "~ · personal folder" for General. */
@@ -1171,6 +1358,11 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 mPendingFiles.addAll(item.files);
                 showAttachments();
             }).icon(R.drawable.claudedroid_ic_edit);
+        if (item.type == ClaudedroidChat.Type.USER && !text.trim().isEmpty())
+            sheet.option(getString(R.string.claudedroid_snippets_save_message), getString(R.string.claudedroid_snippets_save_message_text), false, () -> {
+                mChat.addPhrase(text);
+                Toast.makeText(this, R.string.claudedroid_snippets_saved, Toast.LENGTH_SHORT).show();
+            }).icon(R.drawable.claudedroid_ic_bookmark);
         if (item.type == ClaudedroidChat.Type.ASSISTANT) {
             boolean speaking = ClaudedroidSpeech.isSpeaking();
             sheet.option(getString(speaking ? R.string.claudedroid_message_stop_reading : R.string.claudedroid_message_read), null, false, () -> {

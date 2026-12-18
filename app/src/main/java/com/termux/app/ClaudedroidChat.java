@@ -146,6 +146,8 @@ final class ClaudedroidChat {
 
     private Context mContext;
     private Listener mListener;
+    /** Goes up with every change to the visible chat: the web link waits for it. */
+    private volatile long mVersion;
     /** The project this chat belongs to: Claude works in its folder. */
     private ClaudedroidProjects.Project mProject;
     private Process mProcess;
@@ -217,6 +219,7 @@ final class ClaudedroidChat {
         ClaudedroidProjects.setCurrent(mContext, project.id);
         ClaudedroidProjects.writeCurrentDir(project);
         load();
+        mVersion++;
         if (mListener != null) mListener.onCleared();
         return true;
     }
@@ -570,6 +573,7 @@ final class ClaudedroidChat {
         mTitle = null;
         setBusy(false);
         save();
+        mVersion++;
         if (mListener != null) mListener.onCleared();
     }
 
@@ -603,8 +607,8 @@ final class ClaudedroidChat {
         // Attached files are kept there: Claude reads them without asking.
         command.add("--add-dir");
         command.add(ClaudedroidProot.toVirtualPath(ClaudedroidImages.getAttachmentsDirectory().getAbsolutePath()));
-        // Chat panel > Phone control: the phone's tools (an MCP server inside the app).
-        command.addAll(ClaudedroidPhone.claudeArguments(mContext));
+        // Chat panel: the phone's tools (an MCP server inside the app) and the user's MCP servers.
+        command.addAll(ClaudedroidMcp.claudeArguments(mContext));
         if (mSessionId != null) {
             command.add("--resume");
             command.add(mSessionId);
@@ -735,7 +739,10 @@ final class ClaudedroidChat {
 
         switch (message.optString("type")) {
             case "system":
-                if ("init".equals(message.optString("subtype"))) mSessionId = message.optString("session_id", mSessionId);
+                if ("init".equals(message.optString("subtype"))) {
+                    mSessionId = message.optString("session_id", mSessionId);
+                    ClaudedroidMcp.onInit(message.optJSONArray("mcp_servers"));
+                }
                 break;
             case "stream_event":
                 handleStreamEvent(message);
@@ -978,7 +985,14 @@ final class ClaudedroidChat {
 
     /** "mcp__phone__tap" → "Phone · tap", in the app's language; other tools keep their name. */
     private String toolLabel(String name) {
-        if (!name.startsWith(PHONE_TOOL)) return name;
+        if (!name.startsWith(PHONE_TOOL)) {
+            // A server of the panel: "mcp__github__create_issue" → "github · create_issue".
+            if (name.startsWith("mcp__")) {
+                int split = name.indexOf("__", 5);
+                if (split > 5) return name.substring(5, split) + " · " + name.substring(split + 2);
+            }
+            return name;
+        }
         int action;
         switch (name.substring(PHONE_TOOL.length())) {
             case "screenshot": action = com.termux.R.string.claudedroid_phone_tool_screenshot; break;
@@ -1033,20 +1047,66 @@ final class ClaudedroidChat {
 
     private void addItem(Item item) {
         mItems.add(item);
+        mVersion++;
         if (mListener != null) mListener.onItemAdded(item);
     }
 
     private void notifyChanged(Item item) {
+        mVersion++;
         if (mListener != null) mListener.onItemChanged(item);
     }
 
     private void setBusy(boolean busy) {
         if (mBusy == busy) return;
         mBusy = busy;
+        mVersion++;
         // Keeps the app alive while Claude works, even with the screen off.
-        if (busy) ClaudedroidChatService.start(mContext);
-        else ClaudedroidChatService.stop(mContext);
+        ClaudedroidChatService.update(mContext);
         if (mListener != null) mListener.onBusyChanged(busy);
+    }
+
+    // ---------------------------------------------------------------- web link
+
+    long getVersion() { return mVersion; }
+
+    /** The pending permission card with this request id, or null. */
+    @Nullable Item findPermission(String requestId) {
+        for (Item item : mItems)
+            if (item.type == Type.PERMISSION && item.permission == PENDING && requestId.equals(item.requestId)) return item;
+        return null;
+    }
+
+    /** The visible chat for the web page (main thread): the last items, and what can be done. */
+    JSONObject webState(int maxItems) throws JSONException {
+        JSONArray items = new JSONArray();
+        int first = Math.max(0, mItems.size() - maxItems);
+        for (Item item : mItems.subList(first, mItems.size())) {
+            JSONObject entry = new JSONObject()
+                .put("type", item.type.name())
+                .put("text", limit(item.text.toString()))
+                .put("tool", item.tool == null ? "" : item.tool);
+            if (item.type == Type.TOOL && item.toolError) entry.put("error", true);
+            if (item.type == Type.USER && (!item.images.isEmpty() || !item.files.isEmpty()))
+                entry.put("attachments", item.images.size() + item.files.size());
+            if (item.type == Type.PERMISSION) {
+                entry.put("id", item.requestId).put("state", item.permission).put("toolName", item.toolName);
+                JSONArray questions = item.isQuestion() && item.input != null ? item.input.optJSONArray("questions") : null;
+                if (questions != null) {
+                    entry.put("questions", questions);
+                    JSONObject chosen = new JSONObject();
+                    for (Map.Entry<Integer, Set<String>> choice : item.choices.entrySet())
+                        chosen.put(String.valueOf(choice.getKey()), new JSONArray(choice.getValue()));
+                    entry.put("chosen", chosen);
+                }
+            }
+            items.put(entry);
+        }
+        return new JSONObject()
+            .put("version", mVersion)
+            .put("busy", mBusy)
+            .put("title", mTitle != null ? mTitle : title())
+            .put("project", mProject.isGeneral() ? "" : mProject.name)
+            .put("items", items);
     }
 
     // ---------------------------------------------------------------- saved chat
@@ -1308,6 +1368,7 @@ final class ClaudedroidChat {
         mMode = 0;
         loadJson(json);
         save();
+        mVersion++;
         if (mListener != null) mListener.onCleared();
         return true;
     }

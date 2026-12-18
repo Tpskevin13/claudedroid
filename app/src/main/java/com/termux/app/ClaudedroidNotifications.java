@@ -125,7 +125,70 @@ final class ClaudedroidNotifications {
 
     static void notifyReply(Context context, boolean error, String text) {
         String title = ClaudedroidLocale.getString(context, error ? R.string.claudedroid_notification_error : R.string.claudedroid_notification_reply);
-        notify(context, REPLY_ID, chat(context, title, text).build());
+        NotificationCompat.Builder builder = chat(context, title, text);
+        // Answer without opening the app: same setting as the Allow / Deny buttons (Settings > Security).
+        if (ClaudedroidSecurity.hasNotificationButtons(context)) {
+            androidx.core.app.RemoteInput input = new androidx.core.app.RemoteInput.Builder(ClaudedroidChatReceiver.EXTRA_REPLY)
+                .setLabel(ClaudedroidLocale.getString(context, R.string.claudedroid_notification_reply_hint))
+                .build();
+            builder.addAction(new NotificationCompat.Action.Builder(0,
+                ClaudedroidLocale.getString(context, R.string.claudedroid_notification_reply_action), ClaudedroidChatReceiver.reply(context))
+                .addRemoteInput(input)
+                .setAllowGeneratedReplies(false)
+                .build());
+        }
+        notify(context, REPLY_ID, builder.build());
+    }
+
+    /** After a reply from the notification: it went to Claude (sent), or Claude was busy. */
+    static void notifyReplySent(Context context, boolean sent, String text) {
+        notify(context, REPLY_ID, chat(context, ClaudedroidLocale.getString(context,
+            sent ? R.string.claudedroid_notification_reply_sent : R.string.claudedroid_notification_reply_busy), text)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setTimeoutAfter(4000)
+            .build());
+    }
+
+    // ---------------------------------------------------------------- Remote Control
+
+    /** Foreground notification while Remote Control is on: its link and Stop. */
+    static Notification remote(Context context) {
+        createChannels(context);
+        String url = ClaudedroidRemote.getUrl();
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_WORKING)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(ClaudedroidLocale.getString(context, url != null ? R.string.claudedroid_remote_notification
+                : R.string.claudedroid_remote_starting))
+            .setContentText(url != null ? ClaudedroidLocale.getString(context, R.string.claudedroid_remote_notification_text) : null)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(resumeApp(context))
+            .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_phone_stop), ClaudedroidChatReceiver.stopRemote(context));
+        if (url != null) {
+            Intent open = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            builder.addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_remote_open),
+                PendingIntent.getActivity(context, 3, open, immutable(PendingIntent.FLAG_UPDATE_CURRENT)));
+        }
+        return builder.build();
+    }
+
+    /** Foreground notification while the web link is on: anyone with it can use Claude here. */
+    static Notification webLink(Context context) {
+        createChannels(context);
+        boolean on = ClaudedroidWebLink.getState() == ClaudedroidWebLink.State.ON;
+        String text = ClaudedroidLocale.getString(context, R.string.claudedroid_web_notification_text);
+        if (ClaudedroidChat.get(context).isBusy()) text = ClaudedroidLocale.getString(context, R.string.claudedroid_notification_working) + " · " + text;
+        return new NotificationCompat.Builder(context, CHANNEL_WORKING)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(ClaudedroidLocale.getString(context, on ? R.string.claudedroid_web_notification : R.string.claudedroid_web_starting))
+            .setContentText(on ? text : null)
+            .setStyle(on ? new NotificationCompat.BigTextStyle().bigText(text) : null)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(resumeApp(context))
+            .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_phone_stop), ClaudedroidChatReceiver.stopWebLink(context))
+            .build();
     }
 
     /** Permission request with Allow / Deny buttons, answered by {@link ClaudedroidChatReceiver}. */

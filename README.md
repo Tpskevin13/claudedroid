@@ -127,6 +127,13 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
   Settings → Chat), and share a chat as a Markdown file from the session panel or the side menu.
 - **Phone control (optional):** from the chat's session panel, Claude can see the screen, tap, swipe, type and
   open apps when you ask (Android accessibility; each action asks first, nothing while the phone is locked).
+- **Web link (optional):** from the session panel, a link that opens this same chat in any browser, through a
+  Cloudflare tunnel. A new key each time, 20 wrong keys stop it, and a notification with Stop stays while it is on.
+- **Remote Control:** use this phone's Claude Code from claude.ai/code or the Claude app (Pro or Max).
+- **MCP servers and instructions:** add MCP servers (address and token) and write the project's `CLAUDE.md`
+  from the session panel.
+- **GitHub, replies and saved messages:** connect GitHub in Settings → Account, reply from the notification
+  when Claude answers, and keep messages you send often (+ → Saved messages).
 - **Session panel:** the working folder (files, copy path) and its Git branch, next to New chat.
 - **More settings:** text size, send with Enter, keep the screen on while Claude works, vibrate when it ends,
   and free the space used by attachments.
@@ -142,8 +149,8 @@ Claude Code is an agent that runs commands on your phone. Read the original proj
 [security section](https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone)
 before giving it more access (storage, Termux:API, ADB).
 
-**Virus scan.** Every APK is checked before release. v1.8: Windows Defender found no threats.
-SHA-256 of `claudedroid-v1.8-arm64.apk`: `1bf9febaaafa0120a9529d37bb55d5b5d96648d5534b798b9e7d519094079e59`
+**Virus scan.** Every APK is checked before release. v1.9: Windows Defender found no threats.
+SHA-256 of `claudedroid-v1.9-arm64.apk`: `88a3f46120ecb7e6c936686b2a30cd28d558ea6a93c44ffb2b2fefcae3a758dd`
 
 ## Support
 

@@ -2,6 +2,7 @@ package com.termux.app;
 
 import android.content.Context;
 
+import com.termux.shared.shell.ShellUtils;
 import com.termux.shared.termux.TermuxConstants;
 import com.termux.shared.termux.shell.ClaudedroidProot;
 import com.termux.shared.termux.shell.command.environment.TermuxShellEnvironment;
@@ -31,6 +32,11 @@ final class ClaudedroidProcess {
 
     /** Like {@link #startBash}, in the given folder (a project). */
     static Process startBashIn(Context context, File directory, boolean mergeStderr, String... bashArguments) throws Exception {
+        return startBashIn(context, directory, mergeStderr, new String[0], bashArguments);
+    }
+
+    /** Same, with more proot binds ("real path:path seen inside"). */
+    static Process startBashIn(Context context, File directory, boolean mergeStderr, String[] binds, String... bashArguments) throws Exception {
         List<String> environment = new ArrayList<>();
         for (Map.Entry<String, String> entry : new TermuxShellEnvironment().getEnvironment(context, false).entrySet())
             environment.add(entry.getKey() + "=" + entry.getValue());
@@ -51,6 +57,10 @@ final class ClaudedroidProcess {
         List<String> commandLine = new ArrayList<>();
         commandLine.add(command.executable);
         commandLine.addAll(Arrays.asList(command.arguments).subList(1, command.arguments.length));
+        for (int i = binds.length - 1; i >= 0; i--) {
+            commandLine.add(2, binds[i]); // after "--kill-on-exit"
+            commandLine.add(2, "-b");
+        }
 
         ProcessBuilder builder = new ProcessBuilder(commandLine)
             .directory(directory)
@@ -61,5 +71,69 @@ final class ClaudedroidProcess {
             if (equals > 0) builder.environment().put(entry.substring(0, equals), entry.substring(equals + 1));
         }
         return builder.start();
+    }
+
+    static final long STOP_TIMEOUT_MS = 6000;
+
+    /**
+     * Ends a command started by {@link #startBashIn}. Killing proot does not end what runs in it:
+     * SIGTERM goes to the processes below it instead, from minDepth levels down (1: its child), so
+     * they can end cleanly (Remote Control leaves claude.ai), and whatever is still there after a
+     * while is killed. Returns the thread doing it, to wait for it.
+     */
+    static Thread terminate(Process process, int minDepth) {
+        int root = ShellUtils.getPid(process);
+        Thread thread = new Thread(() -> {
+            for (int pid : descendants(root, minDepth)) android.os.Process.sendSignal(pid, 15);
+            long deadline = System.currentTimeMillis() + STOP_TIMEOUT_MS;
+            while (System.currentTimeMillis() < deadline && isAlive(process)) {
+                try { Thread.sleep(200); } catch (InterruptedException e) { break; }
+            }
+            if (!isAlive(process)) return;
+            for (int pid : descendants(root, 1)) android.os.Process.killProcess(pid);
+            process.destroy();
+        }, "claudedroid-stop");
+        thread.start();
+        return thread;
+    }
+
+    private static boolean isAlive(Process process) {
+        try {
+            process.exitValue();
+            return false;
+        } catch (IllegalThreadStateException e) {
+            return true;
+        }
+    }
+
+    /** The processes below root, from minDepth levels down (1: its children), deepest last. */
+    private static List<Integer> descendants(int root, int minDepth) {
+        List<Integer> result = new ArrayList<>();
+        if (root <= 0) return result;
+        List<int[]> parents = new ArrayList<>(); // {pid, ppid}
+        File[] entries = new File("/proc").listFiles();
+        if (entries == null) return result;
+        for (File entry : entries) {
+            int pid;
+            try { pid = Integer.parseInt(entry.getName()); } catch (NumberFormatException e) { continue; }
+            try {
+                String stat; // /proc files report a size of 0: read up to the end
+                try (java.io.BufferedReader in = new java.io.BufferedReader(new java.io.FileReader(new File(entry, "stat")))) {
+                    stat = in.readLine();
+                }
+                // "pid (name) state ppid ...": the name may hold spaces and parentheses.
+                String[] fields = stat.substring(stat.lastIndexOf(')') + 2).split(" ");
+                parents.add(new int[] {pid, Integer.parseInt(fields[1])});
+            } catch (Exception ignored) {}
+        }
+        List<Integer> level = new ArrayList<>();
+        level.add(root);
+        for (int depth = 1; !level.isEmpty(); depth++) {
+            List<Integer> next = new ArrayList<>();
+            for (int[] entry : parents) if (level.contains(entry[1])) next.add(entry[0]);
+            if (depth >= minDepth) result.addAll(next);
+            level = next;
+        }
+        return result;
     }
 }
