@@ -99,14 +99,19 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 
 - **Settings** (gear at the top): account and log out, theme, language, projects, tools, terminal, about.
 - **Projects:** tap the chat title. Each project is a folder with its own chat; Claude works inside it.
-- **Voice:** the microphone next to the message box.
+- **Voice:** the microphone in the message box.
 - **Shortcuts:** long-press the app icon for New chat, Settings and Terminal.
 - **Notifications:** while you are in another app, Claude notifies its replies and asks for permissions
   with **Allow / Deny** buttons in the notification. It keeps working with the screen off.
-- **New chat and history:** the **+** button at the top; the old chat is kept. The clock button opens
-  earlier chats and exports the current one as Markdown. The chat continues where you left it when you reopen the app.
-- **Model:** the button above the message box opens the same list as `/model` in Claude Code, with the exact versions (Opus 5.5, Sonnet 5.5, Haiku 5.5...) and older ones under **More models**.
-- **Pictures:** the picture button sends a photo from the camera or the gallery; the ✕ on a picture removes it before sending.
+- **New chat and history:** the pencil button at the top; the old chat is kept. The clock button opens
+  earlier chats (search them, long-press to rename or delete) and exports the current one as Markdown. The chat continues where you left it when you reopen the app.
+- **Model and effort:** the model button in the message box opens the same list as `/model` in Claude Code, with the exact versions (Opus 5.5, Sonnet 5.5, Haiku 5.5...) and older ones under **More models**, plus how much Claude thinks (effort).
+- **Cost:** a small line under each answer shows its tokens and cost, and the chat total.
+- **Pictures and files:** the **+** in the message box sends a photo from the camera or the gallery, or a file (PDF, text, code); the ✕ removes it before sending.
+- **Quick commands:** **+** → **Quick commands**, or type `/` in the empty box: Claude Code's commands and your saved texts.
+- **Edit and resend:** long-press one of your messages.
+- **Project files:** tap the chat title → **Project files** to open or share a file of the project.
+- **Widget and tile:** an "Ask Claude..." home screen widget (voice or new chat) and a quick settings tile for a new chat.
 - **Questions and plans:** answer Claude's questions with options, and approve its plan in Plan mode, right in the chat.
 - **Tool details:** tap a tool line to see the change (red and green) or the command's output.
 - **Copy and share:** long-press a message. From other apps, **Share → Claudedroid** sends text or a picture to the chat.
@@ -124,7 +129,10 @@ Claude Code is an agent that runs commands on your phone. Read the original proj
 [security section](https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone)
 before giving it more access (storage, Termux:API, ADB).
 
-**Virus scan.** Every APK is checked before release. v1.1 was scanned with
+**Virus scan.** Every APK is checked before release. v1.2: Windows Defender found no threats.
+SHA-256 of `claudedroid-v1.2-arm64.apk`: `cd76ae01b334a06d9bd12050fbb39f331e667c06ecb3b7cdf99b9eff885c2a2c`
+
+v1.1 was scanned with
 [VirusTotal](https://www.virustotal.com/gui/file/81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750). Two engines out of 65 flag it, both as a *tool*, not as malware:
 DrWeb detects `proot` ("Tool.Linux.Proot"), the open-source program that runs Linux inside the app
 without root, and AhnLab gives a generic "PUP" (potentially unwanted program) label. Apps that install
