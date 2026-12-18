@@ -232,11 +232,13 @@ final class ClaudedroidProjects {
         for (Project project : projects)
             sheet.option(project.name, project.isGeneral() ? "~" : project.path, project.id.equals(currentId),
                 () -> onChosen.onChosen(project));
-        sheet.action("+  " + activity.getString(R.string.claudedroid_project_new), () -> askName(activity, onChosen));
-        sheet.action("+  " + activity.getString(R.string.claudedroid_project_add_folder), () -> askFolder(activity, onChosen));
+        sheet.action(activity.getString(R.string.claudedroid_files_title),
+            () -> ClaudedroidFiles.show(activity, current(activity).getDirectory())).icon(R.drawable.claudedroid_ic_folder);
+        sheet.action(activity.getString(R.string.claudedroid_project_new), () -> askName(activity, onChosen)).icon(R.drawable.claudedroid_ic_plus);
+        sheet.action(activity.getString(R.string.claudedroid_project_add_folder), () -> askFolder(activity, onChosen)).icon(R.drawable.claudedroid_ic_folder);
         if (projects.size() > 1)
-            sheet.action("–  " + activity.getString(R.string.claudedroid_project_remove),
-                () -> showRemove(activity, projects.subList(1, projects.size())));
+            sheet.action(activity.getString(R.string.claudedroid_project_remove),
+                () -> showRemove(activity, projects.subList(1, projects.size()))).icon(R.drawable.claudedroid_ic_delete);
         sheet.show();
     }
 

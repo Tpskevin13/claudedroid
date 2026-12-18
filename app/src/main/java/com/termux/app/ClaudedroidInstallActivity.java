@@ -24,7 +24,9 @@ import com.termux.R;
 public class ClaudedroidInstallActivity extends Activity implements ClaudedroidInstaller.Listener {
 
     /** Launcher shortcuts (res/xml/shortcuts.xml). */
-    private static final String ACTION_NEW_CHAT = "com.claudedroid.action.NEW_CHAT";
+    static final String ACTION_NEW_CHAT = "com.claudedroid.action.NEW_CHAT";
+    /** Widget: open the chat and start the microphone. */
+    static final String ACTION_VOICE = "com.claudedroid.action.VOICE";
     private static final String ACTION_SETTINGS = "com.claudedroid.action.SETTINGS";
     private static final String ACTION_TERMINAL = "com.claudedroid.action.TERMINAL";
 
@@ -137,6 +139,7 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
             startActivities(new Intent[]{next, new Intent(this, TermuxActivity.class)});
         } else {
             if (toChat && ACTION_NEW_CHAT.equals(action)) next.putExtra(ClaudedroidChatActivity.EXTRA_NEW_CHAT, true);
+            if (toChat && ACTION_VOICE.equals(action)) next.putExtra(ClaudedroidChatActivity.EXTRA_VOICE, true);
             if (toChat && Intent.ACTION_SEND.equals(action)) addShared(getIntent(), next);
             startActivity(next);
         }

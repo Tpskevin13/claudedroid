@@ -135,18 +135,25 @@ public class ClaudedroidSettingsActivity extends Activity {
             if (account != null && account.optBoolean("loggedIn")) {
                 String email = account.optString("email");
                 mAccountTitle.setText(email.isEmpty() ? getString(R.string.claudedroid_setup_logged_in) : email);
-                mAccountAvatar.setText(email.isEmpty() ? "✓" : email.substring(0, 1).toUpperCase());
+                setAvatar(email.isEmpty() ? "C" : email.substring(0, 1).toUpperCase());
                 mAccountText.setText(describePlan(account));
             } else if (apiKey) {
                 mAccountTitle.setText(R.string.claudedroid_login_api_key);
-                mAccountAvatar.setText("⚿");
+                setAvatar(null);
                 mAccountText.setText(R.string.claudedroid_settings_change_account);
             } else {
                 mAccountTitle.setText(R.string.claudedroid_settings_logged_out);
-                mAccountAvatar.setText("?");
+                setAvatar("?");
                 mAccountText.setText(R.string.claudedroid_settings_log_in);
             }
         });
+    }
+
+    /** The account's initial, or a key for an API key (letter null). */
+    private void setAvatar(@Nullable String letter) {
+        mAccountAvatar.setText(letter == null ? "" : letter);
+        mAccountAvatar.setCompoundDrawablesRelativeWithIntrinsicBounds(letter == null ? getDrawable(R.drawable.claudedroid_ic_key) : null, null, null, null);
+        mAccountAvatar.setPaddingRelative(letter == null ? dp(7) : 0, 0, 0, 0);
     }
 
     private String describePlan(JSONObject account) {
@@ -399,9 +406,10 @@ public class ClaudedroidSettingsActivity extends Activity {
         row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
         if (listener != null) {
-            TextView arrow = text(22, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
-            arrow.setText("›");
-            row.addView(arrow);
+            ImageView arrow = new ImageView(this);
+            arrow.setImageDrawable(ClaudedroidTheme.icon(this, R.drawable.claudedroid_ic_chevron_right,
+                ClaudedroidTheme.color(this, R.attr.cdTextSecondary)));
+            row.addView(arrow, new LinearLayout.LayoutParams(dp(20), dp(20)));
         }
 
         outer.addView(row);

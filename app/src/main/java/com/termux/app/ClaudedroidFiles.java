@@ -1,0 +1,118 @@
+package com.termux.app;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
+import android.text.format.Formatter;
+import android.webkit.MimeTypeMap;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
+
+import com.termux.R;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Claudedroid: a simple browser of the project's folder, to open or share what Claude made
+ * (a page, a script, a PDF...). Folders open inside the panel; a file asks Open or Share.
+ */
+final class ClaudedroidFiles {
+
+    /** More entries than this in one folder are not listed (node_modules...). */
+    private static final int MAX_ENTRIES = 300;
+
+    private ClaudedroidFiles() {}
+
+    static void show(Activity activity, File root) {
+        show(activity, root, root);
+    }
+
+    private static void show(Activity activity, File root, File directory) {
+        String title = directory.equals(root) ? activity.getString(R.string.claudedroid_files_title)
+            : ClaudedroidChat.shortenPath(directory.getAbsolutePath());
+        ClaudedroidSheet sheet = new ClaudedroidSheet(activity, title).search(activity.getString(R.string.claudedroid_files_search));
+        if (!directory.equals(root) && directory.getParentFile() != null)
+            sheet.action(activity.getString(R.string.claudedroid_files_up), () -> show(activity, root, directory.getParentFile()))
+                .icon(R.drawable.claudedroid_ic_up);
+
+        File[] list = directory.listFiles();
+        List<File> files = list == null ? new ArrayList<>() : new ArrayList<>(Arrays.asList(list));
+        // Folders first, then by name; hidden ones (.git, .claude...) are left out.
+        for (java.util.Iterator<File> it = files.iterator(); it.hasNext(); )
+            if (it.next().getName().startsWith(".")) it.remove();
+        java.util.Collections.sort(files, (a, b) -> a.isDirectory() != b.isDirectory() ? (a.isDirectory() ? -1 : 1)
+            : a.getName().compareToIgnoreCase(b.getName()));
+        int shown = 0;
+        for (File file : files) {
+            if (shown++ >= MAX_ENTRIES) {
+                sheet.note(activity.getString(R.string.claudedroid_files_more, files.size() - MAX_ENTRIES));
+                break;
+            }
+            if (file.isDirectory()) {
+                sheet.option(file.getName(), null, false, () -> show(activity, root, file))
+                    .icon(R.drawable.claudedroid_ic_folder).searchText(file.getName());
+            } else {
+                sheet.option(file.getName(), Formatter.formatShortFileSize(activity, file.length()), false,
+                    () -> chooseAction(activity, file)).icon(R.drawable.claudedroid_ic_file, R.attr.cdTextSecondary).searchText(file.getName());
+            }
+        }
+        if (files.isEmpty()) sheet.note(activity.getString(R.string.claudedroid_files_empty));
+        sheet.show();
+    }
+
+    private static void chooseAction(Activity activity, File file) {
+        new ClaudedroidSheet(activity, file.getName())
+            .option(activity.getString(R.string.claudedroid_files_open), null, false, () -> open(activity, file, Intent.ACTION_VIEW))
+            .icon(R.drawable.claudedroid_ic_file)
+            .option(activity.getString(R.string.claudedroid_message_share), null, false, () -> open(activity, file, Intent.ACTION_SEND))
+            .icon(R.drawable.claudedroid_ic_share)
+            .show();
+    }
+
+    private static void open(Activity activity, File file, String action) {
+        Uri uri;
+        try {
+            uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".claudedroid.camera", systemPath(activity, file));
+        } catch (IllegalArgumentException e) {
+            android.util.Log.e("ClaudedroidFiles", "No uri for " + file + ": " + e.getMessage());
+            Toast.makeText(activity, R.string.claudedroid_files_cannot_open, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String type = mimeType(file);
+        Intent intent = new Intent(action).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (Intent.ACTION_SEND.equals(action)) intent.setType(type).putExtra(Intent.EXTRA_STREAM, uri);
+        else intent.setDataAndType(uri, type);
+        try {
+            activity.startActivity(Intent.createChooser(intent, file.getName()));
+        } catch (ActivityNotFoundException e) {
+            android.util.Log.e("ClaudedroidFiles", "No app for " + type + ": " + e.getMessage());
+            Toast.makeText(activity, R.string.claudedroid_files_cannot_open, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /**
+     * The same file under the folder Android gives the app (/data/user/0/... on many phones):
+     * FileProvider only finds files by that path, not by /data/data/... .
+     */
+    private static File systemPath(Activity activity, File file) {
+        String files = com.termux.shared.termux.TermuxConstants.TERMUX_FILES_DIR_PATH;
+        String path = file.getAbsolutePath();
+        return path.startsWith(files + "/") ? new File(activity.getFilesDir(), path.substring(files.length() + 1)) : file;
+    }
+
+    /** By extension; code and other text files open as text. */
+    private static String mimeType(File file) {
+        String name = file.getName();
+        int dot = name.lastIndexOf('.');
+        String extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase();
+        String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
+        if (type != null) return type;
+        List<String> text = Arrays.asList("md", "py", "js", "ts", "kt", "java", "sh", "json", "yml", "yaml", "toml", "log", "csv", "c", "cpp", "h", "rs", "go", "txt", "");
+        return text.contains(extension) ? "text/plain" : "*/*";
+    }
+}

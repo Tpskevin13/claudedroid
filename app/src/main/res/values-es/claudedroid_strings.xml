@@ -83,7 +83,7 @@
     <string name="claudedroid_setup_login_title">Iniciá sesión</string>
     <string name="claudedroid_setup_login_subtitle">Elegí cómo usás Claude Code.</string>
     <string name="claudedroid_setup_login_checking">Revisando tu cuenta…</string>
-    <string name="claudedroid_setup_logged_in">✓ Ya iniciaste sesión</string>
+    <string name="claudedroid_setup_logged_in">Ya iniciaste sesión</string>
     <string name="claudedroid_setup_logged_in_text">Claude Code está listo para usar.</string>
     <string name="claudedroid_setup_login_other">Usar otra cuenta</string>
     <string name="claudedroid_login_subscription">Suscripción de Claude</string>
@@ -136,7 +136,7 @@
     <string name="claudedroid_notification_error">Claude se detuvo con un error</string>
     <string name="claudedroid_notification_login_wait">Terminá de iniciar sesión</string>
     <string name="claudedroid_notification_login_wait_text">Iniciá sesión en el navegador. Si la página muestra un código, tocá Copiar y después tocá acá.</string>
-    <string name="claudedroid_notification_login_done">✓ Sesión iniciada en Claude</string>
+    <string name="claudedroid_notification_login_done">Sesión iniciada en Claude</string>
     <string name="claudedroid_notification_login_done_text">Tocá para volver a Claudedroid.</string>
     <string name="claudedroid_login_code_auto">Código pegado del portapapeles. Revisando…</string>
 
@@ -245,4 +245,49 @@
     <string name="claudedroid_model_loading">Pidiéndole a Claude Code la lista completa de modelos…</string>
     <string name="claudedroid_model_note">Cambia al instante, también en medio de un chat.</string>
     <string name="claudedroid_tool_running">trabajando</string>
+    <!-- v1.2 -->
+    <string name="claudedroid_attach_file">Adjuntar un archivo</string>
+    <string name="claudedroid_attach_file_text">PDF, texto, código… Claude lo lee</string>
+    <string name="claudedroid_attach_file_failed">No se pudo adjuntar ese archivo (puede pesar más de 30 MB).</string>
+    <string name="claudedroid_usage_turn">%1$s entrada · %2$s salida · %3$s</string>
+    <string name="claudedroid_usage_chat">total del chat %2$s</string>
+    <string name="claudedroid_effort_title">Esfuerzo (cuánto piensa Claude)</string>
+    <string name="claudedroid_effort_auto">Automático</string>
+    <string name="claudedroid_effort_auto_text">El predeterminado del modelo</string>
+    <string name="claudedroid_effort_low">Bajo</string>
+    <string name="claudedroid_effort_medium">Medio</string>
+    <string name="claudedroid_effort_high">Alto</string>
+    <string name="claudedroid_effort_xhigh">Muy alto</string>
+    <string name="claudedroid_effort_max">Máximo</string>
+    <string name="claudedroid_effort_low_text">Más rápido y usa menos tokens</string>
+    <string name="claudedroid_effort_high_text">Piensa más para tareas difíciles</string>
+    <string name="claudedroid_effort_max_text">Lo que más piensa; más lento y usa más tokens</string>
+    <string name="claudedroid_commands_title">Comandos rápidos</string>
+    <string name="claudedroid_commands_search">Buscar comandos</string>
+    <string name="claudedroid_commands_save">Guardar el texto de la caja</string>
+    <string name="claudedroid_commands_saved">Guardado</string>
+    <string name="claudedroid_commands_phrases">Tus textos guardados (mantené apretado para borrar)</string>
+    <string name="claudedroid_commands_phrases_hint">Escribí algo que mandás seguido y tocá + → Comandos rápidos → Guardar para tenerlo acá.</string>
+    <string name="claudedroid_commands_slash">Comandos de Claude Code</string>
+    <string name="claudedroid_commands_delete_confirm">¿Borrar "%1$s"?</string>
+    <string name="claudedroid_message_edit">Editar y volver a mandar</string>
+    <string name="claudedroid_message_edit_text">Vuelve a la caja, con sus fotos y archivos</string>
+    <string name="claudedroid_history_search">Buscar en chats anteriores</string>
+    <string name="claudedroid_history_rename">Cambiar nombre</string>
+    <string name="claudedroid_history_rename_button">Guardar</string>
+    <string name="claudedroid_files_title">Archivos del proyecto</string>
+    <string name="claudedroid_files_search">Buscar en esta carpeta</string>
+    <string name="claudedroid_files_up">Subir</string>
+    <string name="claudedroid_files_more">…y %1$d más</string>
+    <string name="claudedroid_files_empty">Esta carpeta está vacía.</string>
+    <string name="claudedroid_files_open">Abrir</string>
+    <string name="claudedroid_files_cannot_open">Ninguna app puede abrir este archivo.</string>
+    <string name="claudedroid_widget_label">Claudedroid</string>
+    <string name="claudedroid_widget_description">Preguntale a Claude, hablale o empezá un chat nuevo</string>
+    <string name="claudedroid_widget_ask">Preguntale a Claude…</string>
+    <string name="claudedroid_widget_voice">Hablarle a Claude</string>
+    <string name="claudedroid_tile_label">Chat nuevo con Claude</string>
+    <string name="claudedroid_chat_picture_title">Imagen</string>
+    <string name="claudedroid_export_pictures">imágenes</string>
+    <string name="claudedroid_commands_hint">Comandos de Claude Code y tus textos guardados (o escribí /)</string>
 </resources>

@@ -59,6 +59,11 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
         }
     }
 
+    /** Starts listening (the widget's microphone button). */
+    void listen() {
+        if (!mListening) start();
+    }
+
     private void start() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
             && mActivity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {

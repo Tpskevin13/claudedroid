@@ -18,6 +18,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -216,13 +217,19 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         String current = ClaudedroidLocale.current(this);
         for (String language : new String[]{ClaudedroidLocale.ENGLISH, ClaudedroidLocale.SPANISH}) {
             boolean selected = language.equals(current);
-            View card = card(getString(ClaudedroidLocale.nameOf(language)) + (selected ? "  ✓" : ""),
+            View card = card(getString(ClaudedroidLocale.nameOf(language)),
                 language.equals(ClaudedroidLocale.SPANISH) ? "Español" : "English", v -> {
                     if (language.equals(ClaudedroidLocale.getChosen(this))) return;
                     ClaudedroidLocale.set(this, language);
                     recreate(); // shows the screen in the new language
                 });
-            if (selected) card.setBackgroundResource(R.drawable.claudedroid_option_selected);
+            if (selected) {
+                card.setBackgroundResource(R.drawable.claudedroid_option_selected);
+                // A check at the right of the title.
+                TextView title = (TextView) ((LinearLayout) card).getChildAt(0);
+                title.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                title.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, getDrawable(R.drawable.claudedroid_ic_check), null);
+            }
             mContent.addView(card);
         }
         mPrimary.setText(mSingle ? R.string.claudedroid_setup_done : R.string.claudedroid_setup_continue);
@@ -302,9 +309,9 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         card.addView(labels, labelParams);
 
         if (selected) {
-            TextView check = text(20, orange);
-            check.setText("✓");
-            card.addView(check);
+            ImageView check = new ImageView(this);
+            check.setImageResource(R.drawable.claudedroid_ic_check);
+            card.addView(check, new LinearLayout.LayoutParams(dp(24), dp(24)));
         }
 
         card.setOnClickListener(v -> {

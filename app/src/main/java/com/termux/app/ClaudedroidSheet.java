@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -28,13 +29,16 @@ final class ClaudedroidSheet {
     private final Dialog mDialog;
     private final LinearLayout mList;
     private final TextView mTitle;
+    private final LinearLayout mRoot;
+    /** Rows that a search filters, with the text it looks in. */
+    private final java.util.Map<View, String> mSearchable = new java.util.LinkedHashMap<>();
 
     ClaudedroidSheet(Activity activity, @Nullable CharSequence title) {
         mActivity = activity;
         mDialog = new Dialog(activity, R.style.Theme_Claudedroid_Sheet);
         mDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-        LinearLayout root = new LinearLayout(mDialog.getContext());
+        LinearLayout root = mRoot = new LinearLayout(mDialog.getContext());
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundResource(R.drawable.claudedroid_sheet);
         root.setPadding(dp(12), dp(10), dp(12), dp(16));
@@ -107,6 +111,57 @@ final class ClaudedroidSheet {
         return this;
     }
 
+    /**
+     * A search box above the options: it hides the rows (marked with {@link #searchText}) that do
+     * not contain what is typed.
+     */
+    ClaudedroidSheet search(CharSequence hint) {
+        android.widget.EditText box = new android.widget.EditText(mDialog.getContext());
+        box.setHint(hint);
+        box.setSingleLine(true);
+        box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        box.setTextColor(ClaudedroidTheme.color(mDialog.getContext(), R.attr.cdText));
+        box.setHintTextColor(ClaudedroidTheme.color(mDialog.getContext(), R.attr.cdTextSecondary));
+        box.setBackgroundResource(R.drawable.claudedroid_input);
+        box.setPadding(dp(16), dp(10), dp(16), dp(10));
+        box.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(android.text.Editable text) {
+                String query = text.toString().trim().toLowerCase();
+                for (java.util.Map.Entry<View, String> row : mSearchable.entrySet())
+                    row.getKey().setVisibility(query.isEmpty() || row.getValue().contains(query) ? View.VISIBLE : View.GONE);
+            }
+        });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMargins(dp(4), 0, dp(4), dp(10));
+        mRoot.addView(box, mRoot.indexOfChild(mTitle) + 1, params);
+        return this;
+    }
+
+    /** What the search looks in for the last option added (lowercase). */
+    ClaudedroidSheet searchText(String text) {
+        mSearchable.put(mList.getChildAt(mList.getChildCount() - 1), text.toLowerCase());
+        return this;
+    }
+
+    /** An icon before the last option or action added (orange, or in the theme color attr given). */
+    ClaudedroidSheet icon(int drawable) {
+        return icon(drawable, 0);
+    }
+
+    ClaudedroidSheet icon(int drawable, int colorAttr) {
+        LinearLayout row = (LinearLayout) mList.getChildAt(mList.getChildCount() - 1);
+        ImageView icon = new ImageView(mDialog.getContext());
+        icon.setImageDrawable(colorAttr == 0 ? mActivity.getDrawable(drawable)
+            : ClaudedroidTheme.icon(mActivity, drawable, ClaudedroidTheme.color(mDialog.getContext(), colorAttr)));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(22), dp(22));
+        params.setMarginEnd(dp(14));
+        row.addView(icon, 0, params);
+        return this;
+    }
+
     /** A small gray heading or note between options. */
     ClaudedroidSheet note(CharSequence value) {
         TextView note = text(13, R.attr.cdTextSecondary);
@@ -151,10 +206,11 @@ final class ClaudedroidSheet {
         row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
         if (selected) {
-            TextView check = text(18, 0);
-            check.setText("✓");
-            check.setPadding(dp(12), 0, 0, 0);
-            row.addView(check);
+            ImageView check = new ImageView(mDialog.getContext());
+            check.setImageResource(R.drawable.claudedroid_ic_check);
+            LinearLayout.LayoutParams checkParams = new LinearLayout.LayoutParams(dp(22), dp(22));
+            checkParams.setMarginStart(dp(12));
+            row.addView(check, checkParams);
         }
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

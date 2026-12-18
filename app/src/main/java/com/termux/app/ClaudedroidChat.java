@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 
 import com.termux.shared.logger.Logger;
 import com.termux.shared.termux.TermuxConstants;
+import com.termux.shared.termux.shell.ClaudedroidProot;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -46,7 +47,8 @@ import java.util.concurrent.Executors;
  */
 final class ClaudedroidChat {
 
-    enum Type { USER, ASSISTANT, TOOL, PERMISSION, ERROR }
+    /** USAGE: the tokens and cost of a turn, shown small under the reply. */
+    enum Type { USER, ASSISTANT, TOOL, PERMISSION, ERROR, USAGE }
 
     /** Permission states. */
     static final int PENDING = 0, ALLOWED = 1, DENIED = 2;
@@ -66,6 +68,8 @@ final class ClaudedroidChat {
         final Map<Integer, Set<String>> choices = new HashMap<>();
         /** USER: pictures sent with the message (files in ~/.claudedroid/attachments). */
         final List<String> images = new ArrayList<>();
+        /** USER: other files sent with the message (paths in ~/.claudedroid/attachments). */
+        final List<String> files = new ArrayList<>();
         /** TOOL: id of the call, its input (JSON) and what it returned, for the detail view. */
         String toolUseId;
         String toolInput;
@@ -128,6 +132,8 @@ final class ClaudedroidChat {
     private static final int MAX_HISTORY = 50;
     private static final String PREFS = "claudedroid";
     private static final String KEY_MODEL = "model";
+    private static final String KEY_EFFORT = "effort";
+    private static final String KEY_PHRASES = "phrases";
 
     private static ClaudedroidChat sInstance;
 
@@ -154,6 +160,11 @@ final class ClaudedroidChat {
     private String mStreamingMessageId = "";
     /** The account changed while Claude was answering: restart Claude Code when the answer ends. */
     private boolean mRestartAfterTurn;
+    /** Tokens and cost of the whole chat (all its turns). */
+    private double mChatCost;
+    private long mChatTokens;
+    /** A name the user gave the chat, or null: then its first message. */
+    @Nullable private String mTitle;
     /** Index of the first item of the current turn, to find its reply for the notification. */
     private int mTurnStart;
     /** Id of the "initialize" request: its answer has the list of models. */
@@ -186,6 +197,9 @@ final class ClaudedroidChat {
         mStreamedMessages.clear();
         mStreaming = null;
         mSessionId = null;
+        mChatCost = 0;
+        mChatTokens = 0;
+        mTitle = null;
         mMode = 0;
         mProject = project;
         ClaudedroidProjects.setCurrent(mContext, project.id);
@@ -253,7 +267,91 @@ final class ClaudedroidChat {
      * first answer (to "initialize") has it. No message is sent, so it costs nothing.
      */
     void loadModels() {
-        if (mProcess == null && !mBusy && !hasModelList()) startProcess();
+        if (mProcess == null && !mBusy && (!hasModelList() || !getCommandsFile().isFile())) startProcess();
+    }
+
+    /** The chosen effort ("low"... "max"), or "" for the model's default. */
+    String getEffort() {
+        return mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_EFFORT, "");
+    }
+
+    /** The effort levels of the chosen model, as Claude Code lists them (empty: it has none). */
+    List<String> getEffortLevels() {
+        List<String> levels = new ArrayList<>();
+        try {
+            JSONArray array = new JSONArray(ClaudedroidTheme.readFile(getModelsFile()));
+            String chosen = getModel();
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject model = array.getJSONObject(i);
+                if (!chosen.equals(model.optString("value")) || !model.optBoolean("supportsEffort")) continue;
+                JSONArray supported = model.optJSONArray("supportedEffortLevels");
+                for (int j = 0; supported != null && j < supported.length(); j++) levels.add(supported.optString(j));
+            }
+        } catch (Exception ignored) {}
+        return levels;
+    }
+
+    /** Changes the effort: Claude Code starts again with it (the conversation continues). */
+    void setEffort(String effort) {
+        if (effort.equals(getEffort())) return;
+        mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_EFFORT, effort).apply();
+        restart();
+    }
+
+    /** A slash command Claude Code offers (built in, from a plugin or the user's own). */
+    static final class Command {
+        final String name;
+        final String description;
+
+        Command(String name, String description) {
+            this.name = name;
+            this.description = description;
+        }
+    }
+
+    private static File getCommandsFile() {
+        return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/commands.json");
+    }
+
+    /** The slash commands of Claude Code's last start. */
+    List<Command> getCommands() {
+        List<Command> commands = new ArrayList<>();
+        try {
+            JSONArray array = new JSONArray(ClaudedroidTheme.readFile(getCommandsFile()));
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject command = array.getJSONObject(i);
+                String name = command.optString("name");
+                if (!name.isEmpty()) commands.add(new Command(name, command.optString("description")));
+            }
+        } catch (Exception ignored) {}
+        return commands;
+    }
+
+    /** Texts the user saved to send again ("Review this file", "Explain the error"...). */
+    List<String> getPhrases() {
+        List<String> phrases = new ArrayList<>();
+        try {
+            JSONArray array = new JSONArray(mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_PHRASES, "[]"));
+            for (int i = 0; i < array.length(); i++) phrases.add(array.optString(i));
+        } catch (JSONException ignored) {}
+        return phrases;
+    }
+
+    void addPhrase(String phrase) {
+        List<String> phrases = getPhrases();
+        if (phrase.trim().isEmpty() || phrases.contains(phrase)) return;
+        phrases.add(0, phrase);
+        savePhrases(phrases);
+    }
+
+    void removePhrase(String phrase) {
+        List<String> phrases = getPhrases();
+        phrases.remove(phrase);
+        savePhrases(phrases);
+    }
+
+    private void savePhrases(List<String> phrases) {
+        mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_PHRASES, new JSONArray(phrases).toString()).apply();
     }
 
     /**
@@ -281,23 +379,31 @@ final class ClaudedroidChat {
 
     // ---------------------------------------------------------------- actions from the screen
 
-    /** Sends a message, with pictures (paths from {@link ClaudedroidImages#importImage}) or not. */
-    void send(String text, List<String> images) {
-        if (mBusy || text.trim().isEmpty() && images.isEmpty()) return;
+    /**
+     * Sends a message, with pictures (paths from {@link ClaudedroidImages#importImage}) and other
+     * files (from {@link ClaudedroidImages#importFile}): Claude gets their paths and reads them.
+     */
+    void send(String text, List<String> images, List<String> files) {
+        if (mBusy || text.trim().isEmpty() && images.isEmpty() && files.isEmpty()) return;
         if (mProcess == null && !startProcess()) return;
 
         mTurnStart = mItems.size();
         Item item = new Item(Type.USER, text);
         item.images.addAll(images);
+        item.files.addAll(files);
         addItem(item);
         mInterrupted = false;
         setBusy(true);
         final OutputStream stdin = mStdin;
         final List<String> paths = new ArrayList<>(images);
+        StringBuilder withFiles = new StringBuilder(text);
+        for (String file : files)
+            withFiles.append(withFiles.length() > 0 ? "\n" : "").append("[Attached file: ").append(ClaudedroidProot.toVirtualPath(file)).append(']');
+        final String fullText = withFiles.toString();
         // Built on the writer thread: reading and encoding the pictures takes a moment.
         mWriter.execute(() -> {
             try {
-                Object content = text;
+                Object content = fullText;
                 if (!paths.isEmpty()) {
                     JSONArray blocks = new JSONArray();
                     for (String path : paths) {
@@ -306,7 +412,7 @@ final class ClaudedroidChat {
                         blocks.put(new JSONObject().put("type", "image").put("source", new JSONObject()
                             .put("type", "base64").put("media_type", "image/jpeg").put("data", data)));
                     }
-                    if (!text.trim().isEmpty()) blocks.put(new JSONObject().put("type", "text").put("text", text));
+                    if (!fullText.trim().isEmpty()) blocks.put(new JSONObject().put("type", "text").put("text", fullText));
                     content = blocks;
                 }
                 JSONObject message = new JSONObject()
@@ -446,6 +552,9 @@ final class ClaudedroidChat {
         mStreamedMessages.clear();
         mStreaming = null;
         mSessionId = null;
+        mChatCost = 0;
+        mChatTokens = 0;
+        mTitle = null;
         setBusy(false);
         save();
         if (mListener != null) mListener.onCleared();
@@ -473,6 +582,14 @@ final class ClaudedroidChat {
             command.add("--model");
             command.add(model);
         }
+        String effort = getEffort();
+        if (!effort.isEmpty() && getEffortLevels().contains(effort)) {
+            command.add("--effort");
+            command.add(effort);
+        }
+        // Attached files are kept there: Claude reads them without asking.
+        command.add("--add-dir");
+        command.add(ClaudedroidProot.toVirtualPath(ClaudedroidImages.getAttachmentsDirectory().getAbsolutePath()));
         if (mSessionId != null) {
             command.add("--resume");
             command.add(mSessionId);
@@ -715,6 +832,8 @@ final class ClaudedroidChat {
     private void handleControlResponse(@Nullable JSONObject response) {
         if (response == null || !response.optString("request_id").equals(mInitRequestId)) return;
         JSONObject result = response.optJSONObject("response");
+        JSONArray commands = result == null ? null : result.optJSONArray("commands");
+        if (commands != null && commands.length() > 0) ClaudedroidTheme.writeFile(getCommandsFile(), commands.toString());
         JSONArray models = result == null ? null : result.optJSONArray("models");
         if (models == null || models.length() == 0) return;
         ClaudedroidTheme.writeFile(getModelsFile(), models.toString());
@@ -775,6 +894,7 @@ final class ClaudedroidChat {
                 text += "\n\n" + ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_chat_login_hint);
             addItem(new Item(Type.ERROR, text));
         }
+        addUsage(message);
         // Permission requests left unanswered no longer matter.
         for (Item item : mItems)
             if (item.type == Type.PERMISSION && item.permission == PENDING) {
@@ -788,6 +908,36 @@ final class ClaudedroidChat {
             stopProcess(); // the next message uses the new account
         }
         if (mListener == null && !mInterrupted) notifyTurnReply();
+    }
+
+    /** Tokens and cost of the turn, from the result message, as a small line under the reply. */
+    private void addUsage(JSONObject message) {
+        JSONObject usage = message.optJSONObject("usage");
+        double cost = message.optDouble("total_cost_usd", 0);
+        if (usage == null && cost <= 0) return;
+        long input = 0, output = 0;
+        if (usage != null) {
+            input = usage.optLong("input_tokens") + usage.optLong("cache_creation_input_tokens") + usage.optLong("cache_read_input_tokens");
+            output = usage.optLong("output_tokens");
+        }
+        mChatCost += cost;
+        mChatTokens += input + output;
+        String text = ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_usage_turn,
+            formatTokens(input), formatTokens(output), formatCost(cost))
+            + "  ·  " + ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_usage_chat,
+            formatTokens(mChatTokens), formatCost(mChatCost));
+        addItem(new Item(Type.USAGE, text));
+    }
+
+    /** 1234 → "1.2k". */
+    static String formatTokens(long tokens) {
+        if (tokens < 1000) return String.valueOf(tokens);
+        if (tokens < 1_000_000) return String.format(java.util.Locale.US, "%.1fk", tokens / 1000.0);
+        return String.format(java.util.Locale.US, "%.1fM", tokens / 1_000_000.0);
+    }
+
+    static String formatCost(double cost) {
+        return String.format(java.util.Locale.US, cost < 0.01 ? "$%.4f" : "$%.2f", cost);
     }
 
     /**
@@ -831,7 +981,9 @@ final class ClaudedroidChat {
 
     /** The home folder as "~", as the terminal shows it. */
     static String shortenPath(String value) {
-        return value.replace("/data/data/com.termux/files/home", "~");
+        // Claude Code runs in proot and sees /data/data/com.termux/files/home; the app the real path.
+        String home = TermuxConstants.TERMUX_HOME_DIR_PATH;
+        return value.replace(home, "~").replace(ClaudedroidProot.toVirtualPath(home), "~");
     }
 
     // ---------------------------------------------------------------- items
@@ -876,6 +1028,7 @@ final class ClaudedroidChat {
                     .put("text", item.text.toString())
                     .put("tool", item.tool == null ? "" : item.tool);
                 if (!item.images.isEmpty()) saved.put("images", new JSONArray(item.images));
+                if (!item.files.isEmpty()) saved.put("files", new JSONArray(item.files));
                 if (item.toolInput != null) saved.put("input", item.toolInput);
                 if (item.output != null) saved.put("output", item.output);
                 if (item.toolError) saved.put("error", true);
@@ -884,7 +1037,9 @@ final class ClaudedroidChat {
             JSONObject chat = new JSONObject()
                 .put("session_id", mSessionId == null ? "" : mSessionId)
                 .put("mode", mMode)
-                .put("title", title())
+                .put("title", mTitle != null ? mTitle : title())
+                .put("cost", mChatCost)
+                .put("tokens", mChatTokens)
                 .put("date", System.currentTimeMillis())
                 .put("items", items);
             //noinspection ResultOfMethodCallIgnored
@@ -911,6 +1066,9 @@ final class ClaudedroidChat {
             String sessionId = chat.optString("session_id");
             mSessionId = sessionId.isEmpty() ? null : sessionId;
             mMode = Math.max(0, Math.min(MODES.length - 1, chat.optInt("mode")));
+            mChatCost = chat.optDouble("cost", 0);
+            mChatTokens = chat.optLong("tokens");
+            mTitle = chat.optBoolean("renamed") ? chat.optString("title") : null;
             JSONArray items = chat.optJSONArray("items");
             if (items == null) return;
             for (int i = 0; i < items.length(); i++) {
@@ -920,6 +1078,8 @@ final class ClaudedroidChat {
                 item.tool = tool.isEmpty() ? null : tool;
                 JSONArray images = saved.optJSONArray("images");
                 for (int j = 0; images != null && j < images.length(); j++) item.images.add(images.optString(j));
+                JSONArray files = saved.optJSONArray("files");
+                for (int j = 0; files != null && j < files.length(); j++) item.files.add(files.optString(j));
                 item.toolInput = saved.has("input") ? saved.optString("input") : null;
                 item.output = saved.has("output") ? saved.optString("output") : null;
                 item.toolError = saved.optBoolean("error");
@@ -935,7 +1095,9 @@ final class ClaudedroidChat {
         for (Item item : mItems)
             if (item.type == Type.USER) {
                 String text = item.text.toString().trim().replaceAll("\\s+", " ");
-                if (text.isEmpty() && !item.images.isEmpty()) text = "🖼";
+                if (text.isEmpty() && !item.images.isEmpty())
+                    text = ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_chat_picture_title);
+                if (text.isEmpty() && !item.files.isEmpty()) text = new File(item.files.get(0)).getName();
                 return text.length() > 80 ? text.substring(0, 80) + "…" : text;
             }
         return "";
@@ -948,11 +1110,14 @@ final class ClaudedroidChat {
         final File file;
         final String title;
         final long date;
+        /** Everything written in it, lowercase, for the search. */
+        final String text;
 
-        Saved(File file, String title, long date) {
+        Saved(File file, String title, long date, String text) {
             this.file = file;
             this.title = title;
             this.date = date;
+            this.text = text;
         }
     }
 
@@ -979,7 +1144,15 @@ final class ClaudedroidChat {
         for (File file : files) {
             try {
                 JSONObject chat = new JSONObject(ClaudedroidTheme.readFile(file));
-                history.add(new Saved(file, chat.optString("title"), chat.optLong("date", file.lastModified())));
+                StringBuilder text = new StringBuilder(chat.optString("title")).append('\n');
+                JSONArray items = chat.optJSONArray("items");
+                for (int i = 0; items != null && i < items.length(); i++) {
+                    JSONObject item = items.optJSONObject(i);
+                    String type = item == null ? "" : item.optString("type");
+                    if ("USER".equals(type) || "ASSISTANT".equals(type)) text.append(item.optString("text")).append('\n');
+                }
+                history.add(new Saved(file, chat.optString("title"), chat.optLong("date", file.lastModified()),
+                    text.toString().toLowerCase()));
             } catch (Exception e) {
                 Logger.logDebug(LOG_TAG, "Bad saved chat " + file + ": " + e.getMessage());
             }
@@ -1004,6 +1177,9 @@ final class ClaudedroidChat {
         mStreamedMessages.clear();
         mStreaming = null;
         mSessionId = null;
+        mChatCost = 0;
+        mChatTokens = 0;
+        mTitle = null;
         mMode = 0;
         loadJson(json);
         save();
@@ -1016,6 +1192,17 @@ final class ClaudedroidChat {
         saved.file.delete();
     }
 
+    /** Gives an earlier chat a name of the user's (kept when it is opened and saved again). */
+    void renameSaved(Saved saved, String title) {
+        try {
+            JSONObject chat = new JSONObject(ClaudedroidTheme.readFile(saved.file));
+            chat.put("title", title.trim()).put("renamed", true);
+            ClaudedroidTheme.writeFile(saved.file, chat.toString());
+        } catch (Exception e) {
+            Logger.logStackTraceWithMessage(LOG_TAG, "Could not rename the chat", e);
+        }
+    }
+
     /** The current chat as Markdown, to share or save. */
     String toMarkdown(Context context) {
         StringBuilder markdown = new StringBuilder("# Claudedroid · ")
@@ -1025,7 +1212,8 @@ final class ClaudedroidChat {
             switch (item.type) {
                 case USER:
                     markdown.append("**").append(ClaudedroidLocale.getString(context, com.termux.R.string.claudedroid_export_you)).append(":**");
-                    if (!item.images.isEmpty()) markdown.append(" ").append("🖼 ×").append(item.images.size());
+                    if (!item.images.isEmpty()) markdown.append(" (").append(item.images.size()).append(" ")
+                        .append(ClaudedroidLocale.getString(context, com.termux.R.string.claudedroid_export_pictures)).append(")");
                     markdown.append("\n\n").append(item.text).append("\n\n");
                     break;
                 case ASSISTANT:
@@ -1035,7 +1223,7 @@ final class ClaudedroidChat {
                     markdown.append("> `").append(item.tool).append("` ").append(item.text.toString().replace('\n', ' ')).append("\n\n");
                     break;
                 case ERROR:
-                    markdown.append("> ⚠ ").append(item.text.toString().replace("\n", "\n> ")).append("\n\n");
+                    markdown.append("> **Error:** ").append(item.text.toString().replace("\n", "\n> ")).append("\n\n");
                     break;
                 default:
                     break;

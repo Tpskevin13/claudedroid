@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Claudedroid: the camera app writes the photo in the cache (ClaudedroidChatActivity). -->
+<!-- Claudedroid: the camera app writes the photo in the cache (ClaudedroidChatActivity), and the
+     project files browser opens or shares files of the home folder and shared storage (ClaudedroidFiles). -->
 <paths>
     <cache-path name="camera" path="camera/" />
+    <files-path name="home" path="home/" />
+    <external-path name="shared" path="." />
 </paths>

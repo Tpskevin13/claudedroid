@@ -86,7 +86,7 @@
     <string name="claudedroid_setup_login_title">Log in to Claude</string>
     <string name="claudedroid_setup_login_subtitle">Choose how you use Claude Code.</string>
     <string name="claudedroid_setup_login_checking">Checking your account…</string>
-    <string name="claudedroid_setup_logged_in">✓ You are logged in</string>
+    <string name="claudedroid_setup_logged_in">You are logged in</string>
     <string name="claudedroid_setup_logged_in_text">Claude Code is ready to use.</string>
     <string name="claudedroid_setup_login_other">Use another account</string>
     <string name="claudedroid_login_subscription">Claude subscription</string>
@@ -140,7 +140,7 @@
     <string name="claudedroid_notification_error">Claude stopped with an error</string>
     <string name="claudedroid_notification_login_wait">Finish logging in</string>
     <string name="claudedroid_notification_login_wait_text">Log in in the browser. If the page shows a code, tap Copy and then tap here.</string>
-    <string name="claudedroid_notification_login_done">✓ Logged in to Claude</string>
+    <string name="claudedroid_notification_login_done">Logged in to Claude</string>
     <string name="claudedroid_notification_login_done_text">Tap to go back to Claudedroid.</string>
     <string name="claudedroid_login_code_auto">Code pasted from the clipboard. Checking…</string>
 
@@ -250,4 +250,49 @@
     <string name="claudedroid_model_loading">Getting the full list of models from Claude Code…</string>
     <string name="claudedroid_model_note">Changes right away, also in the middle of a chat.</string>
     <string name="claudedroid_tool_running">running</string>
+    <!-- v1.2 -->
+    <string name="claudedroid_attach_file">Attach a file</string>
+    <string name="claudedroid_attach_file_text">PDF, text, code… Claude reads it</string>
+    <string name="claudedroid_attach_file_failed">Could not attach that file (it may be bigger than 30 MB).</string>
+    <string name="claudedroid_usage_turn">%1$s in · %2$s out · %3$s</string>
+    <string name="claudedroid_usage_chat">chat total %2$s</string>
+    <string name="claudedroid_effort_title">Effort (how much Claude thinks)</string>
+    <string name="claudedroid_effort_auto">Automatic</string>
+    <string name="claudedroid_effort_auto_text">The model\'s default</string>
+    <string name="claudedroid_effort_low">Low</string>
+    <string name="claudedroid_effort_medium">Medium</string>
+    <string name="claudedroid_effort_high">High</string>
+    <string name="claudedroid_effort_xhigh">Very high</string>
+    <string name="claudedroid_effort_max">Max</string>
+    <string name="claudedroid_effort_low_text">Faster and uses fewer tokens</string>
+    <string name="claudedroid_effort_high_text">Thinks more for harder tasks</string>
+    <string name="claudedroid_effort_max_text">The most thinking; slower and uses more tokens</string>
+    <string name="claudedroid_commands_title">Quick commands</string>
+    <string name="claudedroid_commands_search">Search commands</string>
+    <string name="claudedroid_commands_save">Save the text in the box</string>
+    <string name="claudedroid_commands_saved">Saved</string>
+    <string name="claudedroid_commands_phrases">Your saved texts (long-press to delete)</string>
+    <string name="claudedroid_commands_phrases_hint">Write something you send often, then tap + → Quick commands → Save to keep it here.</string>
+    <string name="claudedroid_commands_slash">Claude Code commands</string>
+    <string name="claudedroid_commands_delete_confirm">Delete "%1$s"?</string>
+    <string name="claudedroid_message_edit">Edit and send again</string>
+    <string name="claudedroid_message_edit_text">Puts it back in the box, with its pictures and files</string>
+    <string name="claudedroid_history_search">Search earlier chats</string>
+    <string name="claudedroid_history_rename">Rename</string>
+    <string name="claudedroid_history_rename_button">Save</string>
+    <string name="claudedroid_files_title">Project files</string>
+    <string name="claudedroid_files_search">Search in this folder</string>
+    <string name="claudedroid_files_up">Up</string>
+    <string name="claudedroid_files_more">…and %1$d more</string>
+    <string name="claudedroid_files_empty">This folder is empty.</string>
+    <string name="claudedroid_files_open">Open</string>
+    <string name="claudedroid_files_cannot_open">No app can open this file.</string>
+    <string name="claudedroid_widget_label">Claudedroid</string>
+    <string name="claudedroid_widget_description">Ask Claude, talk to it or start a new chat</string>
+    <string name="claudedroid_widget_ask">Ask Claude…</string>
+    <string name="claudedroid_widget_voice">Talk to Claude</string>
+    <string name="claudedroid_tile_label">New Claude chat</string>
+    <string name="claudedroid_chat_picture_title">Picture</string>
+    <string name="claudedroid_export_pictures">pictures</string>
+    <string name="claudedroid_commands_hint">Claude Code commands and your saved texts (or type /)</string>
 </resources>

@@ -40,6 +40,49 @@ final class ClaudedroidImages {
         return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/attachments");
     }
 
+    static File getAttachmentsDirectory() {
+        return getDirectory();
+    }
+
+    /** Biggest file copied for Claude (it reads text, code and PDFs; more is rarely useful). */
+    private static final long MAX_FILE_BYTES = 30L * 1024 * 1024;
+
+    /**
+     * Copies any file (a PDF, a text, code...) keeping its name, in a folder of its own; returns
+     * its path, or null if it could not be read or is too big. Not on the main thread.
+     */
+    @Nullable
+    static String importFile(Context context, Uri uri) {
+        String name = null;
+        try (android.database.Cursor cursor = context.getContentResolver().query(uri,
+            new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
+        } catch (Exception ignored) {}
+        if (name == null || name.trim().isEmpty()) name = "file";
+        name = name.replaceAll("[/\\\\:*?\"<>|]", "_");
+        File file = new File(new File(getDirectory(), UUID.randomUUID().toString().substring(0, 8)), name);
+        //noinspection ResultOfMethodCallIgnored
+        file.getParentFile().mkdirs();
+        try (InputStream in = context.getContentResolver().openInputStream(uri);
+             OutputStream out = new FileOutputStream(file)) {
+            if (in == null) return null;
+            byte[] buffer = new byte[64 * 1024];
+            long total = 0;
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                total += read;
+                if (total > MAX_FILE_BYTES) throw new java.io.IOException("too big");
+                out.write(buffer, 0, read);
+            }
+            return file.getAbsolutePath();
+        } catch (Exception e) {
+            Logger.logDebug(LOG_TAG, "Could not copy the file: " + e.getMessage());
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+            return null;
+        }
+    }
+
     /** Copies the picture; returns the new file's path, or null if it is not a picture. Not on the main thread. */
     @Nullable
     static String importImage(Context context, Uri uri) {

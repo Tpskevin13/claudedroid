@@ -89,6 +89,13 @@ final class ClaudedroidTheme {
     }
 
     /** A color of the current theme, e.g. color(context, R.attr.cdText). */
+    /** A Claudedroid icon in another color (the drawables are orange). */
+    static android.graphics.drawable.Drawable icon(Context context, int drawable, int color) {
+        android.graphics.drawable.Drawable icon = context.getDrawable(drawable).mutate();
+        icon.setTint(color);
+        return icon;
+    }
+
     static int color(Context context, int attr) {
         TypedArray array = context.obtainStyledAttributes(new int[]{attr});
         try {

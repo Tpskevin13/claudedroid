@@ -306,6 +306,30 @@
             android:name="com.sec.android.support.multiwindow"
             android:value="true" />
 
+        <!-- Claudedroid: home screen widget (open the chat, talk, new chat). -->
+        <receiver
+            android:name=".app.ClaudedroidWidget"
+            android:exported="false"
+            android:label="@string/claudedroid_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/claudedroid_widget_info" />
+        </receiver>
+
+        <!-- Claudedroid: quick settings tile, opens a new chat. -->
+        <service
+            android:name=".app.ClaudedroidTileService"
+            android:exported="true"
+            android:icon="@drawable/claudedroid_ic_tile"
+            android:label="@string/claudedroid_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>
