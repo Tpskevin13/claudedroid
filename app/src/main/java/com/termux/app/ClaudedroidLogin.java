@@ -7,6 +7,8 @@ import android.os.Looper;
 import com.termux.shared.logger.Logger;
 import com.termux.shared.termux.TermuxConstants;
 
+import androidx.annotation.Nullable;
+
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -52,31 +54,59 @@ final class ClaudedroidLogin {
     private Process mProcess;
     private OutputStream mStdin;
 
+    interface AccountCallback {
+        /** @param account the JSON of "claude auth status" (loggedIn, email, subscriptionType...), or null. */
+        void onAccount(@Nullable JSONObject account);
+    }
+
     /** Asks "claude auth status --json" whether Claude Code is logged in. Calls back on the main thread. */
     static void checkStatus(Context context, StatusCallback callback) {
+        fetchAccount(context, account -> callback.onStatus(hasApiKey() || (account != null && account.optBoolean("loggedIn"))));
+    }
+
+    /** The account details from "claude auth status --json". Calls back on the main thread. */
+    static void fetchAccount(Context context, AccountCallback callback) {
         Handler handler = new Handler(Looper.getMainLooper());
         new Thread(() -> {
-            boolean loggedIn = hasApiKey();
-            if (!loggedIn) {
-                try {
-                    Process process = ClaudedroidProcess.startBash(context, false, "-c", "exec claude auth status --json");
-                    process.getOutputStream().close();
-                    StringBuilder output = new StringBuilder();
-                    try (BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-                        String line;
-                        while ((line = reader.readLine()) != null) output.append(line).append('\n');
-                    }
-                    process.waitFor();
-                    int start = output.indexOf("{");
-                    if (start >= 0) loggedIn = new JSONObject(output.substring(start)).optBoolean("loggedIn");
-                } catch (Exception e) {
-                    Logger.logDebug(LOG_TAG, "Could not check the login: " + e.getMessage());
-                }
+            JSONObject account = null;
+            try {
+                String output = run(context, "exec claude auth status --json");
+                int start = output.indexOf("{");
+                if (start >= 0) account = new JSONObject(output.substring(start));
+            } catch (Exception e) {
+                Logger.logDebug(LOG_TAG, "Could not check the login: " + e.getMessage());
             }
-            final boolean result = loggedIn;
-            handler.post(() -> callback.onStatus(result));
+            final JSONObject result = account;
+            handler.post(() -> callback.onAccount(result));
         }, "claudedroid-auth-status").start();
+    }
+
+    /** Logs out of Claude Code and forgets the API key. Calls back on the main thread. */
+    static void logout(Context context, Runnable done) {
+        Handler handler = new Handler(Looper.getMainLooper());
+        new Thread(() -> {
+            try {
+                run(context, "exec claude auth logout");
+            } catch (Exception e) {
+                Logger.logDebug(LOG_TAG, "Logout failed: " + e.getMessage());
+            }
+            removeApiKey();
+            handler.post(done);
+        }, "claudedroid-logout").start();
+    }
+
+    /** Runs a bash command and returns its output (stdout and stderr). */
+    private static String run(Context context, String command) throws Exception {
+        Process process = ClaudedroidProcess.startBash(context, true, "-c", command);
+        process.getOutputStream().close();
+        StringBuilder output = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(
+            new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) output.append(line).append('\n');
+        }
+        process.waitFor();
+        return output.toString();
     }
 
     /** Starts "claude auth login" with SUBSCRIPTION or CONSOLE. */
@@ -195,6 +225,20 @@ final class ClaudedroidLogin {
 
     static boolean hasApiKey() {
         return getApiKeyFile().length() > 0;
+    }
+
+    /** Deletes the saved key and the apiKeyHelper setting. */
+    private static void removeApiKey() {
+        //noinspection ResultOfMethodCallIgnored
+        getApiKeyFile().delete();
+        File settingsFile = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claude/settings.json");
+        if (!settingsFile.exists()) return;
+        try {
+            JSONObject settings = new JSONObject(ClaudedroidTheme.readFile(settingsFile));
+            if (settings.remove("apiKeyHelper") != null) ClaudedroidTheme.writeFile(settingsFile, settings.toString(2));
+        } catch (Exception e) {
+            Logger.logStackTraceWithMessage(LOG_TAG, "Could not update ~/.claude/settings.json", e);
+        }
     }
 
     /**

@@ -61,10 +61,19 @@
             android:theme="@style/Theme.Claudedroid.Install"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Claudedroid: settings (account, theme, language, projects, tools, about). -->
+        <activity
+            android:name=".app.ClaudedroidSettingsActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation"
+            android:label="@string/application_name"
+            android:theme="@style/Theme.Claudedroid.Install" />
+
         <!-- Claudedroid: chat screen, the main screen once Claude Code is installed. -->
         <activity
             android:name=".app.ClaudedroidChatActivity"
             android:exported="false"
+            android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation"
             android:label="@string/application_name"
             android:theme="@style/Theme.Claudedroid.Install"

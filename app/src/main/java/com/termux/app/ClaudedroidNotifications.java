@@ -41,16 +41,16 @@ final class ClaudedroidNotifications {
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
         manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL_PROGRESS,
             NotificationManagerCompat.IMPORTANCE_LOW)
-            .setName(context.getString(R.string.claudedroid_channel_progress)).build());
+            .setName(ClaudedroidLocale.getString(context, R.string.claudedroid_channel_progress)).build());
         manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL_STATUS,
             NotificationManagerCompat.IMPORTANCE_DEFAULT)
-            .setName(context.getString(R.string.claudedroid_channel_status)).build());
+            .setName(ClaudedroidLocale.getString(context, R.string.claudedroid_channel_status)).build());
         manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL_CHAT,
             NotificationManagerCompat.IMPORTANCE_HIGH)
-            .setName(context.getString(R.string.claudedroid_channel_chat)).build());
+            .setName(ClaudedroidLocale.getString(context, R.string.claudedroid_channel_chat)).build());
         manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL_WORKING,
             NotificationManagerCompat.IMPORTANCE_LOW)
-            .setName(context.getString(R.string.claudedroid_channel_working)).build());
+            .setName(ClaudedroidLocale.getString(context, R.string.claudedroid_channel_working)).build());
     }
 
     /** Brings the app back as it was, like tapping its icon. */
@@ -85,8 +85,8 @@ final class ClaudedroidNotifications {
         createChannels(context);
         return new NotificationCompat.Builder(context, CHANNEL_WORKING)
             .setSmallIcon(R.drawable.ic_service_notification)
-            .setContentTitle(context.getString(R.string.claudedroid_notification_working))
-            .setContentText(context.getString(R.string.claudedroid_notification_working_text))
+            .setContentTitle(ClaudedroidLocale.getString(context, R.string.claudedroid_notification_working))
+            .setContentText(ClaudedroidLocale.getString(context, R.string.claudedroid_notification_working_text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(resumeApp(context))
@@ -94,17 +94,17 @@ final class ClaudedroidNotifications {
     }
 
     static void notifyReply(Context context, boolean error, String text) {
-        String title = context.getString(error ? R.string.claudedroid_notification_error : R.string.claudedroid_notification_reply);
+        String title = ClaudedroidLocale.getString(context, error ? R.string.claudedroid_notification_error : R.string.claudedroid_notification_reply);
         notify(context, REPLY_ID, chat(context, title, text).build());
     }
 
     /** Permission request with Allow / Deny buttons, answered by {@link ClaudedroidChatReceiver}. */
     static void notifyPermission(Context context, String requestId, String tool, String detail) {
         NotificationCompat.Builder builder = chat(context,
-            context.getString(R.string.claudedroid_chat_permission, tool), detail)
-            .addAction(0, context.getString(R.string.claudedroid_chat_deny),
+            ClaudedroidLocale.getString(context, R.string.claudedroid_chat_permission, tool), detail)
+            .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_chat_deny),
                 ClaudedroidChatReceiver.answer(context, requestId, false))
-            .addAction(0, context.getString(R.string.claudedroid_chat_allow),
+            .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_chat_allow),
                 ClaudedroidChatReceiver.answer(context, requestId, true));
         notify(context, PERMISSION_ID, builder.build());
     }
@@ -125,8 +125,8 @@ final class ClaudedroidNotifications {
     /** While the user logs in in the browser: tapping it goes back to the app (which pastes the code). */
     static void notifyLoginWaiting(Context context) {
         notify(context, LOGIN_ID, chat(context,
-            context.getString(R.string.claudedroid_notification_login_wait),
-            context.getString(R.string.claudedroid_notification_login_wait_text))
+            ClaudedroidLocale.getString(context, R.string.claudedroid_notification_login_wait),
+            ClaudedroidLocale.getString(context, R.string.claudedroid_notification_login_wait_text))
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build());
@@ -134,8 +134,8 @@ final class ClaudedroidNotifications {
 
     static void notifyLoginDone(Context context) {
         notify(context, LOGIN_ID, chat(context,
-            context.getString(R.string.claudedroid_notification_login_done),
-            context.getString(R.string.claudedroid_notification_login_done_text)).build());
+            ClaudedroidLocale.getString(context, R.string.claudedroid_notification_login_done),
+            ClaudedroidLocale.getString(context, R.string.claudedroid_notification_login_done_text)).build());
     }
 
     static void cancelLogin(Context context) {
@@ -157,7 +157,7 @@ final class ClaudedroidNotifications {
         createChannels(context);
         return new NotificationCompat.Builder(context, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_service_notification)
-            .setContentTitle(context.getString(R.string.claudedroid_notification_installing))
+            .setContentTitle(ClaudedroidLocale.getString(context, R.string.claudedroid_notification_installing))
             .setContentText(label)
             .setSubText(percent + "%")
             .setProgress(100, percent, false)
@@ -176,9 +176,9 @@ final class ClaudedroidNotifications {
         createChannels(context);
         Notification notification = new NotificationCompat.Builder(context, CHANNEL_STATUS)
             .setSmallIcon(R.drawable.ic_service_notification)
-            .setContentTitle(context.getString(success ? R.string.claudedroid_notification_done_title
+            .setContentTitle(ClaudedroidLocale.getString(context, success ? R.string.claudedroid_notification_done_title
                 : R.string.claudedroid_notification_failed_title))
-            .setContentText(context.getString(success ? R.string.claudedroid_notification_done_text
+            .setContentText(ClaudedroidLocale.getString(context, success ? R.string.claudedroid_notification_done_text
                 : R.string.claudedroid_notification_failed_text))
             .setAutoCancel(true)
             .setContentIntent(openApp(context))

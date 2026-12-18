@@ -1,54 +1,43 @@
+<!-- Claudedroid: shortcuts shown with a long press on the app icon. They all go through the entry
+     screen (ClaudedroidInstallActivity), which finishes the setup first if it is not done.
+     targetPackage must be the real app id (no ${applicationId} here). -->
 <shortcuts xmlns:tools="http://schemas.android.com/tools"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!--
-        For shortcut.xml:
-        If applicationId in build.gradle is changed from "com.termux", then targetPackage will
-        need to be manually patched since ${applicationId} variable or resource string does not work.
-        If package name in AndroidManifest is changed from "com.termux", then targetClass will
-        need to be manually patched since dot (.) prefix does not work to automatically prefix the
-        package name.
-    -->
-
     <shortcut
-        android:shortcutId="new_session"
+        android:shortcutId="new_chat"
         android:enabled="true"
-        android:icon="@drawable/ic_new_session"
-        android:shortcutShortLabel="@string/action_new_session"
+        android:icon="@drawable/claudedroid_shortcut_new_chat"
+        android:shortcutShortLabel="@string/claudedroid_shortcut_new_chat"
         tools:targetApi="n_mr1">
         <intent
-            android:action="android.intent.action.RUN"
+            android:action="com.claudedroid.action.NEW_CHAT"
             android:targetPackage="com.claudedroid"
-            android:targetClass="com.termux.app.TermuxActivity"
-            android:name="android.shortcut.conversation"/>
-    </shortcut>
-
-    <shortcut
-        android:shortcutId="new_failsafe_session"
-        android:enabled="true"
-        android:icon="@drawable/ic_new_session"
-        android:shortcutShortLabel="@string/action_new_session_failsafe"
-        tools:targetApi="n_mr1">
-        <intent
-            android:action="android.intent.action.RUN"
-            android:targetPackage="com.claudedroid"
-            android:targetClass="com.termux.app.TermuxActivity"
-            android:name="android.shortcut.conversation">
-            <extra android:name="com.termux.app.failsafe_session" android:value="true"/>
-        </intent>
+            android:targetClass="com.termux.app.ClaudedroidInstallActivity" />
     </shortcut>
 
     <shortcut
         android:shortcutId="settings"
         android:enabled="true"
-        android:icon="@drawable/ic_settings"
-        android:shortcutShortLabel="@string/action_open_settings"
+        android:icon="@drawable/claudedroid_shortcut_settings"
+        android:shortcutShortLabel="@string/claudedroid_settings_title"
         tools:targetApi="n_mr1">
         <intent
-            android:action="android.intent.action.VIEW"
+            android:action="com.claudedroid.action.SETTINGS"
             android:targetPackage="com.claudedroid"
-            android:targetClass="com.termux.app.activities.SettingsActivity"
-            android:name="android.shortcut.conversation"/>
+            android:targetClass="com.termux.app.ClaudedroidInstallActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="terminal"
+        android:enabled="true"
+        android:icon="@drawable/claudedroid_shortcut_terminal"
+        android:shortcutShortLabel="@string/claudedroid_menu_terminal"
+        tools:targetApi="n_mr1">
+        <intent
+            android:action="com.claudedroid.action.TERMINAL"
+            android:targetPackage="com.claudedroid"
+            android:targetClass="com.termux.app.ClaudedroidInstallActivity" />
     </shortcut>
 
 </shortcuts>

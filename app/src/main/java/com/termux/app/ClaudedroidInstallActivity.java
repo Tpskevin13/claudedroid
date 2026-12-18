@@ -1,6 +1,7 @@
 package com.termux.app;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -19,6 +20,16 @@ import com.termux.R;
  * The user can leave the screen: the installation continues and ends with a notification.
  */
 public class ClaudedroidInstallActivity extends Activity implements ClaudedroidInstaller.Listener {
+
+    /** Launcher shortcuts (res/xml/shortcuts.xml). */
+    private static final String ACTION_NEW_CHAT = "com.claudedroid.action.NEW_CHAT";
+    private static final String ACTION_SETTINGS = "com.claudedroid.action.SETTINGS";
+    private static final String ACTION_TERMINAL = "com.claudedroid.action.TERMINAL";
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(ClaudedroidLocale.wrap(newBase)); // app language
+    }
 
     private ProgressBar mProgress;
     private TextView mPercent;
@@ -93,7 +104,18 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
     private void openNext() {
         if (isFinishing()) return;
         Intent next = ClaudedroidSetupActivity.nextScreen(this);
-        startActivity(next != null ? next : new Intent(this, ClaudedroidChatActivity.class));
+        if (next == null) next = new Intent(this, ClaudedroidChatActivity.class);
+        boolean toChat = ClaudedroidChatActivity.class.getName().equals(next.getComponent().getClassName());
+        String action = getIntent() != null ? getIntent().getAction() : null;
+        if (toChat && ACTION_SETTINGS.equals(action)) {
+            // Settings on top of the chat, so Back goes to the chat.
+            startActivities(new Intent[]{next, new Intent(this, ClaudedroidSettingsActivity.class)});
+        } else if (toChat && ACTION_TERMINAL.equals(action)) {
+            startActivities(new Intent[]{next, new Intent(this, TermuxActivity.class)});
+        } else {
+            if (toChat && ACTION_NEW_CHAT.equals(action)) next.putExtra(ClaudedroidChatActivity.EXTRA_NEW_CHAT, true);
+            startActivity(next);
+        }
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();
     }

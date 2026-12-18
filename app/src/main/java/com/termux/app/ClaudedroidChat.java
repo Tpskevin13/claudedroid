@@ -87,6 +87,8 @@ final class ClaudedroidChat {
 
     private Context mContext;
     private Listener mListener;
+    /** The project this chat belongs to: Claude works in its folder. */
+    private ClaudedroidProjects.Project mProject;
     private Process mProcess;
     private OutputStream mStdin;
     private String mSessionId;
@@ -100,12 +102,40 @@ final class ClaudedroidChat {
         if (sInstance == null) {
             sInstance = new ClaudedroidChat();
             sInstance.mContext = context.getApplicationContext();
+            sInstance.mProject = ClaudedroidProjects.current(context);
             sInstance.load();
         }
         return sInstance;
     }
 
     List<Item> getItems() { return mItems; }
+    ClaudedroidProjects.Project getProject() { return mProject; }
+
+    /**
+     * Opens the chat of another project. Not while Claude is answering (returns false then):
+     * the answer would be lost.
+     */
+    boolean switchProject(ClaudedroidProjects.Project project) {
+        if (project.id.equals(mProject.id)) return true;
+        if (mBusy) return false;
+        stopProcess();
+        save();
+        mItems.clear();
+        mStreamedMessages.clear();
+        mStreaming = null;
+        mSessionId = null;
+        mMode = 0;
+        mProject = project;
+        ClaudedroidProjects.setCurrent(mContext, project.id);
+        load();
+        if (mListener != null) mListener.onCleared();
+        return true;
+    }
+
+    /** The account changed (login, logout): the next message starts Claude Code again. */
+    void restart() {
+        if (!mBusy) stopProcess();
+    }
     boolean isBusy() { return mBusy; }
     String getMode() { return MODES[mMode]; }
 
@@ -218,10 +248,13 @@ final class ClaudedroidChat {
 
         final Process process;
         try {
-            process = ClaudedroidProcess.startBash(mContext, false, command.toArray(new String[0]));
+            File directory = mProject.getDirectory();
+            //noinspection ResultOfMethodCallIgnored
+            directory.mkdirs();
+            process = ClaudedroidProcess.startBashIn(mContext, directory, false, command.toArray(new String[0]));
         } catch (Exception e) {
             Logger.logStackTraceWithMessage(LOG_TAG, "Could not start Claude Code", e);
-            addItem(new Item(Type.ERROR, mContext.getString(com.termux.R.string.claudedroid_chat_start_failed)
+            addItem(new Item(Type.ERROR, ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_chat_start_failed)
                 + "\n" + e.getMessage()));
             return false;
         }
@@ -287,7 +320,7 @@ final class ClaudedroidChat {
         mStdin = null;
         mStreaming = null;
         if (mBusy) {
-            StringBuilder message = new StringBuilder(mContext.getString(com.termux.R.string.claudedroid_chat_exited));
+            StringBuilder message = new StringBuilder(ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_chat_exited));
             for (String line : mStderrTail) message.append('\n').append(line);
             addItem(new Item(Type.ERROR, message.toString()));
             setBusy(false);
@@ -411,7 +444,7 @@ final class ClaudedroidChat {
     private void handleResult(JSONObject message) {
         mStreaming = null;
         if (mInterrupted) {
-            addItem(new Item(Type.ERROR, mContext.getString(com.termux.R.string.claudedroid_chat_stopped)));
+            addItem(new Item(Type.ERROR, ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_chat_stopped)));
         } else if (message.optBoolean("is_error") || !"success".equals(message.optString("subtype"))) {
             String text = message.optString("result");
             if (text.isEmpty()) {
@@ -420,7 +453,7 @@ final class ClaudedroidChat {
             }
             String lower = text.toLowerCase();
             if (lower.contains("login") || lower.contains("log in") || lower.contains("api key") || lower.contains("auth"))
-                text += "\n\n" + mContext.getString(com.termux.R.string.claudedroid_chat_login_hint);
+                text += "\n\n" + ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_chat_login_hint);
             addItem(new Item(Type.ERROR, text));
         }
         // Permission requests left unanswered no longer matter.
@@ -480,8 +513,8 @@ final class ClaudedroidChat {
 
     // ---------------------------------------------------------------- saved chat
 
-    private static File getChatFile() {
-        return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/chat.json");
+    private File getChatFile() {
+        return ClaudedroidProjects.getChatFile(mProject.id);
     }
 
     private void save() {

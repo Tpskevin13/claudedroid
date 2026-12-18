@@ -1,8 +1,10 @@
 package com.termux.app;
 
 import android.app.Activity;
+import android.content.Context;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -15,11 +17,12 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.termux.R;
 
@@ -34,9 +37,18 @@ import io.noties.markwon.linkify.LinkifyPlugin;
 
 /**
  * Claudedroid: chat screen, the app's main screen once Claude Code is installed. Shows the
- * conversation kept by {@link ClaudedroidChat}; the terminal is one tap away (top bar).
+ * conversation kept by {@link ClaudedroidChat}; the terminal and the settings are one tap away
+ * (top bar). The title shows the current project; tapping it changes the project.
  */
 public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat.Listener {
+
+    /** Starts with a new, empty chat (the "New chat" shortcut). */
+    static final String EXTRA_NEW_CHAT = "new_chat";
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(ClaudedroidLocale.wrap(newBase)); // app language
+    }
 
     /** How often streamed text is re-rendered as Markdown. */
     private static final long RENDER_DELAY_MS = 120;
@@ -51,17 +63,21 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private TextView mMode;
     private EditText mInput;
     private ImageButton mSend;
+    private TextView mProject;
+    private ClaudedroidVoiceInput mVoice;
 
     private final Map<ClaudedroidChat.Item, View> mViews = new HashMap<>();
     private final Set<ClaudedroidChat.Item> mPendingRender = new HashSet<>();
 
-    /** Theme this screen was created with: if the menu changes it, the screen is recreated. */
+    /** Theme and language this screen was created with: if Settings changes them, it is recreated. */
     private String mTheme;
+    private String mLanguage;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         ClaudedroidTheme.apply(this);
         mTheme = ClaudedroidTheme.get(this);
+        mLanguage = ClaudedroidLocale.current(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_claudedroid_chat);
 
@@ -78,6 +94,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mMode = findViewById(R.id.claudedroid_chat_mode);
         mInput = findViewById(R.id.claudedroid_chat_input);
         mSend = findViewById(R.id.claudedroid_chat_send);
+        mProject = findViewById(R.id.claudedroid_chat_project);
+        mVoice = new ClaudedroidVoiceInput(this, mInput, findViewById(R.id.claudedroid_chat_mic),
+            findViewById(R.id.claudedroid_chat_mic_pulse));
 
         mSend.setOnClickListener(v -> onSendClicked());
         mMode.setOnClickListener(v -> {
@@ -86,15 +105,24 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         });
         findViewById(R.id.claudedroid_chat_new).setOnClickListener(v -> confirmNewChat());
         findViewById(R.id.claudedroid_chat_terminal).setOnClickListener(v -> openTerminal());
-        findViewById(R.id.claudedroid_chat_menu).setOnClickListener(this::showMenu);
+        findViewById(R.id.claudedroid_chat_settings).setOnClickListener(v -> openSettings());
+        findViewById(R.id.claudedroid_chat_project_button).setOnClickListener(v -> chooseProject());
 
         ClaudedroidPermissions.requestOnStart(this);
+        handleIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIntent(intent);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (!mTheme.equals(ClaudedroidTheme.get(this))) {
+        if (!mTheme.equals(ClaudedroidTheme.get(this)) || !mLanguage.equals(ClaudedroidLocale.current(this))) {
             recreate();
             return;
         }
@@ -106,12 +134,21 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     protected void onPause() {
         super.onPause();
         mChat.setListener(null);
+        mVoice.cancel();
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == ClaudedroidPermissions.REQUEST_CODE) ClaudedroidPermissions.onRuntimePermissionsResult(this);
+        else if (requestCode == ClaudedroidVoiceInput.PERMISSION_REQUEST_CODE)
+            mVoice.onPermissionResult(grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == ClaudedroidVoiceInput.SPEECH_REQUEST_CODE) mVoice.onActivityResult(resultCode, data);
     }
 
     // ---------------------------------------------------------------- actions
@@ -141,24 +178,22 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         startActivity(new Intent(this, TermuxActivity.class));
     }
 
-    /** Theme, account and tools reopen that step of the setup screen. */
-    private void showMenu(View anchor) {
-        PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add(0, ClaudedroidSetupActivity.STEP_THEME, 0, R.string.claudedroid_menu_theme);
-        menu.getMenu().add(0, ClaudedroidSetupActivity.STEP_LOGIN, 1, R.string.claudedroid_menu_account);
-        menu.getMenu().add(0, ClaudedroidSetupActivity.STEP_TOOLS, 2, R.string.claudedroid_menu_tools);
-        menu.getMenu().add(0, -1, 3, R.string.claudedroid_menu_terminal);
-        menu.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() < 0) {
-                openTerminal();
-            } else {
-                startActivity(new Intent(this, ClaudedroidSetupActivity.class)
-                    .putExtra(ClaudedroidSetupActivity.EXTRA_STEP, item.getItemId())
-                    .putExtra(ClaudedroidSetupActivity.EXTRA_SINGLE, true));
-            }
-            return true;
+    private void openSettings() {
+        startActivity(new Intent(this, ClaudedroidSettingsActivity.class));
+    }
+
+    private void chooseProject() {
+        ClaudedroidProjects.showPicker(this, project -> {
+            if (!mChat.switchProject(project))
+                Toast.makeText(this, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
         });
-        menu.show();
+    }
+
+    /** Shortcut "New chat" (long press on the app icon). */
+    private void handleIntent(@Nullable Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(EXTRA_NEW_CHAT, false)) return;
+        intent.removeExtra(EXTRA_NEW_CHAT);
+        if (!mChat.isBusy()) mChat.clear();
     }
 
     private void updateMode() {
@@ -228,6 +263,10 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mViews.clear();
         for (ClaudedroidChat.Item item : mChat.getItems()) addView(item);
         mEmpty.setVisibility(mChat.getItems().isEmpty() ? View.VISIBLE : View.GONE);
+        ClaudedroidProjects.Project project = mChat.getProject();
+        mProject.setText(project.isGeneral() ? project.name + "  ▾" : project.name + "  ·  " + project.path + "  ▾");
+        mEmpty.setText(project.isGeneral() ? getString(R.string.claudedroid_chat_empty)
+            : getString(R.string.claudedroid_chat_empty_project, project.name));
         updateMode();
         updateBusy();
         scrollToBottom();

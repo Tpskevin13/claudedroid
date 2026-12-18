@@ -143,8 +143,8 @@ final class ClaudedroidInstaller {
     }
 
     private String currentLabel() {
-        if (!mDownloading) return mContext.getString(mLabelRes);
-        return mContext.getString(R.string.claudedroid_step_download_mb,
+        if (!mDownloading) return ClaudedroidLocale.getString(mContext, mLabelRes);
+        return ClaudedroidLocale.getString(mContext, R.string.claudedroid_step_download_mb,
             (int) (downloadedBytes() / (1024 * 1024)), (int) (DOWNLOAD_SIZE / (1024 * 1024)));
     }
 

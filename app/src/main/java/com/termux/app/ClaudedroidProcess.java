@@ -26,6 +26,11 @@ final class ClaudedroidProcess {
      * @param mergeStderr true to read stderr together with stdout.
      */
     static Process startBash(Context context, boolean mergeStderr, String... bashArguments) throws Exception {
+        return startBashIn(context, new File(TermuxConstants.TERMUX_HOME_DIR_PATH), mergeStderr, bashArguments);
+    }
+
+    /** Like {@link #startBash}, in the given folder (a project). */
+    static Process startBashIn(Context context, File directory, boolean mergeStderr, String... bashArguments) throws Exception {
         List<String> environment = new ArrayList<>();
         for (Map.Entry<String, String> entry : new TermuxShellEnvironment().getEnvironment(context, false).entrySet())
             environment.add(entry.getKey() + "=" + entry.getValue());
@@ -39,7 +44,7 @@ final class ClaudedroidProcess {
         arguments.addAll(Arrays.asList(bashArguments));
 
         String bash = TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/bash";
-        ClaudedroidProot.Command command = ClaudedroidProot.wrap(bash, TermuxConstants.TERMUX_HOME_DIR_PATH,
+        ClaudedroidProot.Command command = ClaudedroidProot.wrap(bash, directory.getAbsolutePath(),
             arguments.toArray(new String[0]), environment.toArray(new String[0]));
         if (command == null) throw new IllegalStateException("proot is not available");
 
@@ -48,7 +53,7 @@ final class ClaudedroidProcess {
         commandLine.addAll(Arrays.asList(command.arguments).subList(1, command.arguments.length));
 
         ProcessBuilder builder = new ProcessBuilder(commandLine)
-            .directory(new File(TermuxConstants.TERMUX_HOME_DIR_PATH))
+            .directory(directory)
             .redirectErrorStream(mergeStderr);
         builder.environment().clear();
         for (String entry : command.environment) {

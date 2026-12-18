@@ -57,7 +57,7 @@
     <string name="claudedroid_setup_later">Más tarde</string>
 
     <string name="claudedroid_setup_theme_title">Elegí un tema</string>
-    <string name="claudedroid_setup_theme_subtitle">Lo podés cambiar después desde el menú del chat.</string>
+    <string name="claudedroid_setup_theme_subtitle">Lo podés cambiar después en Configuración.</string>
     <string name="claudedroid_theme_dark">Oscuro</string>
     <string name="claudedroid_theme_dark_text">Gris cálido, descansa la vista</string>
     <string name="claudedroid_theme_black">Negro</string>
@@ -94,7 +94,7 @@
     <string name="claudedroid_login_api_key_invalid">Eso no parece una API key (empieza con sk-ant-).</string>
 
     <string name="claudedroid_setup_tools_title">Instalar herramientas</string>
-    <string name="claudedroid_setup_tools_subtitle">Opcional. Elegí las que quieras, o saltá y usá Claude así nomás. Podés volver desde el menú del chat.</string>
+    <string name="claudedroid_setup_tools_subtitle">Opcional. Elegí las que quieras, o saltá y usá Claude así nomás. Podés volver desde Configuración.</string>
     <string name="claudedroid_tool_installed">%1$s · instalado</string>
     <string name="claudedroid_setup_install_count">Instalar (%1$d)</string>
     <string name="claudedroid_setup_installing_tools">Instalando…</string>
@@ -113,9 +113,7 @@
     <string name="claudedroid_tool_rust">Compilador de Rust y cargo. Descarga grande.</string>
     <string name="claudedroid_tool_go">Compilador de Go. Descarga grande.</string>
 
-    <string name="claudedroid_chat_menu">Más opciones</string>
     <string name="claudedroid_menu_theme">Tema</string>
-    <string name="claudedroid_menu_account">Cuenta</string>
     <string name="claudedroid_menu_tools">Herramientas</string>
     <string name="claudedroid_menu_terminal">Terminal</string>
 
@@ -130,4 +128,61 @@
     <string name="claudedroid_notification_login_done">✓ Sesión iniciada en Claude</string>
     <string name="claudedroid_notification_login_done_text">Tocá para volver a Claudedroid.</string>
     <string name="claudedroid_login_code_auto">Código pegado del portapapeles. Revisando…</string>
+
+    <string name="claudedroid_language_english">Inglés</string>
+    <string name="claudedroid_language_spanish">Español</string>
+    <string name="claudedroid_setup_language_title">Elegí tu idioma</string>
+    <string name="claudedroid_setup_language_subtitle">Para la app. Lo podés cambiar después en Configuración.</string>
+
+    <string name="claudedroid_settings_title">Configuración</string>
+    <string name="claudedroid_settings_back">Volver</string>
+    <string name="claudedroid_settings_account">CUENTA</string>
+    <string name="claudedroid_settings_logout">Cerrar sesión</string>
+    <string name="claudedroid_settings_logout_text">Claude Code se olvida de esta cuenta en este teléfono.</string>
+    <string name="claudedroid_settings_logout_confirm">¿Cerrar sesión en Claude Code? Vas a tener que volver a iniciar sesión para usarlo.</string>
+    <string name="claudedroid_settings_logging_out">Cerrando sesión…</string>
+    <string name="claudedroid_settings_logged_out">Sin sesión iniciada</string>
+    <string name="claudedroid_settings_log_in">Tocá para iniciar sesión</string>
+    <string name="claudedroid_settings_change_account">Tocá para cambiar de cuenta</string>
+    <string name="claudedroid_settings_appearance">APARIENCIA</string>
+    <string name="claudedroid_settings_language">Idioma</string>
+    <string name="claudedroid_settings_work">TRABAJO</string>
+    <string name="claudedroid_settings_tools_text">Instalá Git, Python, Node.js y más</string>
+    <string name="claudedroid_settings_terminal_text">Claude Code completo y una terminal Linux</string>
+    <string name="claudedroid_settings_about">ACERCA DE</string>
+    <string name="claudedroid_settings_about_text">Claude Code en Android. App no oficial, sin relación con Anthropic.</string>
+    <string name="claudedroid_settings_claude_version">Versión de Claude Code</string>
+    <string name="claudedroid_settings_unknown">Desconocida</string>
+    <string name="claudedroid_settings_guide">Guía de instalación</string>
+    <string name="claudedroid_settings_source">Código fuente</string>
+    <string name="claudedroid_settings_report">Reportar un problema</string>
+    <string name="claudedroid_settings_report_text">Abre un issue nuevo en GitHub</string>
+    <string name="claudedroid_settings_licenses">Licencias</string>
+    <string name="claudedroid_settings_licenses_text">Basada en Termux (GPLv3). Instalador: claude-code-android (MIT).</string>
+
+    <string name="claudedroid_project_general">General</string>
+    <string name="claudedroid_project_title">Proyectos</string>
+    <string name="claudedroid_project_new">Proyecto nuevo</string>
+    <string name="claudedroid_project_new_text">Se crea una carpeta en ~/projects. Claude trabaja adentro, con su propio chat.</string>
+    <string name="claudedroid_project_name_hint">Nombre</string>
+    <string name="claudedroid_project_create">Crear</string>
+    <string name="claudedroid_project_add_folder">Agregar una carpeta</string>
+    <string name="claudedroid_project_add_folder_text">Una carpeta que ya existe. Los archivos del teléfono están en ~/storage/shared (necesita el permiso de almacenamiento).</string>
+    <string name="claudedroid_project_add">Agregar</string>
+    <string name="claudedroid_project_folder_missing">Esa carpeta no existe.</string>
+    <string name="claudedroid_project_remove">Quitar un proyecto</string>
+    <string name="claudedroid_project_remove_confirm">¿Quitar "%1$s" de la lista? Se borra su chat; la carpeta %2$s y sus archivos se mantienen.</string>
+    <string name="claudedroid_project_remove_button">Quitar</string>
+    <string name="claudedroid_project_busy">Esperá a que Claude termine (o detenelo) antes de cambiar de proyecto.</string>
+    <string name="claudedroid_chat_empty_project">¿Qué hacemos en %1$s?</string>
+
+    <string name="claudedroid_chat_mic">Hablar</string>
+    <string name="claudedroid_voice_stop">Dejar de escuchar</string>
+    <string name="claudedroid_voice_listening">Escuchando…</string>
+    <string name="claudedroid_voice_unavailable">La entrada por voz no está disponible en este teléfono.</string>
+    <string name="claudedroid_voice_permission">Claudedroid necesita el permiso de micrófono para la entrada por voz.</string>
+    <string name="claudedroid_voice_no_match">No te entendí. Probá de nuevo.</string>
+    <string name="claudedroid_voice_network">La entrada por voz necesita conexión a internet.</string>
+
+    <string name="claudedroid_shortcut_new_chat">Nuevo chat</string>
 </resources>

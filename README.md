@@ -13,7 +13,7 @@
 Claudedroid is a fork of [Termux](https://github.com/termux/termux-app) with its own name, icon and
 **its own app id (`com.claudedroid`)**, so it can be installed next to Termux. When you open it:
 
-1. **The first time**, a short setup: pick a theme (Dark, Black, Light or Midnight), log in
+1. **The first time**, a short setup: pick the language (English or Spanish) and a theme (Dark, Black, Light or Midnight), log in
    (Claude subscription, Anthropic Console or API key, without touching the terminal) and choose
    optional tools to install (Git, ripgrep, GitHub CLI, Python, Node.js…).
 2. **Meanwhile** it installs Claude Code in the background, with a progress bar,
@@ -66,6 +66,11 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 | `ClaudedroidTheme.java`, `res/values/claudedroid_styles.xml` | The four themes, also applied to the terminal and Claude Code |
 | `ClaudedroidLogin.java` | Login with `claude auth login` in the background, or an API key (`apiKeyHelper`) |
 | `ClaudedroidTools.java` | Optional tools installed with `apt-get` |
+| `ClaudedroidSettingsActivity.java` | Settings screen |
+| `ClaudedroidLocale.java` | App language (English / Spanish) |
+| `ClaudedroidProjects.java` | Projects: a folder and a chat each |
+| `ClaudedroidVoiceInput.java` | Voice input with Android speech recognition |
+| `res/xml/shortcuts.xml` | App icon shortcuts: New chat, Settings, Terminal |
 | `ClaudedroidChatService.java`, `ClaudedroidChatReceiver.java` | Keeps Claude working in the background; Allow / Deny from the notification |
 | `ClaudedroidInstallService.java`, `ClaudedroidNotifications.java` | Keeps the installation running in the background, with notifications |
 | `app/src/main/assets/install-claude.sh` | Installs Claude Code (log in `~/.claudedroid/install.log`) |
@@ -80,7 +85,10 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 
 ## Usage
 
-- **Theme, account, tools:** the **⋮** menu in the chat.
+- **Settings** (gear at the top): account and log out, theme, language, projects, tools, terminal, about.
+- **Projects:** tap the chat title. Each project is a folder with its own chat; Claude works inside it.
+- **Voice:** the microphone next to the message box.
+- **Shortcuts:** long-press the app icon for New chat, Settings and Terminal.
 - **Notifications:** while you are in another app, Claude notifies its replies and asks for permissions
   with **Allow / Deny** buttons in the notification. It keeps working with the screen off.
 - **New chat:** the **+** button at the top. The chat continues where you left it when you reopen the app.

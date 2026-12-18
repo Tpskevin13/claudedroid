@@ -38,7 +38,13 @@ import java.util.Map;
  */
 public class ClaudedroidSetupActivity extends Activity implements ClaudedroidInstaller.Listener {
 
-    static final int STEP_THEME = 0, STEP_LOGIN = 1, STEP_TOOLS = 2;
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(ClaudedroidLocale.wrap(newBase)); // app language
+    }
+
+    static final int STEP_LANGUAGE = 0, STEP_THEME = 1, STEP_LOGIN = 2, STEP_TOOLS = 3;
+    private static final int STEP_COUNT = 4;
     static final String EXTRA_STEP = "step";
     /** Only that step, then back to where it was opened from. */
     static final String EXTRA_SINGLE = "single";
@@ -80,7 +86,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     @Nullable
     static Intent nextScreen(Context context) {
         if (ClaudedroidTheme.getChosen(context) == null)
-            return new Intent(context, ClaudedroidSetupActivity.class).putExtra(EXTRA_STEP, STEP_THEME);
+            return new Intent(context, ClaudedroidSetupActivity.class).putExtra(EXTRA_STEP, STEP_LANGUAGE);
         if (!ClaudedroidInstaller.isInstalled() || ClaudedroidInstaller.get().isRunning())
             return null;
         if (!isSetupDone(context))
@@ -108,10 +114,10 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mSingle = getIntent().getBooleanExtra(EXTRA_SINGLE, false);
         mStep = savedInstanceState != null
             ? savedInstanceState.getInt(EXTRA_STEP)
-            : getIntent().getIntExtra(EXTRA_STEP, STEP_THEME);
+            : getIntent().getIntExtra(EXTRA_STEP, STEP_LANGUAGE);
 
         // Install Claude Code while the user picks a theme.
-        if (mStep == STEP_THEME && !ClaudedroidInstaller.isInstalled() && !ClaudedroidInstaller.get().isRunning())
+        if (!mSingle && isFirstSteps() && !ClaudedroidInstaller.isInstalled() && !ClaudedroidInstaller.get().isRunning())
             ClaudedroidInstaller.get().start(this);
 
         showStep(mStep);
@@ -128,14 +134,14 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         super.onResume();
         mResumed = true;
         ClaudedroidNotifications.cancelLogin(this);
-        if (mStep == STEP_THEME) ClaudedroidInstaller.get().setListener(this);
+        if (isFirstSteps()) ClaudedroidInstaller.get().setListener(this);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         mResumed = false;
-        if (mStep == STEP_THEME) ClaudedroidInstaller.get().setListener(null);
+        if (isFirstSteps()) ClaudedroidInstaller.get().setListener(null);
         // Logging in in the browser: a notification brings the user back here.
         if (mLogin.isRunning()) ClaudedroidNotifications.notifyLoginWaiting(this);
     }
@@ -173,27 +179,61 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     public void onBackPressed() {
         if (mInstallingTools) return; // wait for apt to finish
         if (!mSingle && mStep == STEP_TOOLS) showStep(STEP_LOGIN);
+        else if (!mSingle && mStep == STEP_THEME) showStep(STEP_LANGUAGE);
         else super.onBackPressed();
     }
 
     private void showStep(int step) {
-        if (mStep == STEP_THEME && step != STEP_THEME) ClaudedroidInstaller.get().setListener(null);
+        boolean wasFirst = isFirstSteps();
         mStep = step;
+        if (wasFirst && !isFirstSteps()) ClaudedroidInstaller.get().setListener(null);
+        else if (!wasFirst && isFirstSteps() && mResumed) ClaudedroidInstaller.get().setListener(this);
         mContent.removeAllViews();
         mProgress.setVisibility(View.GONE);
         setStatus(null);
         mSecondary.setVisibility(View.GONE);
         mPrimary.setEnabled(true);
-        mStepText.setText(mSingle ? "" : getString(R.string.claudedroid_setup_step, step + 1, 3));
+        mStepText.setText(mSingle ? "" : getString(R.string.claudedroid_setup_step, step + 1, STEP_COUNT));
 
         switch (step) {
+            case STEP_LANGUAGE: showLanguage(); break;
             case STEP_THEME: showTheme(); break;
             case STEP_LOGIN: showLogin(); break;
             default: showTools(); break;
         }
     }
 
-    // ---------------------------------------------------------------- step 1: theme
+    /** Language and theme: Claude Code installs in the background meanwhile. */
+    private boolean isFirstSteps() {
+        return !mSingle && (mStep == STEP_LANGUAGE || mStep == STEP_THEME);
+    }
+
+    // ---------------------------------------------------------------- step 1: language
+
+    private void showLanguage() {
+        mTitle.setText(R.string.claudedroid_setup_language_title);
+        mSubtitle.setText(R.string.claudedroid_setup_language_subtitle);
+        String current = ClaudedroidLocale.current(this);
+        for (String language : new String[]{ClaudedroidLocale.ENGLISH, ClaudedroidLocale.SPANISH}) {
+            boolean selected = language.equals(current);
+            View card = card(getString(ClaudedroidLocale.nameOf(language)) + (selected ? "  ✓" : ""),
+                language.equals(ClaudedroidLocale.SPANISH) ? "Español" : "English", v -> {
+                    if (language.equals(ClaudedroidLocale.getChosen(this))) return;
+                    ClaudedroidLocale.set(this, language);
+                    recreate(); // shows the screen in the new language
+                });
+            if (selected) card.setBackgroundResource(R.drawable.claudedroid_option_selected);
+            mContent.addView(card);
+        }
+        mPrimary.setText(mSingle ? R.string.claudedroid_setup_done : R.string.claudedroid_setup_continue);
+        mPrimary.setOnClickListener(v -> {
+            if (ClaudedroidLocale.getChosen(this) == null) ClaudedroidLocale.set(this, current);
+            if (mSingle) finish();
+            else showStep(STEP_THEME);
+        });
+    }
+
+    // ---------------------------------------------------------------- step 2: theme
 
     private void showTheme() {
         mTitle.setText(R.string.claudedroid_setup_theme_title);
@@ -286,16 +326,16 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
 
     @Override
     public void onProgress(int percent, String label) {
-        if (mStep == STEP_THEME) setStatus(getString(R.string.claudedroid_setup_installing, percent));
+        if (isFirstSteps()) setStatus(getString(R.string.claudedroid_setup_installing, percent));
     }
 
     @Override
     public void onFinished(boolean success, @Nullable String errorDetail) {
-        if (mStep != STEP_THEME) return;
+        if (!isFirstSteps()) return;
         setStatus(getString(success ? R.string.claudedroid_setup_installed : R.string.claudedroid_setup_install_failed));
     }
 
-    // ---------------------------------------------------------------- step 2: login
+    // ---------------------------------------------------------------- step 3: login
 
     private void showLogin() {
         mTitle.setText(R.string.claudedroid_setup_login_title);
@@ -422,6 +462,8 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
 
     private void afterLogin() {
         mLogin.cancel();
+        // The account may have changed: the chat starts Claude Code again with its next message.
+        ClaudedroidChat.get(this).restart();
         if (mSingle) finish();
         else showStep(STEP_TOOLS);
     }
@@ -435,7 +477,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         }
     }
 
-    // ---------------------------------------------------------------- step 3: tools
+    // ---------------------------------------------------------------- step 4: tools
 
     private void showTools() {
         mTitle.setText(R.string.claudedroid_setup_tools_title);

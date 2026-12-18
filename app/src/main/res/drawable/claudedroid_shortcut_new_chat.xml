@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid: icon of a launcher shortcut (long press on the app icon). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="@color/claudedroid_orange" android:pathData="M0,24 a24,24 0 1,0 48,0 a24,24 0 1,0 -48,0 z" />
+    <group android:translateX="12" android:translateY="12">
+        <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="2"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M4,5 h16 a1,1 0 0 1 1,1 v10 a1,1 0 0 1 -1,1 h-9 l-4,3.5 v-3.5 h-3 a1,1 0 0 1 -1,-1 v-10 a1,1 0 0 1 1,-1 z M12,8 v6 M9,11 h6" />
+    </group>
+</vector>
