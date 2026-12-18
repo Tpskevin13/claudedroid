@@ -295,4 +295,9 @@
     <string name="claudedroid_chat_picture_title">Picture</string>
     <string name="claudedroid_export_pictures">pictures</string>
     <string name="claudedroid_commands_hint">Claude Code commands and your saved texts (or type /)</string>
+    <!-- v1.3 -->
+    <string name="claudedroid_menu">Menu</string>
+    <string name="claudedroid_drawer_recent">Recent chats</string>
+    <string name="claudedroid_drawer_projects">Projects</string>
+    <string name="claudedroid_drawer_no_results">No chats found</string>
 </resources>

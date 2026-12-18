@@ -33,7 +33,7 @@ Claudedroid is a fork of [Termux](https://github.com/termux/termux-app) with its
 3. **Every time**, it opens a **chat screen** with Claude Code: message bubbles, a normal text box
    (autocorrect, dictation, paste) and **Allow / Deny** buttons when Claude wants to run a command or edit a file.
    The button above the message box cycles the permission mode (Ask first → Auto-edit → Plan).
-4. **The terminal is one tap away** (top-right button): it opens the full Claude Code on a clean screen,
+4. **The terminal is one tap away** (in the side menu): it opens the full Claude Code on a clean screen,
    and a regular shell when you exit (`/exit`).
 
 The app is in English, and in Spanish when the phone is set to Spanish.
@@ -97,14 +97,16 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 
 ## Usage
 
-- **Settings** (gear at the top): account and log out, theme, language, projects, tools, terminal, about.
-- **Projects:** tap the chat title. Each project is a folder with its own chat; Claude works inside it.
+- **Side menu:** the menu button at the top left (or a swipe from the left edge): search and open your chats
+  (long-press to rename or delete), new chat, projects, project files, export, terminal and settings.
+- **Settings** (at the bottom of the side menu): account and log out, theme, language, projects, tools, terminal, about.
+- **Projects:** tap the project name at the top. Each project is a folder with its own chat; Claude works inside it.
 - **Voice:** the microphone in the message box.
 - **Shortcuts:** long-press the app icon for New chat, Settings and Terminal.
 - **Notifications:** while you are in another app, Claude notifies its replies and asks for permissions
   with **Allow / Deny** buttons in the notification. It keeps working with the screen off.
-- **New chat and history:** the pencil button at the top; the old chat is kept. The clock button opens
-  earlier chats (search them, long-press to rename or delete) and exports the current one as Markdown. The chat continues where you left it when you reopen the app.
+- **New chat and history:** the pencil button at the top; the old chat is kept in the side menu, which also
+  exports the current one as Markdown. The chat continues where you left it when you reopen the app.
 - **Model and effort:** the model button in the message box opens the same list as `/model` in Claude Code, with the exact versions (Opus 5.5, Sonnet 5.5, Haiku 5.5...) and older ones under **More models**, plus how much Claude thinks (effort).
 - **Cost:** a small line under each answer shows its tokens and cost, and the chat total.
 - **Pictures and files:** the **+** in the message box sends a photo from the camera or the gallery, or a file (PDF, text, code); the ✕ removes it before sending.
@@ -129,8 +131,8 @@ Claude Code is an agent that runs commands on your phone. Read the original proj
 [security section](https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone)
 before giving it more access (storage, Termux:API, ADB).
 
-**Virus scan.** Every APK is checked before release. v1.2: Windows Defender found no threats.
-SHA-256 of `claudedroid-v1.2-arm64.apk`: `cd76ae01b334a06d9bd12050fbb39f331e667c06ecb3b7cdf99b9eff885c2a2c`
+**Virus scan.** Every APK is checked before release. v1.3: Windows Defender found no threats.
+SHA-256 of `claudedroid-v1.3-arm64.apk`: `334d4dc4391a3bd7e49801c4295101e2a7909939d05ccfd69fb2d46f34babdab`
 
 v1.1 was scanned with
 [VirusTotal](https://www.virustotal.com/gui/file/81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750). Two engines out of 65 flag it, both as a *tool*, not as malware:

@@ -1091,6 +1091,11 @@ final class ClaudedroidChat {
     }
 
     /** The first message, as the chat's name in the history. */
+    /** The open chat's title: the user's name for it, or the start of the first message. */
+    String getTitle() {
+        return mTitle != null ? mTitle : title();
+    }
+
     private String title() {
         for (Item item : mItems)
             if (item.type == Type.USER) {

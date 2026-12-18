@@ -128,8 +128,19 @@ public class ClaudedroidSettingsActivity extends Activity {
     // ---------------------------------------------------------------- account
 
     private void refreshAccount() {
+        // The last answer at once, then Claude Code's (it takes a few seconds).
+        JSONObject cached = cachedAccount(this);
+        if (cached != null) showAccount(cached);
         ClaudedroidLogin.fetchAccount(this, account -> {
             if (isFinishing()) return;
+            if (account != null) cache(this).edit().putString(CACHE_ACCOUNT, account.toString()).apply();
+            else if (cached != null) return; // no answer (no network?): keep the last one
+            showAccount(account);
+        });
+    }
+
+    private void showAccount(@Nullable JSONObject account) {
+        {
             boolean apiKey = ClaudedroidLogin.hasApiKey();
             mLogout.setVisibility(apiKey || account != null && account.optBoolean("loggedIn") ? View.VISIBLE : View.GONE);
             if (account != null && account.optBoolean("loggedIn")) {
@@ -146,7 +157,7 @@ public class ClaudedroidSettingsActivity extends Activity {
                 setAvatar("?");
                 mAccountText.setText(R.string.claudedroid_settings_log_in);
             }
-        });
+        }
     }
 
     /** The account's initial, or a key for an API key (letter null). */
@@ -171,6 +182,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             .setMessage(R.string.claudedroid_settings_logout_confirm)
             .setPositiveButton(R.string.claudedroid_settings_logout, (dialog, which) -> {
                 mAccountTitle.setText(R.string.claudedroid_settings_logging_out);
+                cache(this).edit().remove(CACHE_ACCOUNT).apply();
                 ClaudedroidLogin.logout(this, () -> {
                     ClaudedroidChat.get(this).restart();
                     refreshAccount();
@@ -199,9 +211,32 @@ public class ClaudedroidSettingsActivity extends Activity {
 
     // ---------------------------------------------------------------- about
 
-    /** Asks GitHub for the latest release and says whether it is newer than this one. */
+    /** Asks GitHub for the latest release and says whether it is newer than this one (the last answer at once). */
     private void checkAppUpdate(TextView status) {
+        String cached = cache(this).getString(CACHE_LATEST, null);
+        if (cached != null) showAppUpdate(status, cached);
         new Thread(() -> {
+            String tag = fetchLatestTag();
+            if (tag != null) cache(this).edit().putString(CACHE_LATEST, tag).apply();
+            runOnUiThread(() -> {
+                if (isDestroyed() || tag == null && cached != null) return;
+                showAppUpdate(status, tag);
+            });
+        }, "claudedroid-app-update").start();
+    }
+
+    private void showAppUpdate(TextView status, @Nullable String tag) {
+        if (tag == null) status.setText(R.string.claudedroid_settings_update_unknown);
+        else if (isNewer(tag, BuildConfig.VERSION_NAME)) {
+            status.setText(getString(R.string.claudedroid_settings_update_available, tag));
+            status.setTextColor(getColor(R.color.claudedroid_orange));
+        } else status.setText(R.string.claudedroid_settings_update_none);
+    }
+
+    /** The tag of the latest Claudedroid release on GitHub, or null. Not on the main thread. */
+    @Nullable
+    static String fetchLatestTag() {
+        {
             String latest = null;
             try {
                 HttpURLConnection connection = (HttpURLConnection) new URL(
@@ -219,16 +254,8 @@ public class ClaudedroidSettingsActivity extends Activity {
                     connection.disconnect();
                 }
             } catch (Exception ignored) {}
-            final String tag = latest;
-            runOnUiThread(() -> {
-                if (isDestroyed()) return;
-                if (tag == null) status.setText(R.string.claudedroid_settings_update_unknown);
-                else if (isNewer(tag, BuildConfig.VERSION_NAME)) {
-                    status.setText(getString(R.string.claudedroid_settings_update_available, tag));
-                    status.setTextColor(getColor(R.color.claudedroid_orange));
-                } else status.setText(R.string.claudedroid_settings_update_none);
-            });
-        }, "claudedroid-app-update").start();
+            return latest;
+        }
     }
 
     /** "v1.1" vs "1.0": compares the numbers one by one. */
@@ -289,17 +316,36 @@ public class ClaudedroidSettingsActivity extends Activity {
             runOnUiThread(() -> {
                 ClaudedroidChat.get(app).restart();
                 if (isDestroyed()) return;
-                if (success) mClaudeVersion.setText(result);
+                if (success) {
+                    cache(app).edit().putString(CACHE_VERSION, result).apply();
+                    mClaudeVersion.setText(result);
+                }
                 else mClaudeVersion.setText(getString(R.string.claudedroid_settings_claude_update_failed) + (result.isEmpty() ? "" : "\n" + result));
             });
         }, "claudedroid-claude-update").start();
     }
 
     private void loadClaudeVersion() {
+        String cached = cache(this).getString(CACHE_VERSION, null);
+        if (cached != null) mClaudeVersion.setText(cached + "  ·  " + getString(R.string.claudedroid_settings_claude_tap_update));
         new Thread(() -> {
+            String version = readClaudeVersion(this);
+            if (!version.isEmpty()) cache(this).edit().putString(CACHE_VERSION, version).apply();
+            else if (cached != null) return;
+            final String text = version.isEmpty() ? getString(R.string.claudedroid_settings_unknown)
+                : version + "  ·  " + getString(R.string.claudedroid_settings_claude_tap_update);
+            runOnUiThread(() -> {
+                if (!isDestroyed()) mClaudeVersion.setText(text);
+            });
+        }, "claudedroid-version").start();
+    }
+
+    /** "2.1.348 (Claude Code)", or "" if it does not answer. Not on the main thread. */
+    static String readClaudeVersion(Context context) {
+        {
             String version = "";
             try {
-                Process process = ClaudedroidProcess.startBash(this, true, "-c", "exec claude --version");
+                Process process = ClaudedroidProcess.startBash(context, true, "-c", "exec claude --version");
                 process.getOutputStream().close();
                 try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
@@ -308,10 +354,53 @@ public class ClaudedroidSettingsActivity extends Activity {
                 }
                 process.waitFor();
             } catch (Exception ignored) {}
-            final String text = version.isEmpty() ? getString(R.string.claudedroid_settings_unknown)
-                : version + "  ·  " + getString(R.string.claudedroid_settings_claude_tap_update);
-            runOnUiThread(() -> mClaudeVersion.setText(text));
-        }, "claudedroid-version").start();
+            return version;
+        }
+    }
+
+    // ---------------------------------------------------------------- cache
+
+    /*
+     * The account, Claude Code's version and the latest release take seconds to find out: the
+     * screen shows the last answers at once and updates them when the new ones arrive. The chat
+     * fills the cache in the background the first time (prefetch), so Settings opens complete.
+     */
+    private static final String CACHE_FILE = "claudedroid_settings_cache";
+    private static final String CACHE_ACCOUNT = "account";
+    private static final String CACHE_VERSION = "claude_version";
+    private static final String CACHE_LATEST = "latest_tag";
+    private static boolean sPrefetched;
+
+    static android.content.SharedPreferences cache(Context context) {
+        return context.getSharedPreferences(CACHE_FILE, Context.MODE_PRIVATE);
+    }
+
+    /** The last account Claude Code gave (logged in or not), or null. */
+    @Nullable
+    static JSONObject cachedAccount(Context context) {
+        String json = cache(context).getString(CACHE_ACCOUNT, null);
+        try {
+            return json == null ? null : new JSONObject(json);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Once per app start: fills what the cache does not have yet, in the background. */
+    static void prefetch(Context context) {
+        if (sPrefetched) return;
+        sPrefetched = true;
+        Context app = context.getApplicationContext();
+        android.content.SharedPreferences cache = cache(app);
+        ClaudedroidLogin.fetchAccount(app, account -> {
+            if (account != null) cache.edit().putString(CACHE_ACCOUNT, account.toString()).apply();
+        });
+        new Thread(() -> {
+            String version = readClaudeVersion(app);
+            if (!version.isEmpty()) cache.edit().putString(CACHE_VERSION, version).apply();
+            String tag = fetchLatestTag();
+            if (tag != null) cache.edit().putString(CACHE_LATEST, tag).apply();
+        }, "claudedroid-prefetch").start();
     }
 
     // ---------------------------------------------------------------- helpers
