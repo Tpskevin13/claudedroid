@@ -131,13 +131,13 @@ without root, and AhnLab gives a generic "PUP" (potentially unwanted program) la
 packages and run commands, like Termux, often get these. The other 63 engines find nothing. Windows Defender found no threats.
 SHA-256 of `claudedroid-v1.1-arm64.apk`: `81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750`
 
-## 💖 Support
+## Support
 
 If Claudedroid saved you the hassle of setting up Claude Code on your phone, consider buying me a coffee:
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/kevindibella)
 
-You can also support the project for free by giving it a ⭐ **star** on GitHub: [github.com/Tpskevin13/claudedroid](https://github.com/Tpskevin13/claudedroid). It helps other people find it.
+You can also support the project for free by giving it a **star** on GitHub: [github.com/Tpskevin13/claudedroid](https://github.com/Tpskevin13/claudedroid). It helps other people find it.
 
 ## License and credits
 
