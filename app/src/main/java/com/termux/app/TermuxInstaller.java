@@ -62,6 +62,18 @@ final class TermuxInstaller {
     private static final String LOG_TAG = "TermuxInstaller";
 
     /** Performs bootstrap setup if necessary. */
+    /** Claudedroid: recibe el avance de la extracción (0-100) en lugar del diálogo de Termux. */
+    public interface ProgressListener { void onProgress(int percent); }
+
+    /** Si no es null, no se muestra el diálogo de progreso y se informa el avance acá. */
+    static volatile ProgressListener sProgressListener;
+
+    /** ByteArrayInputStream que deja ver cuánto se leyó, para calcular el porcentaje. */
+    private static final class PositionInputStream extends ByteArrayInputStream {
+        PositionInputStream(byte[] buf) { super(buf); }
+        int percent() { return count == 0 ? 100 : (int) (100L * pos / count); }
+    }
+
     static void setupBootstrapIfNeeded(final Activity activity, final Runnable whenDone) {
         String bootstrapErrorMessage;
         Error filesDirectoryAccessibleError;
@@ -115,7 +127,9 @@ final class TermuxInstaller {
             Logger.logInfo(LOG_TAG, "The termux prefix directory \"" + TERMUX_PREFIX_DIR_PATH + "\" does not exist but another file exists at its destination.");
         }
 
-        final ProgressDialog progress = ProgressDialog.show(activity, null, activity.getString(R.string.bootstrap_installer_body), true, false);
+        final ProgressListener progressListener = sProgressListener;
+        final ProgressDialog progress = progressListener != null ? null :
+            ProgressDialog.show(activity, null, activity.getString(R.string.bootstrap_installer_body), true, false);
         new Thread() {
             @Override
             public void run() {
@@ -158,9 +172,15 @@ final class TermuxInstaller {
                     final List<Pair<String, String>> symlinks = new ArrayList<>(50);
 
                     final byte[] zipBytes = loadZipBytes();
-                    try (ZipInputStream zipInput = new ZipInputStream(new ByteArrayInputStream(zipBytes))) {
+                    final PositionInputStream zipBytesInput = new PositionInputStream(zipBytes);
+                    int lastPercent = -1;
+                    try (ZipInputStream zipInput = new ZipInputStream(zipBytesInput)) {
                         ZipEntry zipEntry;
                         while ((zipEntry = zipInput.getNextEntry()) != null) {
+                            if (progressListener != null && zipBytesInput.percent() != lastPercent) {
+                                lastPercent = zipBytesInput.percent();
+                                progressListener.onProgress(lastPercent);
+                            }
                             if (zipEntry.getName().equals("SYMLINKS.txt")) {
                                 BufferedReader symlinksReader = new BufferedReader(new InputStreamReader(zipInput));
                                 String line;
@@ -231,7 +251,7 @@ final class TermuxInstaller {
                 } finally {
                     activity.runOnUiThread(() -> {
                         try {
-                            progress.dismiss();
+                            if (progress != null) progress.dismiss();
                         } catch (RuntimeException e) {
                             // Activity already dismissed - ignore.
                         }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Claudedroid.Install" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/claudedroid_background</item>
+        <item name="android:statusBarColor">@color/claudedroid_background</item>
+        <item name="android:navigationBarColor">@color/claudedroid_background</item>
+        <item name="android:colorAccent">@color/claudedroid_orange</item>
+    </style>
+</resources>

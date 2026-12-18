@@ -13,10 +13,10 @@ Claudedroid es un fork de [Termux](https://github.com/termux/termux-app) con otr
 
 1. **Pide permisos**: almacenamiento (crea `~/storage`), micrófono (modo voz de Claude) y quitar la
    optimización de batería (para que Android no corte sesiones largas).
-2. **La primera vez** instala Claude Code solo, con el instalador de
+2. **La primera vez** muestra el logo y una barra de porcentaje mientras instala Claude Code por detrás, con el instalador de
    [ferrumclaudepilgrim/claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android) (Path A, nativo).
    Instala **solo lo necesario**: responde "no" a las herramientas de desarrollo opcionales y a Termux:API.
-3. **Siempre** arranca dentro de `claude`. Al salir (`/exit`) quedás en una terminal normal.
+3. **Siempre** arranca con la pantalla limpia y solo `claude`. Al salir (`/exit`) quedás en una terminal normal.
 
 ## Requisitos
 
@@ -48,7 +48,9 @@ Hace falta JDK 17+, el Android SDK (API 36) y el NDK que pide `gradle.properties
 
 | Archivo | Cambio |
 | --- | --- |
-| `app/src/main/assets/claudedroid.sh` | Script que instala y abre Claude Code en cada sesión |
+| `ClaudedroidInstallActivity.java`, `ClaudedroidInstaller.java` | Pantalla de entrada: instala con barra de progreso y abre la terminal |
+| `app/src/main/assets/install-claude.sh` | Instala Claude Code en segundo plano (log en `~/.claudedroid/install.log`) |
+| `app/src/main/assets/claudedroid.sh` | Limpia la pantalla y abre Claude Code en cada sesión |
 | `app/src/main/java/com/termux/app/ClaudedroidSetup.java` | Copia ese script a `$PREFIX/etc/profile.d/` e instala proot desde `assets/proot/` |
 | `termux-shared/.../shell/ClaudedroidProot.java` | Envuelve cada sesión en proot |
 | `app/src/main/java/com/termux/app/ClaudedroidPermissions.java` | Pide los permisos al abrir la app |
@@ -60,7 +62,7 @@ Hace falta JDK 17+, el Android SDK (API 36) y el NDK que pide `gradle.properties
 ## Uso
 
 - **No abrir Claude automáticamente:** `touch ~/.claudedroid/no-autostart` (borralo para volver).
-- **Reintentar la instalación** si falló (por ejemplo, sin internet): cerrá y abrí la app, o ejecutá `claudedroid_install`.
+- **Reintentar la instalación** si falló (por ejemplo, sin internet): tocá **Reintentar** en la pantalla de instalación. El detalle queda en `~/.claudedroid/install.log`.
 - **Actualizar Claude Code:** el launcher del instalador lo revisa una vez por día; para forzarlo, `claude --update-now`.
 
 ## Seguridad

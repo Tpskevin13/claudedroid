@@ -16,8 +16,10 @@ import java.io.OutputStream;
  * Claudedroid: prepara lo que necesita cada sesión. Se llama cada vez que el bootstrap
  * está listo y sobrescribe los archivos, así una actualización de la app los renueva.
  * <ul>
- *   <li>assets/claudedroid.sh → $PREFIX/etc/profile.d/: instala y abre Claude Code.</li>
+ *   <li>assets/claudedroid.sh → $PREFIX/etc/profile.d/: abre Claude Code en cada sesión.</li>
+ *   <li>assets/install-claude.sh → files/claudedroid/: lo usa {@link ClaudedroidInstaller}.</li>
  *   <li>assets/proot/* → files/proot/: ver {@link ClaudedroidProot}.</li>
+ *   <li>~/.hushlogin: oculta el mensaje de bienvenida de Termux.</li>
  * </ul>
  */
 public final class ClaudedroidSetup {
@@ -28,10 +30,21 @@ public final class ClaudedroidSetup {
 
     private ClaudedroidSetup() {}
 
+    /** Script que instala Claude Code (ruta real). */
+    static File getInstallScript() {
+        return new File(TermuxConstants.TERMUX_FILES_DIR_PATH, "claudedroid/install-claude.sh");
+    }
+
     public static void setup(Context context) {
         try {
             copyAsset(context, "claudedroid.sh",
                 new File(TermuxConstants.TERMUX_PREFIX_DIR_PATH, "etc/profile.d/claudedroid.sh"));
+            copyAsset(context, "install-claude.sh", getInstallScript());
+
+            File hushLogin = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".hushlogin");
+            File home = hushLogin.getParentFile();
+            if (home != null && (home.isDirectory() || home.mkdirs()) && !hushLogin.exists() && !hushLogin.createNewFile())
+                Logger.logError(LOG_TAG, "No se pudo crear " + hushLogin);
 
             File prootDir = new File(ClaudedroidProot.getProotDirPath());
             for (String name : PROOT_FILES)
