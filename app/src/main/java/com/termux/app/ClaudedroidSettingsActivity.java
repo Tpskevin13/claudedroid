@@ -333,7 +333,7 @@ public class ClaudedroidSettingsActivity extends Activity {
 
         mCard = new LinearLayout(this);
         mCard.setOrientation(LinearLayout.VERTICAL);
-        mCard.setBackgroundResource(R.drawable.claudedroid_card);
+        mCard.setBackgroundResource(R.drawable.claudedroid_settings_card);
         mCard.setClipToOutline(true); // the rows' ripple keeps the rounded corners
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.setMargins(dp(16), 0, dp(16), 0);
