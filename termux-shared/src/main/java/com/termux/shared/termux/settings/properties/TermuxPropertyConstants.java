@@ -326,7 +326,9 @@ public final class TermuxPropertyConstants {
     /** Defines the key for extra keys */
     public static final String KEY_EXTRA_KEYS =  "extra-keys"; // Default: "extra-keys"
     //public static final String DEFAULT_IVALUE_EXTRA_KEYS = "[[ESC, TAB, CTRL, ALT, {key: '-', popup: '|'}, DOWN, UP]]"; // Single row
-    public static final String DEFAULT_IVALUE_EXTRA_KEYS = "[['ESC','/',{key: '-', popup: '|'},'HOME','UP','END','PGUP'], ['TAB','CTRL','ALT','LEFT','DOWN','RIGHT','PGDN']]"; // Double row
+    // Claudedroid: one row with only the keys Claude Code needs.
+    // ESC interrupts, TAB completes, Shift+Tab cycles the permission mode, CTRL for Ctrl+C/Ctrl+R, arrows for menus and history.
+    public static final String DEFAULT_IVALUE_EXTRA_KEYS = "[['ESC','/','TAB',{macro: 'SHIFT TAB', display: '\u21E7TAB'},'CTRL','LEFT','UP','DOWN','RIGHT']]"; // Single row
 
     /** Defines the key for extra keys style */
     public static final String KEY_EXTRA_KEYS_STYLE =  "extra-keys-style"; // Default: "extra-keys-style"
