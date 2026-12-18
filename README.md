@@ -6,6 +6,15 @@
 
 <p align="center">An Android app that opens straight into <strong>Claude Code</strong>: no terminal setup, no commands.</p>
 
+<p align="center">
+  <a href="https://github.com/Tpskevin13/claudedroid/releases/latest"><img src="https://img.shields.io/github/v/release/Tpskevin13/claudedroid?color=D97757&label=release" alt="Latest release"></a>
+  <a href="https://github.com/Tpskevin13/claudedroid/releases"><img src="https://img.shields.io/github/downloads/Tpskevin13/claudedroid/total?color=D97757" alt="Downloads"></a>
+  <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white" alt="Android 8+">
+  <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="License GPLv3"></a>
+  <a href="https://github.com/Tpskevin13/claudedroid/stargazers"><img src="https://img.shields.io/github/stars/Tpskevin13/claudedroid?style=flat&color=yellow" alt="Stars"></a>
+  <a href="https://ko-fi.com/kevindibella"><img src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
+</p>
+
 <p align="center"><a href="https://tpskevin13.github.io/claudedroid/"><strong>Installation guide</strong></a> · <a href="../../releases/latest">Download</a></p>
 
 ## What it is
@@ -113,6 +122,14 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 Claude Code is an agent that runs commands on your phone. Read the original project's
 [security section](https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone)
 before giving it more access (storage, Termux:API, ADB).
+
+## 💖 Support
+
+If Claudedroid saved you the hassle of setting up Claude Code on your phone, consider buying me a coffee:
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/kevindibella)
+
+You can also support the project for free by giving it a ⭐ **star** on GitHub: [github.com/Tpskevin13/claudedroid](https://github.com/Tpskevin13/claudedroid). It helps other people find it.
 
 ## License and credits
 
