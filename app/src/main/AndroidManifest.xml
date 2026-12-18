@@ -318,6 +318,20 @@
             android:name="com.sec.android.support.multiwindow"
             android:value="true" />
 
+        <!-- Claudedroid: Claude uses the phone (chat panel > Phone control; off until the user turns it on). -->
+        <service
+            android:name=".app.ClaudedroidPhoneService"
+            android:exported="true"
+            android:label="@string/claudedroid_phone_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/claudedroid_phone_service" />
+        </service>
+
         <!-- Claudedroid: home screen widget (open the chat, talk, new chat). -->
         <receiver
             android:name=".app.ClaudedroidWidget"

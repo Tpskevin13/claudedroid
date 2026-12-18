@@ -13,6 +13,7 @@ import android.os.Build;
 public class ClaudedroidChatReceiver extends BroadcastReceiver {
 
     private static final String ACTION_ANSWER = "com.claudedroid.ANSWER_PERMISSION";
+    private static final String ACTION_STOP_PHONE = "com.claudedroid.STOP_PHONE";
     private static final String EXTRA_REQUEST_ID = "request_id";
     private static final String EXTRA_ALLOW = "allow";
 
@@ -27,8 +28,21 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
         return PendingIntent.getBroadcast(context, allow ? 1 : 0, intent, flags);
     }
 
+    /** Stop of the "Claude can use the phone" notification: turns phone control off. */
+    static PendingIntent stopPhone(Context context) {
+        Intent intent = new Intent(context, ClaudedroidChatReceiver.class).setAction(ACTION_STOP_PHONE);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getBroadcast(context, 2, intent, flags);
+    }
+
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (ACTION_STOP_PHONE.equals(intent.getAction())) {
+            ClaudedroidPhone.setEnabled(context, false);
+            ClaudedroidChat.get(context).interrupt(); // whatever it was doing on the phone
+            return;
+        }
         if (!ACTION_ANSWER.equals(intent.getAction())) return;
         String requestId = intent.getStringExtra(EXTRA_REQUEST_ID);
         boolean allow = intent.getBooleanExtra(EXTRA_ALLOW, false);

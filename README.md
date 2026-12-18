@@ -122,6 +122,9 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 - **Updates:** Settings says when there is a new Claudedroid and installs it from the app (the download is
   checked against GitHub's SHA-256), and updates Claude Code with one tap.
 - **Chat usage:** Settings → Appearance can show the chat's tokens and cost under the project name.
+- **Phone control (optional):** from the chat's session panel, Claude can see the screen, tap, swipe, type and
+  open apps when you ask (Android accessibility; each action asks first, nothing while the phone is locked).
+- **Session panel:** the working folder (files, copy path) and its Git branch, next to New chat.
 - **More settings:** text size, send with Enter, keep the screen on while Claude works, vibrate when it ends,
   and free the space used by attachments.
 - **Stop an answer:** the send button turns into a stop button while Claude is working.
@@ -136,8 +139,8 @@ Claude Code is an agent that runs commands on your phone. Read the original proj
 [security section](https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone)
 before giving it more access (storage, Termux:API, ADB).
 
-**Virus scan.** Every APK is checked before release. v1.6: Windows Defender found no threats.
-SHA-256 of `claudedroid-v1.6-arm64.apk`: `433764de473a40421e347843d1293c60099ba1e0d021aa48c85cd97a06ad91fb`
+**Virus scan.** Every APK is checked before release. v1.7: Windows Defender found no threats.
+SHA-256 of `claudedroid-v1.7-arm64.apk`: `c3198e0e4ada6a4baec4f06840a4077997c761e46c55b685b6dbb573cc9f9a16`
 
 v1.1 was scanned with
 [VirusTotal](https://www.virustotal.com/gui/file/81fb05590bf8df54ffb3b76530d8d41bb461d4b41027f96f977da41de9863750). Two engines out of 65 flag it, both as a *tool*, not as malware:

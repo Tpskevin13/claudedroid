@@ -135,7 +135,7 @@ final class ClaudedroidChat {
     private static final String KEY_EFFORT = "effort";
     private static final String KEY_PHRASES = "phrases";
 
-    private static ClaudedroidChat sInstance;
+    private static volatile ClaudedroidChat sInstance;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     /** Writes to claude's stdin off the main thread, in order. */
@@ -184,6 +184,13 @@ final class ClaudedroidChat {
             sInstance.load();
         }
         return sInstance;
+    }
+
+    /** The app's context once the chat exists (the phone server needs it), or null. */
+    @Nullable
+    static Context appContext() {
+        ClaudedroidChat chat = sInstance;
+        return chat == null ? null : chat.mContext;
     }
 
     List<Item> getItems() { return mItems; }
@@ -596,6 +603,8 @@ final class ClaudedroidChat {
         // Attached files are kept there: Claude reads them without asking.
         command.add("--add-dir");
         command.add(ClaudedroidProot.toVirtualPath(ClaudedroidImages.getAttachmentsDirectory().getAbsolutePath()));
+        // Chat panel > Phone control: the phone's tools (an MCP server inside the app).
+        command.addAll(ClaudedroidPhone.claudeArguments(mContext));
         if (mSessionId != null) {
             command.add("--resume");
             command.add(mSessionId);
@@ -790,7 +799,7 @@ final class ClaudedroidChat {
             } else if ("tool_use".equals(type)) {
                 JSONObject input = block.optJSONObject("input");
                 Item item = new Item(Type.TOOL, describeTool(input));
-                item.tool = block.optString("name");
+                item.tool = toolLabel(block.optString("name"));
                 item.toolUseId = block.optString("id");
                 item.toolInput = input != null ? limit(input.toString()) : null;
                 addItem(item);
@@ -864,7 +873,7 @@ final class ClaudedroidChat {
                 detail = firstQuestion(input);
             }
             Item item = new Item(Type.PERMISSION, detail);
-            item.tool = request.optString("display_name", toolName);
+            item.tool = toolName.startsWith(PHONE_TOOL) ? toolLabel(toolName) : request.optString("display_name", toolName);
             item.toolName = toolName;
             item.requestId = requestId;
             item.input = input;
@@ -965,10 +974,35 @@ final class ClaudedroidChat {
         return first == null ? "" : first.optString("question");
     }
 
+    private static final String PHONE_TOOL = "mcp__" + ClaudedroidPhone.SERVER + "__";
+
+    /** "mcp__phone__tap" → "Phone · tap", in the app's language; other tools keep their name. */
+    private String toolLabel(String name) {
+        if (!name.startsWith(PHONE_TOOL)) return name;
+        int action;
+        switch (name.substring(PHONE_TOOL.length())) {
+            case "screenshot": action = com.termux.R.string.claudedroid_phone_tool_screenshot; break;
+            case "read_screen": action = com.termux.R.string.claudedroid_phone_tool_read; break;
+            case "tap": action = com.termux.R.string.claudedroid_phone_tool_tap; break;
+            case "long_press": action = com.termux.R.string.claudedroid_phone_tool_long_press; break;
+            case "swipe": action = com.termux.R.string.claudedroid_phone_tool_swipe; break;
+            case "type": action = com.termux.R.string.claudedroid_phone_tool_type; break;
+            case "press": action = com.termux.R.string.claudedroid_phone_tool_press; break;
+            case "open_app": action = com.termux.R.string.claudedroid_phone_tool_open; break;
+            case "list_apps": action = com.termux.R.string.claudedroid_phone_tool_apps; break;
+            default: return name;
+        }
+        return ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_phone_tool,
+            ClaudedroidLocale.getString(mContext, action));
+    }
+
     /** Short description of a tool call: the file, command, pattern or address it works on. */
     private static String describeTool(@Nullable JSONObject input) {
         if (input == null) return "";
-        for (String key : new String[]{"command", "file_path", "notebook_path", "pattern", "url", "query", "description", "prompt"}) {
+        // The phone's tools: where it taps, or what it types or opens.
+        if (input.has("x") && input.has("y")) return "(" + input.optInt("x") + ", " + input.optInt("y") + ")";
+        if (input.has("x1")) return "(" + input.optInt("x1") + ", " + input.optInt("y1") + ") → (" + input.optInt("x2") + ", " + input.optInt("y2") + ")";
+        for (String key : new String[]{"command", "file_path", "notebook_path", "pattern", "url", "query", "description", "prompt", "text", "name", "key"}) {
             String value = input.optString(key, "");
             if (!value.isEmpty()) {
                 value = shortenPath(value);

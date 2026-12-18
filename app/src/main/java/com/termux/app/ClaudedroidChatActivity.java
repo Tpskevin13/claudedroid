@@ -36,6 +36,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.FileProvider;
 
 import com.termux.R;
+import com.termux.shared.termux.shell.ClaudedroidProot;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -206,6 +207,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             });
         }
         setUpDrawer();
+        setUpPanel();
         // Settings opens with everything already found out (account, versions).
         mInput.postDelayed(() -> ClaudedroidSettingsActivity.prefetch(this), 4000);
 
@@ -246,6 +248,10 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         }
         mChat.setListener(this);
         rebuild();
+        // Back from the Accessibility settings: the phone row shows whether it is on now.
+        updatePanelButton();
+        if (isPanelOpen()) fillPanel();
+        ClaudedroidPhone.updateIndicator(this);
     }
 
     @Override
@@ -678,8 +684,224 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     @Override
     public void onBackPressed() {
-        if (mDrawer != null && mDrawer.isDrawerOpen(androidx.core.view.GravityCompat.START)) closeDrawer();
+        if (isPanelOpen()) closePanel();
+        else if (mDrawer != null && mDrawer.isDrawerOpen(androidx.core.view.GravityCompat.START)) closeDrawer();
         else super.onBackPressed();
+    }
+
+    // ---------------------------------------------------------------- session panel
+
+    /** Unfolds under the top bar: the working folder, its Git branch and phone control. */
+    private LinearLayout mPanel;
+    private View mPanelScrim;
+    private ImageButton mPanelButton;
+
+    private void setUpPanel() {
+        mPanel = findViewById(R.id.claudedroid_panel);
+        mPanelScrim = findViewById(R.id.claudedroid_panel_scrim);
+        mPanelButton = findViewById(R.id.claudedroid_chat_panel_button);
+        mPanelButton.setOnClickListener(v -> {
+            if (isPanelOpen()) closePanel();
+            else openPanel();
+        });
+        mPanelScrim.setOnClickListener(v -> closePanel());
+        updatePanelButton();
+    }
+
+    private boolean isPanelOpen() {
+        return mPanel != null && mPanel.getVisibility() == View.VISIBLE;
+    }
+
+    /** The sliders get a dot while Claude can use the phone. */
+    private void updatePanelButton() {
+        if (mPanelButton == null) return;
+        boolean active = ClaudedroidPhone.isEnabled(this);
+        mPanelButton.setImageResource(active ? R.drawable.claudedroid_ic_tune_active : R.drawable.claudedroid_ic_tune);
+        mPanelButton.setContentDescription(getString(active ? R.string.claudedroid_panel_active : R.string.claudedroid_panel));
+    }
+
+    private void openPanel() {
+        hideKeyboard();
+        if (mDrawer != null && mDrawer.isDrawerOpen(androidx.core.view.GravityCompat.START)) closeDrawer();
+        fillPanel();
+        mPanelScrim.setVisibility(View.VISIBLE);
+        mPanelScrim.setAlpha(0f);
+        mPanelScrim.animate().alpha(1f).setDuration(180).start();
+        mPanel.setVisibility(View.VISIBLE);
+        // It unfolds from the button, at the top right.
+        mPanel.post(() -> {
+            mPanel.setPivotX(mPanel.getWidth() - dp(60));
+            mPanel.setPivotY(0);
+        });
+        mPanel.setAlpha(0f);
+        mPanel.setScaleY(0.6f);
+        mPanel.setScaleX(0.92f);
+        mPanel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+
+    private void closePanel() {
+        if (!isPanelOpen()) return;
+        mPanelScrim.animate().alpha(0f).setDuration(150).withEndAction(() -> mPanelScrim.setVisibility(View.GONE)).start();
+        mPanel.animate().alpha(0f).scaleY(0.6f).scaleX(0.92f).setDuration(150)
+            .withEndAction(() -> mPanel.setVisibility(View.GONE)).start();
+    }
+
+    private void fillPanel() {
+        mPanel.removeAllViews();
+        ClaudedroidProjects.Project project = mChat.getProject();
+        File directory = project.getDirectory();
+        String claudePath = ClaudedroidProot.toVirtualPath(directory.getAbsolutePath());
+
+        TextView header = newText(12, R.attr.cdTextSecondary);
+        header.setText(R.string.claudedroid_panel_title);
+        header.setLetterSpacing(0.06f);
+        header.setPadding(dp(20), dp(6), dp(20), dp(4));
+        mPanel.addView(header);
+
+        // The folder Claude works in: tap to see its files, the copy button copies the path.
+        ImageButton copy = new ImageButton(this);
+        copy.setImageDrawable(ClaudedroidTheme.icon(this, R.drawable.claudedroid_ic_copy, ClaudedroidTheme.color(this, R.attr.cdTextSecondary)));
+        copy.setBackgroundResource(R.drawable.claudedroid_drawer_row);
+        copy.setContentDescription(getString(R.string.claudedroid_panel_copy));
+        copy.setOnClickListener(v -> {
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("path", claudePath));
+            Toast.makeText(this, R.string.claudedroid_panel_copied, Toast.LENGTH_SHORT).show();
+        });
+        mPanel.addView(panelRow(R.drawable.claudedroid_ic_folder, getString(R.string.claudedroid_panel_folder),
+            folderText(project), copy, () -> {
+                closePanel();
+                ClaudedroidFiles.show(this, directory);
+            }));
+
+        String branch = gitBranch(directory);
+        if (branch != null)
+            mPanel.addView(panelRow(R.drawable.claudedroid_ic_branch, getString(R.string.claudedroid_panel_branch), branch, null, null));
+
+        View divider = new View(this);
+        divider.setBackgroundColor(ClaudedroidTheme.color(this, R.attr.cdTrack));
+        LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2));
+        line.setMargins(dp(20), dp(6), dp(20), dp(6));
+        mPanel.addView(divider, line);
+
+        // Phone control.
+        boolean enabled = ClaudedroidPhone.isEnabled(this);
+        boolean service = ClaudedroidPhone.isServiceOn(this);
+        android.widget.Switch control = panelSwitch(enabled);
+        View phone = panelRow(R.drawable.claudedroid_ic_phone_control, getString(R.string.claudedroid_phone_title),
+            getString(!enabled ? R.string.claudedroid_phone_off : service ? R.string.claudedroid_phone_on : R.string.claudedroid_phone_needs_service),
+            control, () -> {
+                if (!enabled) confirmPhoneControl();
+                else if (!service) explainAccessibility();
+                else {
+                    ClaudedroidPhone.setEnabled(this, false);
+                    updatePanelButton();
+                    fillPanel();
+                }
+            });
+        if (enabled && !service)
+            ((TextView) phone.findViewWithTag("text")).setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+        mPanel.addView(phone);
+        if (enabled) {
+            boolean ask = ClaudedroidPhone.isAsk(this);
+            mPanel.addView(panelRow(R.drawable.claudedroid_ic_lock, getString(R.string.claudedroid_phone_ask),
+                getString(ask ? R.string.claudedroid_phone_ask_on : R.string.claudedroid_phone_ask_off), panelSwitch(ask), () -> {
+                    ClaudedroidPhone.setAsk(this, !ask);
+                    fillPanel();
+                }));
+        }
+    }
+
+    /** "~/projects/app", or "~ · personal folder" for General. */
+    private String folderText(ClaudedroidProjects.Project project) {
+        String path = ClaudedroidChat.shortenPath(project.path);
+        return "~".equals(path) ? "~ · " + getString(R.string.claudedroid_panel_home) : path;
+    }
+
+    /** A row of the panel: icon, title, text and something at the end (a switch, a button). */
+    private View panelRow(int icon, String title, String text, @Nullable View end, @Nullable Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(56));
+        if (action != null) {
+            row.setBackgroundResource(R.drawable.claudedroid_drawer_row); // before the padding: its inset would replace it
+            row.setOnClickListener(v -> action.run());
+        }
+        row.setPadding(dp(20), dp(8), dp(12), dp(8));
+        ImageView image = new ImageView(this);
+        image.setImageResource(icon);
+        LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(dp(22), dp(22));
+        imageParams.setMarginEnd(dp(16));
+        row.addView(image, imageParams);
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView titleView = newText(15, R.attr.cdText);
+        titleView.setText(title);
+        texts.addView(titleView);
+        TextView textView = newText(12, R.attr.cdTextSecondary);
+        textView.setText(text);
+        textView.setTag("text");
+        texts.addView(textView);
+        row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        if (end != null) {
+            LinearLayout.LayoutParams endParams = end instanceof ImageButton
+                ? new LinearLayout.LayoutParams(dp(40), dp(40)) : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            endParams.setMarginStart(dp(8));
+            row.addView(end, endParams);
+        }
+        return row;
+    }
+
+    private android.widget.Switch panelSwitch(boolean checked) {
+        android.widget.Switch swtch = new android.widget.Switch(this);
+        swtch.setChecked(checked);
+        swtch.setClickable(false); // the whole row toggles it
+        swtch.setFocusable(false);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            int orange = androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange);
+            int[][] states = {{android.R.attr.state_checked}, {}};
+            swtch.setThumbTintList(new android.content.res.ColorStateList(states, new int[]{orange, ClaudedroidTheme.color(this, R.attr.cdTextSecondary)}));
+            swtch.setTrackTintList(new android.content.res.ColorStateList(states, new int[]{orange, ClaudedroidTheme.color(this, R.attr.cdTrack)}));
+        }
+        return swtch;
+    }
+
+    /** The branch of the folder's Git repository ("main"), or null when it is not one. */
+    @Nullable
+    private static String gitBranch(File directory) {
+        File head = new File(directory, ".git/HEAD");
+        if (!head.isFile()) return null;
+        String text = ClaudedroidTheme.readFile(head);
+        if (text == null) return null;
+        text = text.trim();
+        if (text.startsWith("ref: refs/heads/")) return text.substring("ref: refs/heads/".length());
+        return text.length() >= 7 ? text.substring(0, 7) : null; // a commit, not a branch
+    }
+
+    /** What phone control means, before turning it on. */
+    private void confirmPhoneControl() {
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_phone_confirm_title)
+            .setMessage(R.string.claudedroid_phone_confirm)
+            .setPositiveButton(R.string.claudedroid_phone_turn_on, (d, w) -> {
+                ClaudedroidPhone.setEnabled(this, true);
+                updatePanelButton();
+                fillPanel();
+                if (!ClaudedroidPhone.isServiceOn(this)) explainAccessibility();
+            })
+            .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+            .show();
+    }
+
+    /** Android only lets the user turn on an accessibility service, in its settings. */
+    private void explainAccessibility() {
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_phone_service_title)
+            .setMessage(R.string.claudedroid_phone_service_steps)
+            .setPositiveButton(R.string.claudedroid_phone_open_accessibility, (d, w) -> ClaudedroidPhone.openAccessibilitySettings(this))
+            .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+            .show();
     }
 
     /** The menu's rows: actions on top, the chats, then terminal and settings with the account. */
@@ -1142,7 +1364,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         switch (usage) {
             case ClaudedroidOptions.USAGE_TOKENS: text = tokens > 0 ? tokensText : ""; break;
             case ClaudedroidOptions.USAGE_COST: text = cost > 0 ? costText : ""; break;
-            case ClaudedroidOptions.USAGE_BOTH: text = tokens > 0 || cost > 0 ? tokensText + "  ·  " + costText : ""; break;
+            case ClaudedroidOptions.USAGE_BOTH: text = tokens > 0 || cost > 0 ? tokensText + " · " + costText : ""; break;
             default: text = "";
         }
         mUsage.setText(text);

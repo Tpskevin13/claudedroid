@@ -30,6 +30,7 @@ final class ClaudedroidNotifications {
     private static final int REPLY_ID = 1703;
     private static final int PERMISSION_ID = 1704;
     private static final int LOGIN_ID = 1705;
+    private static final int PHONE_ID = 1706;
     private static final String CHANNEL_PROGRESS = "claudedroid_install_progress";
     private static final String CHANNEL_STATUS = "claudedroid_install_status";
     private static final String CHANNEL_CHAT = "claudedroid_chat";
@@ -85,6 +86,26 @@ final class ClaudedroidNotifications {
                     .setContentText(ClaudedroidLocale.getString(context, R.string.claudedroid_notification_hidden))
                     .build());
         return builder;
+    }
+
+    // ---------------------------------------------------------------- phone control
+
+    /** While Claude can use the phone: always visible, with Stop. */
+    static void notifyPhoneControl(Context context) {
+        createChannels(context);
+        notify(context, PHONE_ID, new NotificationCompat.Builder(context, CHANNEL_WORKING)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(ClaudedroidLocale.getString(context, R.string.claudedroid_phone_notification))
+            .setContentText(ClaudedroidLocale.getString(context, R.string.claudedroid_phone_notification_text))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(resumeApp(context))
+            .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_phone_stop), ClaudedroidChatReceiver.stopPhone(context))
+            .build());
+    }
+
+    static void cancelPhoneControl(Context context) {
+        NotificationManagerCompat.from(context).cancel(PHONE_ID);
     }
 
     // ---------------------------------------------------------------- chat
