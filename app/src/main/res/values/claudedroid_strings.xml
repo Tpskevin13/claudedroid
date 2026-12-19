@@ -287,6 +287,8 @@
     <string name="claudedroid_drawer_recent">Recent chats</string>
     <string name="claudedroid_drawer_projects">Projects</string>
     <string name="claudedroid_drawer_no_results">No chats found</string>
+    <string name="claudedroid_drawer_more">Show %1$d more</string>
+    <string name="claudedroid_drawer_less">Show less</string>
     <!-- v1.4 -->
     <string name="claudedroid_settings_security">SECURITY</string>
     <string name="claudedroid_security_lock">Lock Claudedroid</string>
@@ -433,7 +435,7 @@
     <string name="claudedroid_idea_project_next">What could I improve in this project?</string>
     <string name="claudedroid_news_title">New in Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Got it</string>
-    <string name="claudedroid_news_text">- **MCP servers**: in the session panel, add a server (its address and a token) and Claude can use its tools.\n- **Remote Control**: from the panel, use this phone\'s session from claude.ai/code or the Claude app on another device (separate conversations).\n- **Web link**: from the panel, a link that opens this same chat in any browser, anywhere. Each time it has a new key; stop it when you are done.\n- **Instructions for Claude**: write the project\'s CLAUDE.md from the panel; in General they apply to every chat.\n- **GitHub**: Settings → Account → Connect GitHub, so Claude can clone, commit and push.\n- **Reply from the notification** when Claude answers with the app closed.\n- **Saved messages**: + → Saved messages, or hold one of yours → Save as a quick message.</string>
+    <string name="claudedroid_news_text">- **Chats by project**: the side menu groups your chats under General and each project; open a chat of any project from there.\n- **A better web link page**: a side bar with General and your projects and their chats, search, full Markdown (tables, lists, code with a Copy button), pictures and files, mode, model and effort, and what each tool did.\n- **On the web page too**: notifications when Claude finishes or asks, a light or dark theme, text size, and Install as an app (it works while that link lasts).\n- **Fixes**: long answers no longer cut short on the web page; Remote Control and the web link clean up what an earlier run left behind if Android closed the app.</string>
     <string name="claudedroid_message_read">Read aloud</string>
     <string name="claudedroid_message_stop_reading">Stop reading</string>
     <string name="claudedroid_options_speak">Read answers aloud</string>
@@ -485,12 +487,12 @@
     <string name="claudedroid_remote_notification">Remote Control is on</string>
     <string name="claudedroid_remote_notification_text">Use this phone\'s Claude from claude.ai or the Claude app</string>
     <string name="claudedroid_web_title">Web link</string>
-    <string name="claudedroid_web_off">Use this same chat from any browser</string>
+    <string name="claudedroid_web_off">Use your chats from any browser</string>
     <string name="claudedroid_web_starting">Preparing the link…</string>
     <string name="claudedroid_web_on">On · anyone with the link can use it</string>
     <string name="claudedroid_web_failed">The web link stopped</string>
     <string name="claudedroid_web_failed_text">The link needs internet. The first time it also installs cloudflared, Cloudflare\'s tunnel. What happened:</string>
-    <string name="claudedroid_web_explain">Makes a link to this chat that opens in any browser, on your computer or anywhere in the world, through a free Cloudflare tunnel. Whoever opens it can write to Claude, which then works on this phone with your files and your account.\n\nShare it only with people you trust, and stop it when you are done: each time you turn it on there is a new link and the old one stops working. The first time it installs cloudflared (about 30 MB).</string>
+    <string name="claudedroid_web_explain">Makes a link that opens your Claudedroid chats in any browser, on your computer or anywhere in the world, through a free Cloudflare tunnel. Whoever opens it can write to Claude, which then works on this phone with your files and your account.\n\nShare it only with people you trust, and stop it when you are done: each time you turn it on there is a new link and the old one stops working. The first time it installs cloudflared (about 30 MB).</string>
     <string name="claudedroid_web_start">Make the link</string>
     <string name="claudedroid_web_open">Open in the browser</string>
     <string name="claudedroid_web_copy">Copy the link</string>

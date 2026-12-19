@@ -284,6 +284,8 @@
     <string name="claudedroid_drawer_recent">Chats recientes</string>
     <string name="claudedroid_drawer_projects">Proyectos</string>
     <string name="claudedroid_drawer_no_results">No hay chats con eso</string>
+    <string name="claudedroid_drawer_more">Ver %1$d más</string>
+    <string name="claudedroid_drawer_less">Ver menos</string>
     <!-- v1.4 -->
     <string name="claudedroid_settings_security">SEGURIDAD</string>
     <string name="claudedroid_security_lock">Bloquear Claudedroid</string>
@@ -430,7 +432,7 @@
     <string name="claudedroid_idea_project_next">¿Qué podría mejorar de este proyecto?</string>
     <string name="claudedroid_news_title">Novedades de Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Entendido</string>
-    <string name="claudedroid_news_text">- **Servidores MCP**: en el panel de la sesión agregás un servidor (su dirección y un token) y Claude puede usar sus herramientas.\n- **Remote Control**: desde el panel, usá la sesión de este celular desde claude.ai/code o la app de Claude en otro dispositivo (en conversaciones aparte).\n- **Enlace web**: desde el panel, un enlace que abre este mismo chat en cualquier navegador, desde cualquier lugar. Cada vez tiene una clave nueva; detenelo al terminar.\n- **Instrucciones para Claude**: escribí el CLAUDE.md del proyecto desde el panel; en General valen para todos los chats.\n- **GitHub**: Configuración → Cuenta → Conectar GitHub, para que Claude pueda clonar, hacer commit y push.\n- **Responder desde el aviso** cuando Claude contesta con la app cerrada.\n- **Mensajes guardados**: + → Mensajes guardados, o mantené apretado uno tuyo → Guardar como mensaje rápido.</string>
+    <string name="claudedroid_news_text">- **Chats por proyecto**: el menú lateral agrupa tus chats en General y en cada proyecto; desde ahí abrís un chat de cualquier proyecto.\n- **Mejor página del enlace web**: barra lateral con General, tus proyectos y sus chats, búsqueda, Markdown completo (tablas, listas, código con botón Copiar), fotos y archivos, modo, modelo y esfuerzo, y qué hizo cada herramienta.\n- **También en la página web**: avisos cuando Claude termina o pide permiso, tema claro u oscuro, tamaño de letra e Instalar como app (sirve mientras dure ese enlace).\n- **Arreglos**: las respuestas largas ya no se cortan en la página web; Remote Control y el enlace web limpian lo que quedó de antes si Android cerró la app.</string>
     <string name="claudedroid_message_read">Leer en voz alta</string>
     <string name="claudedroid_message_stop_reading">Dejar de leer</string>
     <string name="claudedroid_options_speak">Leer las respuestas en voz alta</string>
@@ -482,12 +484,12 @@
     <string name="claudedroid_remote_notification">Remote Control activo</string>
     <string name="claudedroid_remote_notification_text">Usá el Claude de este celular desde claude.ai o la app de Claude</string>
     <string name="claudedroid_web_title">Enlace web</string>
-    <string name="claudedroid_web_off">Usá este mismo chat desde cualquier navegador</string>
+    <string name="claudedroid_web_off">Usá tus chats desde cualquier navegador</string>
     <string name="claudedroid_web_starting">Preparando el enlace…</string>
     <string name="claudedroid_web_on">Activo · cualquiera con el enlace puede usarlo</string>
     <string name="claudedroid_web_failed">El enlace web se detuvo</string>
     <string name="claudedroid_web_failed_text">El enlace necesita internet. La primera vez también instala cloudflared, el túnel de Cloudflare. Lo que pasó:</string>
-    <string name="claudedroid_web_explain">Crea un enlace a este chat que se abre en cualquier navegador, en tu compu o en cualquier parte del mundo, con un túnel gratis de Cloudflare. Quien lo abra puede escribirle a Claude, que trabaja en este celular con tus archivos y tu cuenta.\n\nCompartilo solo con quien confíes y detenelo al terminar: cada vez que lo activás hay un enlace nuevo y el anterior deja de funcionar. La primera vez instala cloudflared (unos 30 MB).</string>
+    <string name="claudedroid_web_explain">Crea un enlace que abre tus chats de Claudedroid en cualquier navegador, en tu compu o en cualquier parte del mundo, con un túnel gratis de Cloudflare. Quien lo abra puede escribirle a Claude, que trabaja en este celular con tus archivos y tu cuenta.\n\nCompartilo solo con quien confíes y detenelo al terminar: cada vez que lo activás hay un enlace nuevo y el anterior deja de funcionar. La primera vez instala cloudflared (unos 30 MB).</string>
     <string name="claudedroid_web_start">Crear el enlace</string>
     <string name="claudedroid_web_open">Abrir en el navegador</string>
     <string name="claudedroid_web_copy">Copiar el enlace</string>

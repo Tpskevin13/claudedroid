@@ -84,6 +84,43 @@ final class ClaudedroidImages {
         }
     }
 
+    /**
+     * Moves a file received from the web link into the attachments folder with its name, in a
+     * folder of its own; returns its path, or null. Not on the main thread.
+     */
+    @Nullable
+    static String storeFile(File source, String name) {
+        name = name.replaceAll("[/\\\\:*?\"<>|\\x00-\\x1f]", "_").trim();
+        if (name.isEmpty() || name.matches("\\.+")) name = "file";
+        if (name.length() > 120) name = name.substring(name.length() - 120);
+        File file = new File(new File(getDirectory(), UUID.randomUUID().toString().substring(0, 8)), name);
+        //noinspection ResultOfMethodCallIgnored
+        file.getParentFile().mkdirs();
+        if (source.renameTo(file)) return file.getAbsolutePath();
+        try (InputStream in = new java.io.FileInputStream(source); OutputStream out = new FileOutputStream(file)) {
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+            return file.getAbsolutePath();
+        } catch (Exception e) {
+            Logger.logDebug(LOG_TAG, "Could not store the file: " + e.getMessage());
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+            return null;
+        }
+    }
+
+    /** Whether a path is a file inside the attachments folder (paths from the web link are checked). */
+    static boolean isAttachment(String path) {
+        try {
+            File file = new File(path).getCanonicalFile();
+            String folder = getDirectory().getCanonicalPath() + File.separator;
+            return file.isFile() && file.getPath().startsWith(folder);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /** Copies the picture; returns the new file's path, or null if it is not a picture. Not on the main thread. */
     @Nullable
     static String importImage(Context context, Uri uri) {

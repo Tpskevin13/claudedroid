@@ -106,6 +106,30 @@ final class ClaudedroidProcess {
         }
     }
 
+    /**
+     * Ends processes of this app left from before it was closed (Android kills the app, not
+     * what it started): those whose command line contains match. Not on the main thread.
+     */
+    static void killOrphans(String match) {
+        File[] entries = new File("/proc").listFiles();
+        if (entries == null) return;
+        int self = android.os.Process.myPid();
+        for (File entry : entries) {
+            int pid;
+            try { pid = Integer.parseInt(entry.getName()); } catch (NumberFormatException e) { continue; }
+            if (pid == self) continue;
+            try (java.io.FileInputStream in = new java.io.FileInputStream(new File(entry, "cmdline"))) {
+                byte[] bytes = new byte[4096];
+                int count = in.read(bytes);
+                if (count <= 0) continue;
+                String command = new String(bytes, 0, count, java.nio.charset.StandardCharsets.UTF_8).replace('\0', ' ');
+                if (command.contains(match)) android.os.Process.sendSignal(pid, 15);
+            } catch (Exception ignored) {
+                // another user's process, or already gone
+            }
+        }
+    }
+
     /** The processes below root, from minDepth levels down (1: its children), deepest last. */
     private static List<Integer> descendants(int root, int minDepth) {
         List<Integer> result = new ArrayList<>();

@@ -656,6 +656,12 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     }
 
     @Override
+    public void onSettingsChanged() {
+        updateMode();
+        updateModel();
+    }
+
+    @Override
     public void onModelsChanged() {
         updateModel();
         if (mModelSheet != null && mModelSheet.isShowing()) {
@@ -1243,43 +1249,75 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         fillChats();
     }
 
-    /** The open chat and the earlier ones of this project, filtered by the search box. */
+    /** Projects whose whole list of chats the menu shows (the others show the newest few). */
+    private final java.util.Set<String> mExpandedProjects = new java.util.HashSet<>();
+    private static final int DRAWER_CHATS = 5;
+
+    /**
+     * The chats of every project, grouped: the open project first, then General and the others.
+     * Each group has its open chat and its earlier ones, filtered by the search box.
+     */
     private void fillChats() {
         mDrawerChats.removeAllViews();
         String query = mDrawerSearch.getText().toString().trim().toLowerCase();
-        if (!mChat.getItems().isEmpty() && query.isEmpty()) {
-            String title = mChat.getTitle();
-            View current = drawerRow(0, title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : title, null, this::closeDrawer);
-            current.setSelected(true);
-            mDrawerChats.addView(current);
-        }
-        for (ClaudedroidChat.Saved saved : mChat.getHistory()) {
-            if (!query.isEmpty() && !saved.text.contains(query)) continue;
-            View row = drawerRow(0, saved.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : saved.title, null, () -> {
-                closeDrawer();
-                if (mChat.isBusy()) Toast.makeText(this, R.string.claudedroid_history_busy, Toast.LENGTH_LONG).show();
-                else if (!mChat.openSaved(saved)) Toast.makeText(this, R.string.claudedroid_history_unreadable, Toast.LENGTH_LONG).show();
-            });
-            row.setOnLongClickListener(v -> {
-                new ClaudedroidSheet(this, saved.title)
-                    .option(getString(R.string.claudedroid_history_rename), null, false, () -> renameSaved(saved))
-                    .icon(R.drawable.claudedroid_ic_edit)
-                    .option(getString(R.string.claudedroid_export), getString(R.string.claudedroid_export_text), false,
-                        () -> shareChat(mChat.export(saved), saved.title))
-                    .icon(R.drawable.claudedroid_ic_share)
-                    .option(getString(R.string.claudedroid_history_delete), null, false, () -> new AlertDialog.Builder(this)
-                        .setMessage(R.string.claudedroid_history_delete_confirm)
-                        .setPositiveButton(R.string.claudedroid_history_delete, (d, w) -> {
-                            mChat.deleteSaved(saved);
-                            fillChats();
-                        })
-                        .setNegativeButton(R.string.claudedroid_chat_cancel, null)
-                        .show())
-                    .icon(R.drawable.claudedroid_ic_delete)
-                    .show();
-                return true;
-            });
-            mDrawerChats.addView(row);
+        ClaudedroidProjects.Project currentProject = mChat.getProject();
+        List<ClaudedroidProjects.Project> projects = ClaudedroidProjects.list(this);
+        for (int i = 0; i < projects.size(); i++)
+            if (projects.get(i).id.equals(currentProject.id)) projects.add(0, projects.remove(i));
+
+        for (ClaudedroidProjects.Project project : projects) {
+            boolean current = project.id.equals(currentProject.id);
+            List<View> rows = new ArrayList<>();
+            if (current) {
+                if (!mChat.getItems().isEmpty() && (query.isEmpty() || mChat.getTitle().toLowerCase().contains(query))) {
+                    String title = mChat.getTitle();
+                    View row = drawerRow(0, title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : title, null, this::closeDrawer);
+                    row.setSelected(true);
+                    rows.add(row);
+                }
+            } else {
+                ClaudedroidChat.Saved open = ClaudedroidChat.openChatOf(project.id);
+                if (open != null && (query.isEmpty() || open.text.contains(query)))
+                    rows.add(drawerRow(0, open.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : open.title, null,
+                        () -> openChatIn(project, "open")));
+            }
+            for (ClaudedroidChat.Saved saved : ClaudedroidChat.getHistory(project.id)) {
+                if (!query.isEmpty() && !saved.text.contains(query)) continue;
+                View row = drawerRow(0, saved.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : saved.title, null,
+                    () -> openChatIn(project, saved.file.getName()));
+                row.setOnLongClickListener(v -> {
+                    savedChatOptions(saved);
+                    return true;
+                });
+                rows.add(row);
+            }
+            if (rows.isEmpty() && !(current && query.isEmpty())) continue;
+
+            TextView header = newText(12, R.attr.cdTextSecondary);
+            header.setText(project.isGeneral() ? getString(R.string.claudedroid_project_general) : project.name);
+            header.setTypeface(Typeface.DEFAULT_BOLD);
+            header.setAllCaps(true);
+            header.setPadding(dp(20), dp(mDrawerChats.getChildCount() == 0 ? 6 : 16), dp(20), dp(4));
+            mDrawerChats.addView(header);
+            if (rows.isEmpty()) {
+                TextView empty = newText(14, R.attr.cdTextSecondary);
+                empty.setText(R.string.claudedroid_history_empty);
+                empty.setPadding(dp(20), dp(4), dp(20), dp(8));
+                mDrawerChats.addView(empty);
+                continue;
+            }
+            boolean all = !query.isEmpty() || mExpandedProjects.contains(project.id) || rows.size() <= DRAWER_CHATS + 1;
+            for (int i = 0; i < rows.size() && (all || i < DRAWER_CHATS); i++) mDrawerChats.addView(rows.get(i));
+            if (query.isEmpty() && rows.size() > DRAWER_CHATS + 1) {
+                boolean expanded = mExpandedProjects.contains(project.id);
+                View more = drawerRow(0, expanded ? getString(R.string.claudedroid_drawer_less)
+                    : getString(R.string.claudedroid_drawer_more, rows.size() - DRAWER_CHATS), null, () -> {
+                    if (!mExpandedProjects.remove(project.id)) mExpandedProjects.add(project.id);
+                    fillChats();
+                });
+                ((TextView) more.findViewWithTag("title")).setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+                mDrawerChats.addView(more);
+            }
         }
         if (mDrawerChats.getChildCount() == 0) {
             TextView empty = newText(14, R.attr.cdTextSecondary);
@@ -1287,6 +1325,33 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             empty.setPadding(dp(20), dp(8), dp(20), dp(8));
             mDrawerChats.addView(empty);
         }
+    }
+
+    /** Opens a chat of any project (its open one, or an earlier one by file name). */
+    private void openChatIn(ClaudedroidProjects.Project project, String key) {
+        closeDrawer();
+        String error = mChat.openChat(project.id, key);
+        if ("busy".equals(error)) Toast.makeText(this, R.string.claudedroid_history_busy, Toast.LENGTH_LONG).show();
+        else if (error != null) Toast.makeText(this, R.string.claudedroid_history_unreadable, Toast.LENGTH_LONG).show();
+    }
+
+    private void savedChatOptions(ClaudedroidChat.Saved saved) {
+        new ClaudedroidSheet(this, saved.title)
+            .option(getString(R.string.claudedroid_history_rename), null, false, () -> renameSaved(saved))
+            .icon(R.drawable.claudedroid_ic_edit)
+            .option(getString(R.string.claudedroid_export), getString(R.string.claudedroid_export_text), false,
+                () -> shareChat(mChat.export(saved), saved.title))
+            .icon(R.drawable.claudedroid_ic_share)
+            .option(getString(R.string.claudedroid_history_delete), null, false, () -> new AlertDialog.Builder(this)
+                .setMessage(R.string.claudedroid_history_delete_confirm)
+                .setPositiveButton(R.string.claudedroid_history_delete, (d, w) -> {
+                    mChat.deleteSaved(saved);
+                    fillChats();
+                })
+                .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+                .show())
+            .icon(R.drawable.claudedroid_ic_delete)
+            .show();
     }
 
     /** A menu row: an icon (0: none, for chats), a title and an optional second line. */
@@ -1307,6 +1372,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         TextView titleView = newText(15, R.attr.cdText);
+        titleView.setTag("title");
         titleView.setText(title);
         titleView.setSingleLine(true);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);

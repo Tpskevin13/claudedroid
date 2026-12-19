@@ -88,6 +88,8 @@ final class ClaudedroidRemote {
             if (previous != null) {
                 try { previous.join(ClaudedroidProcess.STOP_TIMEOUT_MS + 2000); } catch (InterruptedException ignored) {}
             }
+            // One left from before Android closed the app would still serve the folder.
+            ClaudedroidProcess.killOrphans("remote-control --name");
             final Process process;
             try {
                 process = ClaudedroidProcess.startBashIn(app, directory, true, preloadBinds(), "-c", script, "bash", name);

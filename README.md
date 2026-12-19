@@ -96,8 +96,8 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 
 ## Usage
 
-- **Side menu:** the menu button at the top left (or a swipe from the left edge): search and open your chats
-  (long-press to rename or delete), new chat, projects, project files, export, terminal and settings.
+- **Side menu:** the menu button at the top left (or a swipe from the left edge): search and open your chats,
+  grouped under General and each project (long-press to rename or delete), new chat, projects, project files, export, terminal and settings.
 - **Settings** (at the bottom of the side menu): account and log out, theme, language, projects, tools, terminal, about.
 - **Projects:** tap the project name at the top. Each project is a folder with its own chat; Claude works inside it.
 - **Voice:** the microphone in the message box.
@@ -127,8 +127,10 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
   Settings → Chat), and share a chat as a Markdown file from the session panel or the side menu.
 - **Phone control (optional):** from the chat's session panel, Claude can see the screen, tap, swipe, type and
   open apps when you ask (Android accessibility; each action asks first, nothing while the phone is locked).
-- **Web link (optional):** from the session panel, a link that opens this same chat in any browser, through a
-  Cloudflare tunnel. A new key each time, 20 wrong keys stop it, and a notification with Stop stays while it is on.
+- **Web link (optional):** from the session panel, a link that opens your chats in any browser, through a
+  Cloudflare tunnel: projects and chats in a side bar, full Markdown, pictures and files, mode and model, tool
+  details, notifications, and install as an app. A new key each time, 20 wrong keys stop it, and a notification
+  with Stop stays while it is on.
 - **Remote Control:** use this phone's Claude Code from claude.ai/code or the Claude app (Pro or Max).
 - **MCP servers and instructions:** add MCP servers (address and token) and write the project's `CLAUDE.md`
   from the session panel.
@@ -149,8 +151,8 @@ Claude Code is an agent that runs commands on your phone. Read the original proj
 [security section](https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone)
 before giving it more access (storage, Termux:API, ADB).
 
-**Virus scan.** Every APK is checked before release. v1.9: Windows Defender found no threats.
-SHA-256 of `claudedroid-v1.9-arm64.apk`: `88a3f46120ecb7e6c936686b2a30cd28d558ea6a93c44ffb2b2fefcae3a758dd`
+**Virus scan.** Every APK is checked before release. v2.0: Windows Defender found no threats.
+SHA-256 of `claudedroid-v2.0-arm64.apk`: `a69a245aca3571240294f604a328a75cade9c90f0e450b3294771ec5a70ff2bd`
 
 ## Support
 

@@ -53,6 +53,9 @@ final class ClaudedroidChat {
     /** Permission states. */
     static final int PENDING = 0, ALLOWED = 1, DENIED = 2;
 
+    /** Item ids (main thread only). */
+    private static long sNextItemId;
+
     static final class Item {
         final Type type;
         final StringBuilder text = new StringBuilder();
@@ -76,6 +79,10 @@ final class ClaudedroidChat {
         String output;
         boolean toolError;
 
+        /** For the web page: which item it is, and the chat version of its last change. */
+        final long id = ++sNextItemId;
+        long changed;
+
         boolean isQuestion() { return ASK_TOOL.equals(toolName); }
         boolean isPlan() { return PLAN_TOOL.equals(toolName); }
 
@@ -92,6 +99,8 @@ final class ClaudedroidChat {
         void onCleared();
         /** Claude Code sent its list of models. */
         void onModelsChanged();
+        /** The mode, model or effort changed elsewhere (the web link). */
+        default void onSettingsChanged() {}
     }
 
     /** A model Claude Code offers (the same list as /model in the terminal). */
@@ -311,6 +320,7 @@ final class ClaudedroidChat {
         if (effort.equals(getEffort())) return;
         mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_EFFORT, effort).apply();
         restart();
+        settingsChanged();
     }
 
     /** A slash command Claude Code offers (built in, from a plugin or the user's own). */
@@ -376,6 +386,7 @@ final class ClaudedroidChat {
     void setModel(String model) {
         if (model.equals(getModel())) return;
         mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_MODEL, model).apply();
+        settingsChanged();
         if (mProcess == null) return;
         if (!"default".equals(model)) {
             try {
@@ -547,6 +558,12 @@ final class ClaudedroidChat {
         cycleMode();
     }
 
+    /** The mode, model or effort changed: the screen and the web page show it. */
+    private void settingsChanged() {
+        mVersion++;
+        if (mListener != null) mListener.onSettingsChanged();
+    }
+
     /** Next permission mode: Ask → Auto-accept edits → Plan. */
     void cycleMode() {
         mMode = (mMode + 1) % MODES.length;
@@ -556,6 +573,7 @@ final class ClaudedroidChat {
             } catch (JSONException ignored) {}
         }
         save(); // the mode is kept with the chat
+        settingsChanged();
     }
 
     /** New conversation: stops Claude Code and keeps the old one in the history. */
@@ -1047,12 +1065,12 @@ final class ClaudedroidChat {
 
     private void addItem(Item item) {
         mItems.add(item);
-        mVersion++;
+        item.changed = ++mVersion;
         if (mListener != null) mListener.onItemAdded(item);
     }
 
     private void notifyChanged(Item item) {
-        mVersion++;
+        item.changed = ++mVersion;
         if (mListener != null) mListener.onItemChanged(item);
     }
 
@@ -1067,6 +1085,11 @@ final class ClaudedroidChat {
 
     // ---------------------------------------------------------------- web link
 
+    /** Items the web page shows, and how much of a message or a tool line it gets. */
+    private static final int WEB_ITEMS = 200;
+    private static final int WEB_TEXT = 200000;
+    private static final int WEB_TOOL_TEXT = 2000;
+
     long getVersion() { return mVersion; }
 
     /** The pending permission card with this request id, or null. */
@@ -1076,37 +1099,189 @@ final class ClaudedroidChat {
         return null;
     }
 
-    /** The visible chat for the web page (main thread): the last items, and what can be done. */
-    JSONObject webState(int maxItems) throws JSONException {
-        JSONArray items = new JSONArray();
-        int first = Math.max(0, mItems.size() - maxItems);
+    /**
+     * The chat for the web page (main thread): the ids of the items it shows, in order, and the
+     * items that changed after the version it already has (all of them for -1).
+     */
+    JSONObject webState(long known) throws JSONException {
+        JSONArray ids = new JSONArray();
+        JSONObject changed = new JSONObject();
+        int first = Math.max(0, mItems.size() - WEB_ITEMS);
         for (Item item : mItems.subList(first, mItems.size())) {
-            JSONObject entry = new JSONObject()
-                .put("type", item.type.name())
-                .put("text", limit(item.text.toString()))
-                .put("tool", item.tool == null ? "" : item.tool);
-            if (item.type == Type.TOOL && item.toolError) entry.put("error", true);
-            if (item.type == Type.USER && (!item.images.isEmpty() || !item.files.isEmpty()))
-                entry.put("attachments", item.images.size() + item.files.size());
-            if (item.type == Type.PERMISSION) {
-                entry.put("id", item.requestId).put("state", item.permission).put("toolName", item.toolName);
-                JSONArray questions = item.isQuestion() && item.input != null ? item.input.optJSONArray("questions") : null;
-                if (questions != null) {
-                    entry.put("questions", questions);
-                    JSONObject chosen = new JSONObject();
-                    for (Map.Entry<Integer, Set<String>> choice : item.choices.entrySet())
-                        chosen.put(String.valueOf(choice.getKey()), new JSONArray(choice.getValue()));
-                    entry.put("chosen", chosen);
-                }
-            }
-            items.put(entry);
+            ids.put(item.id);
+            if (item.changed > known) changed.put(String.valueOf(item.id), webItem(item));
         }
         return new JSONObject()
             .put("version", mVersion)
             .put("busy", mBusy)
-            .put("title", mTitle != null ? mTitle : title())
-            .put("project", mProject.isGeneral() ? "" : mProject.name)
-            .put("items", items);
+            .put("title", getTitle())
+            .put("project", new JSONObject().put("id", mProject.id).put("name", mProject.name).put("general", mProject.isGeneral()))
+            .put("mode", MODES[mMode])
+            .put("model", getModel())
+            .put("modelName", getModelName())
+            .put("effort", getEffort())
+            .put("ids", ids)
+            .put("items", changed);
+    }
+
+    private static String cut(String text, int max) {
+        return text.length() > max ? text.substring(0, max) + "\n…" : text;
+    }
+
+    private JSONObject webItem(Item item) throws JSONException {
+        JSONObject entry = new JSONObject()
+            .put("type", item.type.name())
+            .put("text", cut(item.text.toString(), item.type == Type.TOOL ? WEB_TOOL_TEXT : WEB_TEXT))
+            .put("tool", item.tool == null ? "" : item.tool);
+        if (item.type == Type.TOOL) {
+            if (item.toolError) entry.put("error", true);
+            if (item.toolInput != null || item.output != null) entry.put("detail", true);
+            if (item.output == null) entry.put("running", true);
+        }
+        if (item.type == Type.USER && (!item.images.isEmpty() || !item.files.isEmpty())) {
+            JSONArray names = new JSONArray();
+            for (String path : item.images) names.put(new File(path).getName());
+            for (String path : item.files) names.put(new File(path).getName());
+            entry.put("attachments", names);
+        }
+        if (item.type == Type.PERMISSION) {
+            entry.put("id", item.requestId).put("state", item.permission).put("toolName", item.toolName);
+            JSONArray questions = item.isQuestion() && item.input != null ? item.input.optJSONArray("questions") : null;
+            if (questions != null) {
+                entry.put("questions", questions);
+                JSONObject chosen = new JSONObject();
+                for (Map.Entry<Integer, Set<String>> choice : item.choices.entrySet())
+                    chosen.put(String.valueOf(choice.getKey()), new JSONArray(choice.getValue()));
+                entry.put("chosen", chosen);
+            }
+        }
+        return entry;
+    }
+
+    /** What a tool line did, for the web page's detail view, or null. */
+    @Nullable JSONObject webToolDetail(long id) throws JSONException {
+        for (Item item : mItems)
+            if (item.id == id && item.type == Type.TOOL)
+                return new JSONObject()
+                    .put("tool", item.tool == null ? "" : item.tool)
+                    .put("input", item.toolInput == null ? "" : item.toolInput)
+                    .put("output", item.output == null ? "" : item.output)
+                    .put("error", item.toolError);
+        return null;
+    }
+
+    /** The models, effort levels and modes the web page can choose from. */
+    JSONObject webOptions() throws JSONException {
+        JSONArray models = new JSONArray();
+        for (Model model : getModels())
+            models.put(new JSONObject().put("value", model.value).put("name", model.name)
+                .put("description", model.description).put("more", model.more));
+        return new JSONObject()
+            .put("models", models)
+            .put("efforts", new JSONArray(getEffortLevels()))
+            .put("modes", new JSONArray(java.util.Arrays.asList(MODES)));
+    }
+
+    /**
+     * Every project (General first) with its chats, for the web page: the open one ("open") and
+     * the earlier ones (their file names). Only those containing query, when there is one.
+     */
+    JSONObject webChats(String query) throws JSONException {
+        String find = query.trim().toLowerCase();
+        JSONArray projects = new JSONArray();
+        for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mContext)) {
+            boolean current = project.id.equals(mProject.id);
+            JSONArray chats = new JSONArray();
+            if (current) {
+                if (!mItems.isEmpty() && (find.isEmpty() || openChatText().contains(find)))
+                    chats.put(new JSONObject().put("key", "open").put("title", getTitle()).put("open", true));
+            } else {
+                Saved open = savedChat(project.id, ClaudedroidProjects.getChatFile(project.id));
+                if (open != null && (find.isEmpty() || open.text.contains(find)))
+                    chats.put(new JSONObject().put("key", "open").put("title", open.title).put("date", open.date).put("open", true));
+            }
+            for (Saved saved : getHistory(project.id)) {
+                if (!find.isEmpty() && !saved.text.contains(find)) continue;
+                chats.put(new JSONObject().put("key", saved.file.getName()).put("title", saved.title).put("date", saved.date));
+            }
+            if (!find.isEmpty() && chats.length() == 0) continue;
+            projects.put(new JSONObject()
+                .put("id", project.id)
+                .put("name", project.name)
+                .put("general", project.isGeneral())
+                .put("current", current)
+                .put("chats", chats));
+        }
+        return new JSONObject().put("projects", projects);
+    }
+
+    private String openChatText() {
+        StringBuilder text = new StringBuilder(getTitle()).append('\n');
+        for (Item item : mItems)
+            if (item.type == Type.USER || item.type == Type.ASSISTANT) text.append(item.text).append('\n');
+        return text.toString().toLowerCase();
+    }
+
+    /** A saved chat file as a history entry, or null when it is empty or unreadable. */
+    @Nullable
+    private static Saved savedChat(String projectId, File file) {
+        if (!file.isFile()) return null;
+        try {
+            JSONObject chat = new JSONObject(ClaudedroidTheme.readFile(file));
+            JSONArray items = chat.optJSONArray("items");
+            if (items == null || items.length() == 0) return null;
+            StringBuilder text = new StringBuilder(chat.optString("title")).append('\n');
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject item = items.optJSONObject(i);
+                String type = item == null ? "" : item.optString("type");
+                if ("USER".equals(type) || "ASSISTANT".equals(type)) text.append(item.optString("text")).append('\n');
+            }
+            return new Saved(projectId, file, chat.optString("title"), chat.optLong("date", file.lastModified()), text.toString().toLowerCase());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @Nullable
+    private ClaudedroidProjects.Project findProject(String projectId) {
+        for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mContext))
+            if (project.id.equals(projectId)) return project;
+        return null;
+    }
+
+    /**
+     * Opens a chat of any project: its open one ("open") or an earlier one (its file name).
+     * Returns null when done, or why not: "busy" while Claude answers, "missing" otherwise.
+     */
+    @Nullable String openChat(String projectId, String key) {
+        if (mBusy) return "busy";
+        ClaudedroidProjects.Project project = findProject(projectId);
+        if (project == null) return "missing";
+        Saved saved = null;
+        if (!"open".equals(key)) {
+            // Only a file of that project's history: the name comes from the browser.
+            if (!key.matches("[0-9]{1,19}\\.json")) return "missing";
+            for (Saved entry : getHistory(project.id)) if (entry.file.getName().equals(key)) saved = entry;
+            if (saved == null) return "missing";
+        }
+        if (!switchProject(project)) return "busy";
+        if (saved != null && !openSaved(saved)) return "missing";
+        return null;
+    }
+
+    /** A new chat in a project (the open one goes to its history). Null when done, or why not. */
+    @Nullable String newChat(String projectId) {
+        if (mBusy) return "busy";
+        ClaudedroidProjects.Project project = findProject(projectId);
+        if (project == null) return "missing";
+        if (!switchProject(project)) return "busy";
+        clear();
+        return null;
+    }
+
+    /** The open chat of another project, for the side menu: null when it is empty. */
+    @Nullable static Saved openChatOf(String projectId) {
+        return savedChat(projectId, ClaudedroidProjects.getChatFile(projectId));
     }
 
     // ---------------------------------------------------------------- saved chat
@@ -1291,13 +1466,15 @@ final class ClaudedroidChat {
 
     /** An earlier chat of the current project. */
     static final class Saved {
+        final String projectId;
         final File file;
         final String title;
         final long date;
         /** Everything written in it, lowercase, for the search. */
         final String text;
 
-        Saved(File file, String title, long date, String text) {
+        Saved(String projectId, File file, String title, long date, String text) {
+            this.projectId = projectId;
             this.file = file;
             this.title = title;
             this.date = date;
@@ -1322,8 +1499,13 @@ final class ClaudedroidChat {
 
     /** Earlier chats of the current project, newest first. */
     List<Saved> getHistory() {
+        return getHistory(mProject.id);
+    }
+
+    /** Earlier chats of a project, newest first. */
+    static List<Saved> getHistory(String projectId) {
         List<Saved> history = new ArrayList<>();
-        File[] files = getHistoryDirectory().listFiles((dir, name) -> name.endsWith(".json"));
+        File[] files = ClaudedroidProjects.getHistoryDirectory(projectId).listFiles((dir, name) -> name.endsWith(".json"));
         if (files == null) return history;
         for (File file : files) {
             try {
@@ -1335,7 +1517,7 @@ final class ClaudedroidChat {
                     String type = item == null ? "" : item.optString("type");
                     if ("USER".equals(type) || "ASSISTANT".equals(type)) text.append(item.optString("text")).append('\n');
                 }
-                history.add(new Saved(file, chat.optString("title"), chat.optLong("date", file.lastModified()),
+                history.add(new Saved(projectId, file, chat.optString("title"), chat.optLong("date", file.lastModified()),
                     text.toString().toLowerCase()));
             } catch (Exception e) {
                 Logger.logDebug(LOG_TAG, "Bad saved chat " + file + ": " + e.getMessage());
