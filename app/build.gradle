@@ -44,8 +44,8 @@ android {
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
         // Claudedroid: short versions (0.4, 0.5...). versionCode must grow on every release.
-        versionCode 136
-        versionName "2.1"
+        versionCode 137
+        versionName "2.2"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
@@ -87,13 +87,29 @@ android {
             storePassword 'xrj45yWGLbsO7W0v'
             keyPassword 'xrj45yWGLbsO7W0v'
         }
+        // Claudedroid: published APKs are signed with the project's own key, kept outside the repo
+        // (~/.claudedroid-signing/keystore.properties, or the file CLAUDEDROID_SIGNING names).
+        // Without it, release builds come out unsigned.
+        def signingFile = file(System.getenv("CLAUDEDROID_SIGNING") ?: System.getProperty("user.home") + "/.claudedroid-signing/keystore.properties")
+        if (signingFile.isFile()) {
+            def signing = new Properties()
+            signingFile.withInputStream { signing.load(it) }
+            release {
+                storeFile file(signing.getProperty("storeFile"))
+                storePassword signing.getProperty("storePassword")
+                keyAlias signing.getProperty("keyAlias")
+                keyPassword signing.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
-            minifyEnabled true
+            // Claudedroid: not shrunk, so the release runs the same code that was tested in debug builds.
+            minifyEnabled false
             shrinkResources false // Reproducible builds
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (signingConfigs.findByName("release") != null) signingConfig signingConfigs.release
         }
 
         debug {

@@ -17,6 +17,10 @@
 
 <p align="center"><a href="https://tpskevin13.github.io/claudedroid/"><strong>Installation guide</strong></a> · <a href="../../releases/latest">Download</a></p>
 
+> **Coming from v2.1 or older?** Uninstall it first. From v2.2 the app is signed with its own key, and Android
+> does not install it over the old one. Uninstalling deletes your chats, your login and the files in Claudedroid's
+> home folder (projects in shared storage stay), so export or copy what you want to keep before.
+
 ## What it is
 
 Claudedroid is a fork of [Termux](https://github.com/termux/termux-app) with its own name, icon and
@@ -151,8 +155,13 @@ Claude Code is an agent that runs commands on your phone. Read the original proj
 [security section](https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone)
 before giving it more access (storage, Termux:API, ADB).
 
-**Virus scan.** Every APK is checked before release. v2.1: Windows Defender found no threats.
-SHA-256 of `claudedroid-v2.1-arm64.apk`: `afb44aa41e8082b3e1d740c052eeb8f441fa4d116c9a34c048ef8c7c8c38e3a5`
+**Signing.** From v2.2, every APK is signed with Claudedroid's own key and is not debuggable, so other apps
+cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read the app's files.
+The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
+(check it with `apksigner verify --print-certs`).
+
+**Virus scan.** Every APK is checked before release. v2.2: Windows Defender found no threats.
+SHA-256 of `claudedroid-v2.2-arm64.apk`: `8c0dede03da5cddbfe6a395ceac22e1b013633782b7abc3ef202ab5cd2b1b65a`
 
 ## Support
 

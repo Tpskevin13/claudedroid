@@ -435,7 +435,7 @@
     <string name="claudedroid_idea_project_next">What could I improve in this project?</string>
     <string name="claudedroid_news_title">New in Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Got it</string>
-    <string name="claudedroid_news_text">- **Remote Control chats on the phone**: what you write from claude.ai or the Claude app now shows in this project\'s chats in the side menu, with Claude\'s answers and what each tool did. A notice tells you when a message arrives.\n- **Go on from the phone**: open one of those chats once you stop Remote Control and keep talking to Claude there.</string>
+    <string name="claudedroid_news_text">- **Signed with Claudedroid\'s own key**: from this version on, updates can only come from this project. Earlier versions used a public test key.\n- **Safer on your phone**: the app is no longer debuggable, so a computer connected over USB or Wi-Fi debugging cannot read your chats or your Claude login.</string>
     <string name="claudedroid_message_read">Read aloud</string>
     <string name="claudedroid_message_stop_reading">Stop reading</string>
     <string name="claudedroid_options_speak">Read answers aloud</string>

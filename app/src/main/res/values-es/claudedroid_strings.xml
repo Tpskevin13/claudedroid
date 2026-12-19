@@ -432,7 +432,7 @@
     <string name="claudedroid_idea_project_next">¿Qué podría mejorar de este proyecto?</string>
     <string name="claudedroid_news_title">Novedades de Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Entendido</string>
-    <string name="claudedroid_news_text">- **Chats de Remote Control en el celular**: lo que escribís desde claude.ai o la app de Claude ahora aparece en los chats de este proyecto en el menú lateral, con las respuestas de Claude y lo que hizo cada herramienta. Un aviso te dice cuándo llega un mensaje.\n- **Seguí desde el celular**: abrí uno de esos chats cuando detengas Remote Control y seguí hablando con Claude ahí.</string>
+    <string name="claudedroid_news_text">- **Firmada con la clave propia de Claudedroid**: desde esta versión, las actualizaciones solo pueden venir de este proyecto. Las anteriores usaban una clave pública de prueba.\n- **Más segura en tu celular**: la app ya no es depurable, así que una compu conectada por depuración USB o Wi-Fi no puede leer tus chats ni tu sesión de Claude.</string>
     <string name="claudedroid_message_read">Leer en voz alta</string>
     <string name="claudedroid_message_stop_reading">Dejar de leer</string>
     <string name="claudedroid_options_speak">Leer las respuestas en voz alta</string>

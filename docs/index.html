@@ -219,7 +219,7 @@
       <a class="btn" href="https://github.com/Tpskevin13/claudedroid">Source code</a>
     </div>
     <p class="release-info" id="release-info">Latest release on GitHub</p>
-    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v2.1: Windows Defender found no threats. <a href="#security">Details</a></p>
+    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v2.2: Windows Defender found no threats. <a href="#security">Details</a></p>
   </header>
 
   <!-- What it is -->
@@ -262,6 +262,7 @@
         <ul>
           <li>Tap <strong>Settings</strong>, turn on <strong>Allow from this source</strong>, go back and tap <strong>Install</strong>.</li>
           <li>If Google Play Protect warns about an unknown app, tap <strong>More details → Install anyway</strong>. The APK is built from the public source code but is not published on the Play Store.</li>
+          <li>Coming from v2.1 or older? Uninstall it first: from v2.2 the app is signed with its own key, and Android does not install it over the old one. Uninstalling deletes your chats, your login and the files in Claudedroid's home folder (projects in shared storage stay), so copy what you want to keep before.</li>
         </ul>
       </li>
       <li>
@@ -455,7 +456,8 @@ cd claudedroid
     <ul style="color:var(--muted)">
       <li>It asks before running commands or editing files unless you change its permission settings. Read what it wants to do before approving.</li>
       <li>With the storage permission it can reach your shared files (photos, downloads…). Do not grant it if you do not need it.</li>
-      <li><strong>Virus scan:</strong> every APK is checked before release. v2.1: Windows Defender found no threats; its SHA-256 is <code style="word-break:break-all">afb44aa41e8082b3e1d740c052eeb8f441fa4d116c9a34c048ef8c7c8c38e3a5</code>.</li>
+      <li><strong>Virus scan:</strong> every APK is checked before release. v2.2: Windows Defender found no threats; its SHA-256 is <code style="word-break:break-all">8c0dede03da5cddbfe6a395ceac22e1b013633782b7abc3ef202ab5cd2b1b65a</code>.</li>
+      <li><strong>Signing:</strong> from v2.2 every APK is signed with Claudedroid's own key and is not debuggable, so other apps cannot pose as an update and a computer with debugging on cannot read the app's files. Certificate SHA-256: <code style="word-break:break-all">52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be</code>.</li>
       <li>Extra access (Termux:API, ADB) gives it control over more of your phone. Read the <a href="https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone">security notes of claude-code-android</a> first.</li>
     </ul>
   </section>
