@@ -257,6 +257,11 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             if (isPanelOpen()) fillPanel();
         };
         ClaudedroidRemote.setListener(linkChanged);
+        ClaudedroidRemote.setMessageListener(() -> {
+            // A message from claude.ai or the Claude app: its chat is in the side menu.
+            if (mDrawer.isDrawerOpen(androidx.core.view.GravityCompat.START)) fillDrawer();
+            Toast.makeText(this, R.string.claudedroid_remote_message, Toast.LENGTH_LONG).show();
+        });
         ClaudedroidWebLink.setListener(linkChanged);
         rebuild();
         // Back from the Accessibility settings: the phone row shows whether it is on now.
@@ -272,6 +277,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         ClaudedroidSecurity.onPause(this);
         mChat.setListener(null);
         ClaudedroidRemote.setListener(null);
+        ClaudedroidRemote.setMessageListener(null);
         ClaudedroidWebLink.setListener(null);
         mVoice.cancel();
     }

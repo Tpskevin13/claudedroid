@@ -435,7 +435,7 @@
     <string name="claudedroid_idea_project_next">What could I improve in this project?</string>
     <string name="claudedroid_news_title">New in Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Got it</string>
-    <string name="claudedroid_news_text">- **Chats by project**: the side menu groups your chats under General and each project; open a chat of any project from there.\n- **A better web link page**: a side bar with General and your projects and their chats, search, full Markdown (tables, lists, code with a Copy button), pictures and files, mode, model and effort, and what each tool did.\n- **On the web page too**: notifications when Claude finishes or asks, a light or dark theme, text size, and Install as an app (it works while that link lasts).\n- **Fixes**: long answers no longer cut short on the web page; Remote Control and the web link clean up what an earlier run left behind if Android closed the app.</string>
+    <string name="claudedroid_news_text">- **Remote Control chats on the phone**: what you write from claude.ai or the Claude app now shows in this project\'s chats in the side menu, with Claude\'s answers and what each tool did. A notice tells you when a message arrives.\n- **Go on from the phone**: open one of those chats once you stop Remote Control and keep talking to Claude there.</string>
     <string name="claudedroid_message_read">Read aloud</string>
     <string name="claudedroid_message_stop_reading">Stop reading</string>
     <string name="claudedroid_options_speak">Read answers aloud</string>
@@ -483,7 +483,8 @@
     <string name="claudedroid_remote_open">Open the session</string>
     <string name="claudedroid_remote_copy">Copy the link</string>
     <string name="claudedroid_remote_stop">Stop Remote Control</string>
-    <string name="claudedroid_remote_note">Its conversations are separate from this chat: they show in claude.ai/code and the Claude app, signed in with the same account. To use this same chat from a browser, use the web link.</string>
+    <string name="claudedroid_remote_note">Its conversations show in claude.ai/code and the Claude app, signed in with the same account, and in this project\'s chats in the side menu, where you can go on from the phone once you stop it. To use this same chat from a browser, use the web link.</string>
+    <string name="claudedroid_remote_message">New message over Remote Control: its chat is in the side menu</string>
     <string name="claudedroid_remote_notification">Remote Control is on</string>
     <string name="claudedroid_remote_notification_text">Use this phone\'s Claude from claude.ai or the Claude app</string>
     <string name="claudedroid_web_title">Web link</string>

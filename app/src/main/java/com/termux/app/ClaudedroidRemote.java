@@ -44,6 +44,21 @@ final class ClaudedroidRemote {
     @Nullable private static Thread sStopping;
     /** Counts starts and stops: a process started for an older one is stopped at once. */
     private static int sGeneration;
+    /** The project it serves: its conversations are copied to that project's chats. */
+    @Nullable private static String sProjectId;
+    @Nullable private static File sDirectory;
+    /** Called on the main thread when a message comes from the other device (the chat screen), or null. */
+    @Nullable private static Runnable sMessageListener;
+    private static final long SYNC_INTERVAL_MS = 4000;
+    private static boolean sSyncing;
+    private static final Runnable sSync = new Runnable() {
+        @Override
+        public void run() {
+            if (!isRunning()) return;
+            syncChats();
+            sHandler.postDelayed(this, SYNC_INTERVAL_MS);
+        }
+    };
 
     private ClaudedroidRemote() {}
 
@@ -65,6 +80,25 @@ final class ClaudedroidRemote {
         sListener = listener;
     }
 
+    static void setMessageListener(@Nullable Runnable listener) {
+        sMessageListener = listener;
+    }
+
+    /** Copies its conversations to the project's chats, in the background (one copy at a time). */
+    private static void syncChats() {
+        String projectId = sProjectId;
+        File directory = sDirectory;
+        if (projectId == null || directory == null || sSyncing) return;
+        sSyncing = true;
+        new Thread(() -> {
+            boolean message = ClaudedroidRemoteChats.sync(projectId, directory);
+            sHandler.post(() -> {
+                sSyncing = false;
+                if (message && sMessageListener != null) sMessageListener.run();
+            });
+        }, "claudedroid-remote-chats").start();
+    }
+
     static void start(Context context, ClaudedroidProjects.Project project, String name) {
         if (isRunning()) return;
         Context app = context.getApplicationContext();
@@ -80,9 +114,13 @@ final class ClaudedroidRemote {
         sUrl = null;
         sError = null;
         sFolder = ClaudedroidChat.shortenPath(project.path);
+        sProjectId = project.id;
+        sDirectory = directory;
         int generation = ++sGeneration;
         Thread previous = sStopping;
         setState(app, State.STARTING);
+        sHandler.removeCallbacks(sSync);
+        sHandler.postDelayed(sSync, SYNC_INTERVAL_MS);
         new Thread(() -> {
             // Claude refuses a second Remote Control in the same folder ("already served").
             if (previous != null) {
@@ -116,6 +154,8 @@ final class ClaudedroidRemote {
         sProcess = null;
         if (process != null) sStopping = ClaudedroidProcess.terminate(process, 2);
         sUrl = null;
+        sHandler.removeCallbacks(sSync);
+        syncChats(); // what came last
         setState(context.getApplicationContext(), State.OFF);
     }
 
@@ -174,6 +214,8 @@ final class ClaudedroidRemote {
             sProcess = null;
             sUrl = null;
             sError = last.isEmpty() ? null : last;
+            sHandler.removeCallbacks(sSync);
+            syncChats();
             setState(context, State.FAILED);
         });
     }

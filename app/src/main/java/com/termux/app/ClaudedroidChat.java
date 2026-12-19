@@ -1029,7 +1029,7 @@ final class ClaudedroidChat {
     }
 
     /** Short description of a tool call: the file, command, pattern or address it works on. */
-    private static String describeTool(@Nullable JSONObject input) {
+    static String describeTool(@Nullable JSONObject input) {
         if (input == null) return "";
         // The phone's tools: where it taps, or what it types or opens.
         if (input.has("x") && input.has("y")) return "(" + input.optInt("x") + ", " + input.optInt("y") + ")";

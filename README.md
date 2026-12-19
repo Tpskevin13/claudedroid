@@ -131,7 +131,7 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
   Cloudflare tunnel: projects and chats in a side bar, full Markdown, pictures and files, mode and model, tool
   details, notifications, and install as an app. A new key each time, 20 wrong keys stop it, and a notification
   with Stop stays while it is on.
-- **Remote Control:** use this phone's Claude Code from claude.ai/code or the Claude app (Pro or Max).
+- **Remote Control:** use this phone's Claude Code from claude.ai/code or the Claude app (Pro or Max). Those conversations also show in the project's chats on the phone.
 - **MCP servers and instructions:** add MCP servers (address and token) and write the project's `CLAUDE.md`
   from the session panel.
 - **GitHub, replies and saved messages:** connect GitHub in Settings → Account, reply from the notification
@@ -151,8 +151,8 @@ Claude Code is an agent that runs commands on your phone. Read the original proj
 [security section](https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone)
 before giving it more access (storage, Termux:API, ADB).
 
-**Virus scan.** Every APK is checked before release. v2.0: Windows Defender found no threats.
-SHA-256 of `claudedroid-v2.0-arm64.apk`: `a69a245aca3571240294f604a328a75cade9c90f0e450b3294771ec5a70ff2bd`
+**Virus scan.** Every APK is checked before release. v2.1: Windows Defender found no threats.
+SHA-256 of `claudedroid-v2.1-arm64.apk`: `afb44aa41e8082b3e1d740c052eeb8f441fa4d116c9a34c048ef8c7c8c38e3a5`
 
 ## Support
 
