@@ -20,6 +20,7 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
     private static final String ACTION_REPLY = "com.claudedroid.REPLY";
     private static final String ACTION_WIDGET_STOP = "com.claudedroid.WIDGET_STOP";
     private static final String ACTION_WIDGET_NEW_CHAT = "com.claudedroid.WIDGET_NEW_CHAT";
+    private static final String ACTION_CANCEL_INSTALL = "com.claudedroid.CANCEL_INSTALL";
     static final String EXTRA_REPLY = "reply";
     private static final String EXTRA_REQUEST_ID = "request_id";
     private static final String EXTRA_ALLOW = "allow";
@@ -77,6 +78,11 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
         return broadcast(context, ACTION_WIDGET_NEW_CHAT, 8);
     }
 
+    /** Cancel of the "Installing Claude Code" notification. */
+    static PendingIntent cancelInstall(Context context) {
+        return broadcast(context, ACTION_CANCEL_INSTALL, 9);
+    }
+
     private static PendingIntent broadcast(Context context, String action, int requestCode) {
         Intent intent = new Intent(context, ClaudedroidChatReceiver.class).setAction(action);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
@@ -95,6 +101,10 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (ACTION_CANCEL_INSTALL.equals(intent.getAction())) {
+            ClaudedroidInstaller.get().cancel();
+            return;
+        }
         if (ACTION_WIDGET_STOP.equals(intent.getAction())) {
             ClaudedroidChat.get(context).interrupt();
             return;
@@ -129,8 +139,9 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
                 ClaudedroidNotifications.notifyReplySent(context, false, text.toString().trim());
                 return;
             }
-            chat.send(text.toString().trim(), new java.util.ArrayList<>(), new java.util.ArrayList<>());
-            ClaudedroidNotifications.notifyReplySent(context, true, text.toString().trim());
+            // When it cannot be sent, the chat notifies why.
+            if (chat.send(text.toString().trim(), new java.util.ArrayList<>(), new java.util.ArrayList<>()))
+                ClaudedroidNotifications.notifyReplySent(context, true, text.toString().trim());
             return;
         }
         if (ACTION_STOP_PHONE.equals(intent.getAction())) {

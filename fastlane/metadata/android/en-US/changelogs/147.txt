@@ -1,0 +1,3 @@
+- Cancel the Claude Code download from the screen or its notification, and go on using the app: terminal, tools and settings. The chat offers to install it when you want.
+- App updates can be cancelled too.
+- Fixed: scheduled tasks that ran twice or stopped with the screen off, project files missing after restoring a backup, and links that stopped answering after an hour.

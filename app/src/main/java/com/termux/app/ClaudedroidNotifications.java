@@ -317,6 +317,7 @@ final class ClaudedroidNotifications {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openApp(context))
+            .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_install_cancel), ClaudedroidChatReceiver.cancelInstall(context))
             .build();
     }
 

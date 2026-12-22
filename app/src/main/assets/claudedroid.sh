@@ -25,6 +25,6 @@ if [ -z "$CLAUDEDROID_ACTIVE" ] && [ -t 0 ] && [ -t 1 ] \
         printf '\033[H\033[2J\033[3J'
         claude
     else
-        echo "Claude Code is not installed. Close Claudedroid and open it again to install it."
+        echo "Claude Code is not installed. Claudedroid's chat offers to install it: tap Install Claude Code there."
     fi
 fi

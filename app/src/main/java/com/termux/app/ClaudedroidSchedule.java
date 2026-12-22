@@ -87,6 +87,14 @@ final class ClaudedroidSchedule {
             return calendar.getTimeInMillis();
         }
 
+        /**
+         * It runs now. That can be up to a minute early (together with another task): its own time
+         * counts as done, or it would run again when that minute comes.
+         */
+        void ran(long now) {
+            last = Math.max(now, next());
+        }
+
         String title() {
             String text = prompt.trim().replaceAll("\\s+", " ");
             return text.length() > 60 ? text.substring(0, 60) + "…" : text;
@@ -167,7 +175,7 @@ final class ClaudedroidSchedule {
         List<Entry> entries = list();
         for (Entry entry : entries) {
             if (!entry.enabled || entry.next() > now + 60_000) continue;
-            entry.last = now;
+            entry.ran(now);
             if (!entry.daily) entry.enabled = false;
             start(context, entry);
         }

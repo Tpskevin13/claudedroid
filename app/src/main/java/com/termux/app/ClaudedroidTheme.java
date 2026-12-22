@@ -338,12 +338,25 @@ final class ClaudedroidTheme {
         }
     }
 
+    /**
+     * Written next to it first and then renamed: if Android closes the app in the middle, the old
+     * file is still there whole, instead of half of the new one.
+     */
     static void writeFile(File file, String content) {
-        //noinspection ResultOfMethodCallIgnored
-        file.getParentFile().mkdirs();
-        try (OutputStream out = new FileOutputStream(file)) {
-            out.write(content.getBytes(StandardCharsets.UTF_8));
+        File temporary = null;
+        try {
+            File target = file.getCanonicalFile(); // a link stays a link
+            File directory = target.getParentFile();
+            //noinspection ResultOfMethodCallIgnored
+            directory.mkdirs();
+            temporary = File.createTempFile("claudedroid-", ".tmp", directory);
+            try (OutputStream out = new FileOutputStream(temporary)) {
+                out.write(content.getBytes(StandardCharsets.UTF_8));
+            }
+            if (!temporary.renameTo(target)) throw new java.io.IOException("could not replace it");
         } catch (Exception e) {
+            if (temporary != null) //noinspection ResultOfMethodCallIgnored
+                temporary.delete();
             Logger.logStackTraceWithMessage(LOG_TAG, "Could not write " + file, e);
         }
     }

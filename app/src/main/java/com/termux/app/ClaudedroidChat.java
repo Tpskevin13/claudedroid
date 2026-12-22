@@ -17,7 +17,6 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -397,7 +396,7 @@ final class ClaudedroidChat {
      * first answer (to "initialize") has it. No message is sent, so it costs nothing.
      */
     void loadModels() {
-        if (mProcess == null && !mBusy && (!hasModelList() || !getCommandsFile().isFile())) startProcess();
+        if (ClaudedroidInstaller.isInstalled() && mProcess == null && !mBusy && (!hasModelList() || !getCommandsFile().isFile())) startProcess();
     }
 
     /** The chosen effort ("low"... "max"), or "" for the model's default. */
@@ -627,10 +626,22 @@ final class ClaudedroidChat {
     /**
      * Sends a message, with pictures (paths from {@link ClaudedroidImages#importImage}) and other
      * files (from {@link ClaudedroidImages#importFile}): Claude gets their paths and reads them.
+     * False when it did not reach Claude (the chat says why).
      */
-    void send(String text, List<String> images, List<String> files) {
-        if (mBusy || text.trim().isEmpty() && images.isEmpty() && files.isEmpty()) return;
-        if (mProcess == null && !startProcess()) return;
+    boolean send(String text, List<String> images, List<String> files) {
+        if (mBusy || text.trim().isEmpty() && images.isEmpty() && files.isEmpty()) return false;
+        if (mProcess == null && !startProcess()) {
+            // The message is kept in the chat, before the reason.
+            Item unsent = new Item(Type.USER, text);
+            unsent.images.addAll(images);
+            unsent.files.addAll(files);
+            addItem(unsent);
+            String reason = mStartError != null ? mStartError : "";
+            addItem(new Item(Type.ERROR, reason));
+            save();
+            if (mListener == null) ClaudedroidNotifications.notifyReply(mContext, true, reason);
+            return false;
+        }
 
         mTurnStart = mItems.size();
         Item item = new Item(Type.USER, text);
@@ -674,6 +685,7 @@ final class ClaudedroidChat {
                 Logger.logStackTraceWithMessage(LOG_TAG, "Could not build the message", e);
             }
         });
+        return true;
     }
 
     /** Stops the current answer, like Esc in the terminal. */
@@ -836,7 +848,15 @@ final class ClaudedroidChat {
 
     // ---------------------------------------------------------------- process
 
+    /** Why Claude Code could not start the last time, or null. */
+    @Nullable private String mStartError;
+
     private boolean startProcess() {
+        mStartError = null;
+        if (!ClaudedroidInstaller.isInstalled()) {
+            mStartError = ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_not_installed_chat);
+            return false;
+        }
         List<String> command = new ArrayList<>();
         // RAM and CPU limits (Settings); file checkpoints so "Undo changes" can restore files;
         // task tools (off by default in print mode) feed the live task list.
@@ -889,8 +909,8 @@ final class ClaudedroidChat {
             process = ClaudedroidProcess.startBashIn(mContext, directory, false, command.toArray(new String[0]));
         } catch (Exception e) {
             Logger.logStackTraceWithMessage(LOG_TAG, "Could not start Claude Code", e);
-            addItem(new Item(Type.ERROR, ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_chat_start_failed)
-                + "\n" + e.getMessage()));
+            mStartError = ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_chat_start_failed)
+                + "\n" + e.getMessage();
             return false;
         }
         mProcess = process;
@@ -911,9 +931,16 @@ final class ClaudedroidChat {
 
     private void stopProcess() {
         Process process = mProcess;
+        final OutputStream stdin = mStdin;
         mProcess = null;
         mStdin = null;
-        if (process != null) process.destroy();
+        if (process != null) {
+            // destroy() alone leaves Claude working inside proot until its answer ends.
+            ClaudedroidProcess.terminate(process, 1);
+            mWriter.execute(() -> {
+                try { stdin.close(); } catch (Exception ignored) {}
+            });
+        }
         failReplies();
         if (!mTasks.isEmpty()) {
             mTasks.clear();
@@ -1814,12 +1841,7 @@ final class ClaudedroidChat {
     /** The visible chat as JSON (pending permission cards are left out: they end with the answer). */
     private void writeChat(File file) {
         try {
-            JSONObject chat = toJson();
-            //noinspection ResultOfMethodCallIgnored
-            file.getParentFile().mkdirs();
-            try (OutputStream out = new FileOutputStream(file)) {
-                out.write(chat.toString().getBytes(StandardCharsets.UTF_8));
-            }
+            ClaudedroidTheme.writeFile(file, toJson().toString());
         } catch (Exception e) {
             Logger.logStackTraceWithMessage(LOG_TAG, "Could not save the chat", e);
         }

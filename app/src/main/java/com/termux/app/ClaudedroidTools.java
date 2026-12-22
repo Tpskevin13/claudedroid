@@ -79,11 +79,13 @@ final class ClaudedroidTools {
         StringBuilder packages = new StringBuilder();
         for (Tool tool : tools) packages.append(' ').append(tool.packages);
         String script = "export DEBIAN_FRONTEND=noninteractive; "
+            + "dpkg --force-confnew --configure -a; " // in case an earlier apt was cut in the middle
             + "apt-get update && apt-get install -y -o Dpkg::Options::=--force-confnew" + packages;
 
         Handler handler = new Handler(Looper.getMainLooper());
         new Thread(() -> {
             int exitCode;
+            ClaudedroidInstaller.awaitIdle(); // the base system, or an installation just cancelled
             File logFile = getLogFile();
             //noinspection ResultOfMethodCallIgnored
             logFile.getParentFile().mkdirs();

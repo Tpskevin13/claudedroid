@@ -219,7 +219,7 @@
       <a class="btn" href="https://github.com/Tpskevin13/claudedroid">Source code</a>
     </div>
     <p class="release-info" id="release-info">Latest release on GitHub</p>
-    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v3.1: Windows Defender found no threats. <a href="#security">Details</a></p>
+    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v3.2: Windows Defender found no threats. <a href="#security">Details</a></p>
   </header>
 
   <!-- What it is -->
@@ -242,7 +242,7 @@
       <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-phone"/></svg></div><h3>64-bit ARM phone</h3><p>Claude Code only runs on <code>arm64</code> (aarch64). Almost every phone from the last few years is.</p></div>
       <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-droid"/></svg></div><h3>Android 8 or newer</h3><p>Tested on recent Android versions. Older than 8 is not supported.</p></div>
       <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-storage"/></svg></div><h3>About 1.2 GB free</h3><p>A full install takes about 1.13 GB: the app (~40 MB), the base system and Claude Code.</p></div>
-      <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-globe"/></svg></div><h3>Internet</h3><p>The first install downloads several hundred MB (Claude Code alone is about 233 MB). Wi-Fi is recommended.</p></div>
+      <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-globe"/></svg></div><h3>Internet</h3><p>The first install downloads several hundred MB (Claude Code alone is about 233 MB). Wi-Fi is recommended. You can cancel it and use the rest of the app without Claude Code.</p></div>
       <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-key"/></svg></div><h3>A Claude account</h3><p>A Claude subscription (Pro or Max) or an Anthropic Console account with API credits.</p></div>
     </div>
   </section>
@@ -470,8 +470,8 @@ cd claudedroid
     <ul style="color:var(--muted)">
       <li>It asks before running commands or editing files unless you change its permission settings. Read what it wants to do before approving.</li>
       <li>With the storage permission it can reach your shared files (photos, downloads…). Do not grant it if you do not need it.</li>
-      <li><strong>Virus scan:</strong> every APK is checked before release. v3.1 (SHA-256 <code style="word-break:break-all">769cdc89aa33e5ce4d3a2235c2d760ffe84796d2d47bc7212ad866a2fc857427</code>): Windows Defender found no threats. On <a href="https://www.virustotal.com/gui/file/769cdc89aa33e5ce4d3a2235c2d760ffe84796d2d47bc7212ad866a2fc857427">VirusTotal</a>, 1 of 66 antivirus engines flag it.</li>
-      <li><strong>About that one detection:</strong> Dr.Web names it <code>Tool.Linux.Proot.1</code>, a "tool" (hacktool) label, not a virus or malware. It is <a href="https://github.com/termux/proot">proot</a>, the open-source program from Termux that Claudedroid includes to run Claude Code in a Linux environment without root. Some engines list it as a tool that could be misused, because it lets programs act as if they were root inside their own folder; it does not give real root access, change the phone's system or reach other apps' data. The other 65 engines find nothing.</li>
+      <li><strong>Virus scan:</strong> every APK is checked before release. v3.2 (SHA-256 <code style="word-break:break-all">23890533e9a5c42af5cf26f7a95c57d98b89fdef88b4c5b17bc1113b365749cc</code>): Windows Defender found no threats. On <a href="https://www.virustotal.com/gui/file/23890533e9a5c42af5cf26f7a95c57d98b89fdef88b4c5b17bc1113b365749cc">VirusTotal</a>, 1 of 58 antivirus engines flag it.</li>
+      <li><strong>About that one detection:</strong> Dr.Web names it <code>Tool.Linux.Proot.1</code>, a "tool" (hacktool) label, not a virus or malware. It is <a href="https://github.com/termux/proot">proot</a>, the open-source program from Termux that Claudedroid includes to run Claude Code in a Linux environment without root. Some engines list it as a tool that could be misused, because it lets programs act as if they were root inside their own folder; it does not give real root access, change the phone's system or reach other apps' data. The other 57 engines find nothing.</li>
       <li><strong>Signing:</strong> from v2.2 every APK is signed with Claudedroid's own key and is not debuggable, so other apps cannot pose as an update and a computer with debugging on cannot read the app's files. Certificate SHA-256: <code style="word-break:break-all">52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be</code>.</li>
       <li>Extra access (Termux:API, ADB) gives it control over more of your phone. Read the <a href="https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone">security notes of claude-code-android</a> first.</li>
     </ul>
@@ -488,7 +488,7 @@ cd claudedroid
     <h2>FAQ</h2>
     <details>
       <summary>Why does one antivirus flag Claudedroid?</summary>
-      <div class="body"><p>On <a href="https://www.virustotal.com/gui/file/769cdc89aa33e5ce4d3a2235c2d760ffe84796d2d47bc7212ad866a2fc857427">VirusTotal</a>, 1 of 66 engines (Dr.Web) flags v3.1 as <code>Tool.Linux.Proot.1</code>. That is <a href="https://github.com/termux/proot">proot</a>, the open-source program Claudedroid uses to run Claude Code in a Linux environment without root. Dr.Web lists it as a tool that could be misused, not as a virus; it cannot give real root access or reach other apps. See <a href="#security">Security</a>.</p></div>
+      <div class="body"><p>On <a href="https://www.virustotal.com/gui/file/23890533e9a5c42af5cf26f7a95c57d98b89fdef88b4c5b17bc1113b365749cc">VirusTotal</a>, 1 of 58 engines (Dr.Web) flags v3.2 as <code>Tool.Linux.Proot.1</code>. That is <a href="https://github.com/termux/proot">proot</a>, the open-source program Claudedroid uses to run Claude Code in a Linux environment without root. Dr.Web lists it as a tool that could be misused, not as a virus; it cannot give real root access or reach other apps. See <a href="#security">Security</a>.</p></div>
     </details>
     <details>
       <summary>Is this an official Anthropic app?</summary>

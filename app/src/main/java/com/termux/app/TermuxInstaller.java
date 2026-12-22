@@ -88,6 +88,10 @@ final class TermuxInstaller {
         int percent() { return count == 0 ? 100 : (int) (100L * pos / count); }
     }
 
+    /** Claudedroid: being extracted, and who waits for it to end. Only touched on the main thread. */
+    private static boolean sExtracting;
+    private static final List<Runnable> sWaiting = new ArrayList<>();
+
     static void setupBootstrapIfNeeded(final Activity activity, final Runnable whenDone) {
         String bootstrapErrorMessage;
         Error filesDirectoryAccessibleError;
@@ -142,6 +146,21 @@ final class TermuxInstaller {
         } else if (FileUtils.fileExists(TERMUX_PREFIX_DIR_PATH, false)) {
             Logger.logInfo(LOG_TAG, "The termux prefix directory \"" + TERMUX_PREFIX_DIR_PATH + "\" does not exist but another file exists at its destination.");
         }
+
+        // Claudedroid: only one at a time. The terminal can open while the installer extracts it.
+        if (sExtracting) {
+            final ProgressDialog waiting = ProgressDialog.show(activity, null, activity.getString(R.string.bootstrap_installer_body), true, false);
+            sWaiting.add(() -> {
+                try {
+                    waiting.dismiss();
+                } catch (RuntimeException e) {
+                    // Activity already dismissed - ignore.
+                }
+                if (!activity.isDestroyed()) setupBootstrapIfNeeded(activity, whenDone);
+            });
+            return;
+        }
+        sExtracting = true;
 
         final ProgressListener progressListener = sProgressListener;
         final ProgressDialog progress = progressListener != null ? null :
@@ -271,6 +290,10 @@ final class TermuxInstaller {
                         } catch (RuntimeException e) {
                             // Activity already dismissed - ignore.
                         }
+                        sExtracting = false;
+                        List<Runnable> waiting = new ArrayList<>(sWaiting);
+                        sWaiting.clear();
+                        for (Runnable next : waiting) next.run();
                     });
                 }
             }

@@ -271,7 +271,8 @@ final class ClaudedroidBackup {
             for (int i = 0; projectList != null && i < projectList.length(); i++) {
                 JSONObject project = projectList.getJSONObject(i);
                 String path = project.optString("path");
-                if (!path.startsWith("~/")) continue; // only folders in the home or shared storage
+                if (path.isEmpty()) continue;
+                // Only folders in the home or the shared storage (where new projects are, with their whole path).
                 File dir = new ClaudedroidProjects.Project(project.getString("id"), "", path).getDirectory().getCanonicalFile();
                 if (isSafeProjectDir(home, dir)) projectDirs.put(project.getString("id"), dir.getPath());
                 else Logger.logError(LOG_TAG, "Skipped the files of a project in " + path);
@@ -280,7 +281,7 @@ final class ClaudedroidBackup {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
                 String name = entry.getName();
-                if (entry.isDirectory() || name.contains("..") || name.contains("\\")) continue;
+                if (entry.isDirectory() || climbs(name) || name.contains("\\")) continue;
                 File target = null;
                 if (name.startsWith("home/")) {
                     String path = name.substring(5);
@@ -324,6 +325,11 @@ final class ClaudedroidBackup {
         for (String part : path.substring(base.length() + 1).split("/"))
             if (part.isEmpty() || part.startsWith(".")) return false;
         return true;
+    }
+
+    /** A ".." folder in the path. Two dots inside a name ("[...slug].tsx") are fine. */
+    static boolean climbs(String name) {
+        return Arrays.asList(name.split("/")).contains("..");
     }
 
     private static boolean allowedHomeFile(String path) {

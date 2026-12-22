@@ -71,7 +71,7 @@
     <string name="claudedroid_setup_install_nonfree">No es software libre</string>
     <string name="claudedroid_setup_install_nonfree_text">Claude Code no es de código abierto y necesita una cuenta de Claude y el servicio en línea de Anthropic. Claudedroid no está hecha por Anthropic.</string>
     <string name="claudedroid_setup_install_yes">Instalar Claude Code</string>
-    <string name="claudedroid_setup_install_no">Ahora no (abrir la terminal)</string>
+    <string name="claudedroid_setup_install_no">Ahora no</string>
 
     <string name="claudedroid_setup_theme_title">Elegí un tema</string>
     <string name="claudedroid_setup_theme_subtitle">Lo podés cambiar después en Configuración.</string>
@@ -504,7 +504,7 @@
     <string name="claudedroid_idea_project_next">¿Qué podría mejorar de este proyecto?</string>
     <string name="claudedroid_news_title">Novedades de Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Entendido</string>
-    <string name="claudedroid_news_text">- **Acceso avanzado** (Configuración): Claude puede ejecutar comandos del sistema, si vos querés.\n- **Con root**: comandos como superusuario, en celulares con Magisk, KernelSU o similar.\n- **Sin root**: comandos con los permisos de adb, mediante la app Shizuku.\n- Los dos vienen apagados, y cada comando espera tu OK en el chat.</string>
+    <string name="claudedroid_news_text">- **Cancelá la descarga de Claude Code** desde la pantalla o su notificación, y seguí usando la app: terminal, herramientas y configuración. El chat ofrece instalarlo cuando quieras.\n- **Las actualizaciones de la app** también se pueden cancelar.\n- **Arreglado**: tareas programadas que corrían dos veces o se frenaban con la pantalla apagada, archivos de proyectos que faltaban al restaurar una copia, y enlaces que dejaban de responder después de una hora.</string>
     <string name="claudedroid_message_read">Leer en voz alta</string>
     <string name="claudedroid_message_stop_reading">Dejar de leer</string>
     <string name="claudedroid_options_speak">Leer las respuestas en voz alta</string>
@@ -831,4 +831,15 @@
     <string name="claudedroid_power_shizuku_get">Conseguir Shizuku</string>
     <string name="claudedroid_power_shizuku_open">Abrir Shizuku</string>
     <string name="claudedroid_power_shizuku_denied">Shizuku no autorizó a Claudedroid</string>
+    <string name="claudedroid_install_cancel">Cancelar la descarga</string>
+    <string name="claudedroid_install_cancel_title">¿Cancelar la descarga?</string>
+    <string name="claudedroid_install_cancel_text">Podés seguir usando Claudedroid: la terminal, las herramientas, la configuración y lo demás. El chat no va a responder hasta que instales Claude Code.</string>
+    <string name="claudedroid_install_keep">Seguir descargando</string>
+    <string name="claudedroid_install_skip">Continuar sin instalar</string>
+    <string name="claudedroid_not_installed">Claude Code no está instalado</string>
+    <string name="claudedroid_not_installed_text">El chat y el inicio de sesión con tu cuenta lo necesitan. Se descarga de internet (unos 230 MB); podés cancelarlo cuando quieras.</string>
+    <string name="claudedroid_not_installed_login">Lo necesitás para iniciar sesión con tu cuenta. Podés guardar una clave API ahora, o hacer este paso más tarde. Tocá acá para instalarlo.</string>
+    <string name="claudedroid_not_installed_chat">Claude Code no está instalado, así que Claude no puede responder. Abrí Claudedroid para instalarlo.</string>
+    <string name="claudedroid_not_installed_tap">Claude Code no está instalado · tocá para instalarlo</string>
+    <string name="claudedroid_update_tap_cancel">tocá para cancelar</string>
 </resources>

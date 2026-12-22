@@ -29,6 +29,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Updates Claudedroid from Settings without opening GitHub: reads the latest release, downloads
@@ -106,15 +107,15 @@ final class ClaudedroidUpdater {
         }
     }
 
-    /** Downloads the APK to the cache and checks its SHA-256, in the background. */
-    static void download(Context context, Release release, Progress progress, Done done) {
+    /** Downloads the APK to the cache and checks its SHA-256, in the background, until cancelled is set. */
+    static void download(Context context, Release release, AtomicBoolean cancelled, Progress progress, Done done) {
         Handler main = new Handler(Looper.getMainLooper());
         Context app = context.getApplicationContext();
         new Thread(() -> {
             File apk = null;
             String error = null;
             try {
-                apk = downloadNow(app, release, percent -> main.post(() -> progress.onProgress(percent)));
+                apk = downloadNow(app, release, percent -> main.post(() -> progress.onProgress(percent)), cancelled);
             } catch (Exception e) {
                 error = e.getMessage() == null ? e.toString() : e.getMessage();
             }
@@ -132,7 +133,8 @@ final class ClaudedroidUpdater {
      * renamed only once its SHA-256 matches, so an interrupted download is never taken for a
      * finished one. The progress (0-100, -1 if unknown) is reported on this thread.
      */
-    static File downloadNow(Context context, Release release, @Nullable Progress progress) throws Exception {
+    static File downloadNow(Context context, Release release, @Nullable Progress progress,
+                            @Nullable AtomicBoolean cancelled) throws Exception {
         synchronized (DOWNLOAD_LOCK) {
             File directory = directory(context);
             File apk = new File(directory, "claudedroid-" + release.tag + ".apk");
@@ -159,6 +161,7 @@ final class ClaudedroidUpdater {
                     long read = 0;
                     int lastPercent = -2, count;
                     while ((count = in.read(buffer)) != -1) {
+                        if (cancelled != null && cancelled.get()) throw new Exception("cancelled");
                         out.write(buffer, 0, count);
                         digest.update(buffer, 0, count);
                         read += count;
@@ -284,7 +287,7 @@ final class ClaudedroidUpdater {
         if (release == null) return true; // no answer: try again later
         if (release.tag.isEmpty() || !isNewer(release.tag, BuildConfig.VERSION_NAME)) return false;
         try {
-            File apk = downloadNow(context, release, null);
+            File apk = downloadNow(context, release, null, null);
             ClaudedroidNotifications.notifyUpdateReady(context, release.tag, apk);
             return false;
         } catch (Exception e) {

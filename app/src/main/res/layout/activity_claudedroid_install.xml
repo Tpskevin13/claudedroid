@@ -56,6 +56,16 @@
             android:gravity="center"
             android:textColor="?attr/cdTextSecondary"
             android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/claudedroid_install_cancel"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/claudedroid_install_cancel"
+            android:textAllCaps="false"
+            android:textColor="?attr/cdTextSecondary" />
     </LinearLayout>
 
     <LinearLayout
@@ -92,5 +102,15 @@
             android:backgroundTint="@color/claudedroid_orange"
             android:text="@string/claudedroid_retry"
             android:textColor="@android:color/white" />
+
+        <Button
+            android:id="@+id/claudedroid_install_skip"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/claudedroid_install_skip"
+            android:textAllCaps="false"
+            android:textColor="?attr/cdTextSecondary" />
     </LinearLayout>
 </LinearLayout>

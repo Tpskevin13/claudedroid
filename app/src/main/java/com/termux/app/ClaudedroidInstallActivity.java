@@ -1,6 +1,7 @@
 package com.termux.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.ClipData;
 import android.content.Intent;
@@ -41,12 +42,15 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
     private View mProgressGroup;
     private View mErrorGroup;
     private TextView mErrorDetail;
+    @Nullable private AlertDialog mCancelDialog;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         ClaudedroidTheme.apply(this);
         super.onCreate(savedInstanceState);
 
+        // Without Claude Code (cancelled): the terminal and the tools still need the base system.
+        if (ClaudedroidInstaller.isSkipped(this)) ClaudedroidInstaller.get().prepareBase(this);
         if (ClaudedroidSetupActivity.nextScreen(this) != null) {
             openNext();
             return;
@@ -64,8 +68,27 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
         mErrorGroup = findViewById(R.id.claudedroid_error_group);
         mErrorDetail = findViewById(R.id.claudedroid_error_detail);
         findViewById(R.id.claudedroid_retry).setOnClickListener(v -> startInstall());
+        findViewById(R.id.claudedroid_install_cancel).setOnClickListener(v -> confirmCancel());
+        findViewById(R.id.claudedroid_install_skip).setOnClickListener(v -> {
+            ClaudedroidInstaller.skip(this);
+            openNext();
+        });
 
         startInstall();
+    }
+
+    private void confirmCancel() {
+        mCancelDialog = new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_install_cancel_title)
+            .setMessage(R.string.claudedroid_install_cancel_text)
+            .setPositiveButton(R.string.claudedroid_install_cancel, (dialog, which) -> ClaudedroidInstaller.get().cancel())
+            .setNegativeButton(R.string.claudedroid_install_keep, null)
+            .show();
+    }
+
+    @Override
+    public void onCancelled() {
+        openNext();
     }
 
     private void startInstall() {
@@ -77,7 +100,10 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
     @Override
     protected void onResume() {
         super.onResume();
-        if (mProgress != null) ClaudedroidInstaller.get().setListener(this);
+        if (mProgress == null) return;
+        // Cancelled from the notification while this screen was not visible.
+        if (ClaudedroidInstaller.isSkipped(this)) openNext();
+        else ClaudedroidInstaller.get().setListener(this);
     }
 
     @Override
@@ -95,6 +121,7 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
 
     @Override
     public void onFinished(boolean success, @Nullable String errorDetail) {
+        if (mCancelDialog != null) mCancelDialog.dismiss(); // nothing left to cancel
         if (success) {
             // A moment at 100% and then the setup (login, tools) or the chat.
             mProgress.postDelayed(this::openNext, 700);

@@ -27,6 +27,7 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Claudedroid: settings. Account (log in, log out), appearance (theme, language), projects,
@@ -552,7 +553,15 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     private void onAppUpdateClicked() {
-        if (sDownloading) return;
+        if (sDownloading) {
+            AtomicBoolean cancel = sCancelDownload;
+            new AlertDialog.Builder(this)
+                .setTitle(R.string.claudedroid_install_cancel_title)
+                .setPositiveButton(R.string.claudedroid_install_cancel, (d, w) -> cancel.set(true))
+                .setNegativeButton(R.string.claudedroid_install_keep, null)
+                .show();
+            return;
+        }
         if (sDownloadedApk != null && sDownloadedApk.isFile()) {
             installUpdate(sDownloadedApk); // already downloaded and checked
             return;
@@ -579,15 +588,21 @@ public class ClaudedroidSettingsActivity extends Activity {
             .show();
     }
 
+    /** Set to stop the update's download. */
+    private static AtomicBoolean sCancelDownload = new AtomicBoolean();
+
     private void downloadUpdate(ClaudedroidUpdater.Release release) {
+        if (sDownloading) return;
         sDownloading = true;
+        AtomicBoolean cancel = sCancelDownload = new AtomicBoolean();
         mAppStatus.setText(R.string.claudedroid_update_downloading_start);
         mAppStatus.setTextColor(ClaudedroidTheme.accent(this));
-        ClaudedroidUpdater.download(this, release,
+        ClaudedroidUpdater.download(this, release, cancel,
             percent -> {
                 ClaudedroidSettingsActivity shown = shown();
                 if (shown != null && percent >= 0)
-                    shown.mAppStatus.setText(shown.getString(R.string.claudedroid_update_downloading, percent));
+                    shown.mAppStatus.setText(shown.getString(R.string.claudedroid_update_downloading, percent)
+                        + "  ·  " + shown.getString(R.string.claudedroid_update_tap_cancel));
             },
             (apk, error) -> {
                 sDownloading = false;
@@ -598,6 +613,10 @@ public class ClaudedroidSettingsActivity extends Activity {
                     return;
                 }
                 if (shown == null) return;
+                if (apk == null && cancel.get()) {
+                    shown.showAppUpdate(shown.mAppStatus, release.tag); // offered again
+                    return;
+                }
                 if (apk == null) {
                     shown.mAppStatus.setText(R.string.claudedroid_update_failed);
                     Toast.makeText(shown, shown.getString(R.string.claudedroid_update_failed) + (error == null ? "" : "\n" + error),
@@ -1110,6 +1129,10 @@ public class ClaudedroidSettingsActivity extends Activity {
 
     private void confirmClaudeUpdate() {
         if (sUpdatingClaude) return;
+        if (!ClaudedroidInstaller.isInstalled()) {
+            ClaudedroidInstaller.askInstall(this);
+            return;
+        }
         new AlertDialog.Builder(this)
             .setTitle(R.string.claudedroid_settings_claude_update)
             .setMessage(R.string.claudedroid_settings_claude_update_text)
@@ -1161,6 +1184,10 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     private void loadClaudeVersion() {
+        if (!ClaudedroidInstaller.isInstalled()) {
+            mClaudeVersion.setText(R.string.claudedroid_not_installed_tap);
+            return;
+        }
         String cached = cache(this).getString(CACHE_VERSION, null);
         if (cached != null) mClaudeVersion.setText(cached + "  ·  " + getString(R.string.claudedroid_settings_claude_tap_update));
         new Thread(() -> {
@@ -1177,6 +1204,7 @@ public class ClaudedroidSettingsActivity extends Activity {
 
     /** "2.1.348 (Claude Code)", or "" if it does not answer. Not on the main thread. */
     static String readClaudeVersion(Context context) {
+        if (!ClaudedroidInstaller.isInstalled()) return "";
         {
             String version = "";
             try {
@@ -1352,7 +1380,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             } catch (Exception ignored) {}
             ClaudedroidBackup.Summary found = summary;
             runOnUiThread(() -> {
-                if (isFinishing()) return;
+                if (isFinishing() || isDestroyed()) return;
                 if (found == null) {
                     Toast.makeText(this, R.string.claudedroid_restore_not_backup, Toast.LENGTH_LONG).show();
                     return;

@@ -173,6 +173,7 @@ final class ClaudedroidPower {
         Context context = ClaudedroidChat.appContext();
         boolean root = ROOT_TOOL.equals(name);
         if (!root && !SHIZUKU_TOOL.equals(name)) return ClaudedroidPhone.error("Unknown tool " + name + ".");
+        if (!root && Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return ClaudedroidPhone.error("Shizuku needs Android 7.");
         if (context == null || !(root ? isRootOn(context) : isShizukuOn(context)))
             return ClaudedroidPhone.error("It is off in Claudedroid (Settings > Advanced access).");
         String command = arguments == null ? "" : arguments.optString("command");

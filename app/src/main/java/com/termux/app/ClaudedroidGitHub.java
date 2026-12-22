@@ -115,6 +115,10 @@ final class ClaudedroidGitHub {
                         } catch (Exception ignored) {}
                     }
                 }
+            } catch (Exception e) {
+                Logger.logDebug(LOG_TAG, "gh output closed: " + e.getMessage());
+            }
+            try {
                 int exit = process.waitFor();
                 sHandler.post(() -> {
                     if (sLogin != process) return; // cancelled
@@ -124,6 +128,9 @@ final class ClaudedroidGitHub {
                     sCodeDialog = null;
                     if (exit == 0) {
                         Toast.makeText(app, app.getString(R.string.claudedroid_github_done, user()), Toast.LENGTH_LONG).show();
+                    } else if (activity.isFinishing() || activity.isDestroyed()) {
+                        Toast.makeText(app, R.string.claudedroid_github_failed, Toast.LENGTH_LONG).show();
+                        return;
                     } else {
                         Logger.logError(LOG_TAG, "gh auth login failed: " + output);
                         new AlertDialog.Builder(activity)
@@ -134,15 +141,19 @@ final class ClaudedroidGitHub {
                     }
                     onDone.run();
                 });
-            } catch (Exception e) {
-                Logger.logDebug(LOG_TAG, "gh output closed: " + e.getMessage());
-            }
+            } catch (InterruptedException ignored) {}
         }, "claudedroid-github").start();
     }
 
     /** The one-time code: copy it and open github.com/login/device, where it is pasted. */
     private static void showCode(Activity activity, AlertDialog dialog, String code) {
-        if (activity.isFinishing() || !dialog.isShowing()) return;
+        if (activity.isFinishing() || activity.isDestroyed() || !dialog.isShowing()) {
+            // Nobody can type the code any more: left waiting, it would block the next login.
+            Process process = sLogin;
+            sLogin = null;
+            if (process != null) ClaudedroidProcess.terminate(process, 1);
+            return;
+        }
         dialog.dismiss(); // "Waiting…" becomes the dialog with the code
         AlertDialog codeDialog = new AlertDialog.Builder(activity)
             .setTitle(R.string.claudedroid_github_title)

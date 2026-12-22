@@ -16,6 +16,9 @@ elif [ -f "$PREFIX/lib/libtermux-exec.so" ]; then
     export LD_PRELOAD="$PREFIX/lib/libtermux-exec.so"
 fi
 
+# An installation cancelled in the middle can leave packages half configured: apt refuses to go on.
+dpkg --force-confnew --configure -a </dev/null >/dev/null 2>&1
+
 echo "[claudedroid] downloading the installer"
 command -v curl >/dev/null 2>&1 || apt-get install -y curl || exit 1
 curl -fsSL --retry 3 "$INSTALLER_URL" -o "$STATE_DIR/install.sh" || exit 1

@@ -32,7 +32,7 @@
 Claudedroid is a fork of [Termux](https://github.com/termux/termux-app) with its own name, icon and
 **its own app id (`com.claudedroid`)**, so it can be installed next to Termux. When you open it:
 
-1. **The first time**, a short setup: pick the language (English or Spanish), choose whether to install Claude Code (nothing is downloaded before you say yes; **Not now** opens the terminal), pick a theme (Dark, Black, Light, Midnight, or the gradient themes Nebula, Aurora, Sunset and Ocean), log in
+1. **The first time**, a short setup: pick the language (English or Spanish), choose whether to install Claude Code (nothing is downloaded before you say yes; you can cancel the download, or choose **Not now**, and use the rest of the app; the chat then offers to install it), pick a theme (Dark, Black, Light, Midnight, or the gradient themes Nebula, Aurora, Sunset and Ocean), log in
    (Claude subscription, Anthropic Console or API key, without touching the terminal) and choose
    optional tools to install (Git, ripgrep, GitHub CLI, Python, Node.js…).
 2. **Meanwhile**, once you chose to install it, it installs Claude Code in the background, with a progress bar,
@@ -228,17 +228,17 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. Latest, v3.1
-(`claudedroid-v3.1-arm64.apk`, SHA-256 `769cdc89aa33e5ce4d3a2235c2d760ffe84796d2d47bc7212ad866a2fc857427`):
+**Virus scan.** Every APK is checked before release. Latest, v3.2
+(`claudedroid-v3.2-arm64.apk`, SHA-256 `23890533e9a5c42af5cf26f7a95c57d98b89fdef88b4c5b17bc1113b365749cc`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 66 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/769cdc89aa33e5ce4d3a2235c2d760ffe84796d2d47bc7212ad866a2fc857427)).
+- **VirusTotal:** 1 of 58 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/23890533e9a5c42af5cf26f7a95c57d98b89fdef88b4c5b17bc1113b365749cc)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
 (`assets/proot/` in the APK) to run Claude Code in a Linux environment without root. Some antivirus engines list
 proot as a tool that could be misused, because it lets programs act as if they were root inside their own folder;
-it does not give real root access, change the phone's system or reach other apps' data. The other 65 engines
+it does not give real root access, change the phone's system or reach other apps' data. The other 57 engines
 find nothing, and neither does Windows Defender. You can check that the file is the same one by comparing its SHA-256.
 
 ## Support

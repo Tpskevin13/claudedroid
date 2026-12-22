@@ -23,18 +23,27 @@ public class ClaudedroidInstallService extends Service {
 
     private PowerManager.WakeLock mWakeLock;
 
+    /** Asked to start and not in the foreground yet: stopping it then would crash the app (Android 8+). */
+    private static boolean sStarting;
+
     static void start(Context context) {
         ContextCompat.startForegroundService(context, new Intent(context, ClaudedroidInstallService.class));
+        sStarting = true;
     }
 
     static void stop(Context context) {
-        context.stopService(new Intent(context, ClaudedroidInstallService.class));
+        if (!sStarting) context.stopService(new Intent(context, ClaudedroidInstallService.class));
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         startForeground(ClaudedroidNotifications.PROGRESS_ID, ClaudedroidNotifications.progress(this, 0,
-            getString(R.string.claudedroid_step_bootstrap)));
+            ClaudedroidLocale.getString(this, R.string.claudedroid_step_bootstrap)));
+        sStarting = false;
+        if (!ClaudedroidInstaller.get().isRunning()) { // ended or cancelled meanwhile
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         if (mWakeLock == null) {
             PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
             mWakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "claudedroid:install");

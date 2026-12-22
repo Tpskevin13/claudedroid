@@ -1,6 +1,7 @@
 package com.termux.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -82,19 +83,28 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         return context.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_SETUP_DONE, false);
     }
 
+    private static final String KEY_LOGIN_PENDING = "login_pending";
+
+    private static boolean isLoginPending(Context context) {
+        return context.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_LOGIN_PENDING, false);
+    }
+
     /**
      * The screen to show when the app opens, or null for the install screen: theme first
      * (installing in the background), then install progress, then login and tools, then the chat.
+     * Without Claude Code (cancelled, or "Not now") it goes on the same, and the chat offers it.
      */
     @Nullable
     static Intent nextScreen(Context context) {
         if (ClaudedroidTheme.getChosen(context) == null)
             return new Intent(context, ClaudedroidSetupActivity.class).putExtra(EXTRA_STEP, STEP_LANGUAGE);
-        if (!ClaudedroidInstaller.isAccepted(context))
+        boolean skipped = ClaudedroidInstaller.isSkipped(context);
+        if (!ClaudedroidInstaller.isAccepted(context) && !skipped)
             return new Intent(context, ClaudedroidSetupActivity.class).putExtra(EXTRA_STEP, STEP_INSTALL);
-        if (!ClaudedroidInstaller.isInstalled() || ClaudedroidInstaller.get().isRunning())
+        if (!ClaudedroidInstaller.isInstalled() && !skipped || ClaudedroidInstaller.get().isRunning())
             return null;
-        if (!isSetupDone(context))
+        // Set up without Claude Code and installed later: the login that was not possible then.
+        if (!isSetupDone(context) || !skipped && isLoginPending(context))
             return new Intent(context, ClaudedroidSetupActivity.class).putExtra(EXTRA_STEP, STEP_LOGIN);
         if (ClaudedroidPc.isNoAccount(context))
             return new Intent(context, ClaudedroidPcActivity.class);
@@ -258,7 +268,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mPrimary.setOnClickListener(v -> {
             if (ClaudedroidLocale.getChosen(this) == null) ClaudedroidLocale.set(this, current);
             if (mSingle) finish();
-            else showStep(ClaudedroidInstaller.isAccepted(this) ? STEP_THEME : STEP_INSTALL);
+            else showStep(ClaudedroidInstaller.isAccepted(this) && !ClaudedroidInstaller.isSkipped(this) ? STEP_THEME : STEP_INSTALL);
         });
     }
 
@@ -266,7 +276,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
 
     /**
      * Claude Code is downloaded from the internet and is not free software: it is installed only
-     * if the user chooses it here. "Not now" is as easy as installing: it opens the terminal.
+     * if the user chooses it here. "Not now" is as easy as installing: the setup goes on without it.
      */
     private void showInstall() {
         mTitle.setText(R.string.claudedroid_setup_install_title);
@@ -285,8 +295,8 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mSecondary.setVisibility(View.VISIBLE);
         mSecondary.setText(R.string.claudedroid_setup_install_no);
         mSecondary.setOnClickListener(v -> {
-            startActivity(new Intent(this, TermuxActivity.class));
-            finish();
+            ClaudedroidInstaller.skip(this);
+            showStep(STEP_THEME);
         });
     }
 
@@ -304,7 +314,8 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
             if (mSingle) {
                 ClaudedroidTheme.writeClaudeSettings(this);
                 finish();
-            } else if (ClaudedroidInstaller.isInstalled() && !ClaudedroidInstaller.get().isRunning()) {
+            } else if (ClaudedroidInstaller.isSkipped(this)
+                || ClaudedroidInstaller.isInstalled() && !ClaudedroidInstaller.get().isRunning()) {
                 showStep(STEP_LOGIN);
             } else {
                 // Still installing (or failed): the install screen shows the progress and Retry.
@@ -395,12 +406,30 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
 
     @Override
     public void onProgress(int percent, String label) {
-        if (isFirstSteps()) setStatus(getString(R.string.claudedroid_setup_installing, percent));
+        if (!isFirstSteps() || !ClaudedroidInstaller.get().isRunning()) return;
+        setStatus(getString(R.string.claudedroid_setup_installing, percent));
+        if (mStep == STEP_INSTALL || mSecondary.getVisibility() == View.VISIBLE) return;
+        mSecondary.setVisibility(View.VISIBLE);
+        mSecondary.setText(R.string.claudedroid_install_cancel);
+        mSecondary.setOnClickListener(v -> new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_install_cancel_title)
+            .setMessage(R.string.claudedroid_install_cancel_text)
+            .setPositiveButton(R.string.claudedroid_install_cancel, (dialog, which) -> ClaudedroidInstaller.get().cancel())
+            .setNegativeButton(R.string.claudedroid_install_keep, null)
+            .show());
+    }
+
+    @Override
+    public void onCancelled() {
+        if (!isFirstSteps()) return;
+        if (mStep != STEP_INSTALL) mSecondary.setVisibility(View.GONE);
+        setStatus(getString(R.string.claudedroid_not_installed));
     }
 
     @Override
     public void onFinished(boolean success, @Nullable String errorDetail) {
         if (!isFirstSteps()) return;
+        if (mStep != STEP_INSTALL) mSecondary.setVisibility(View.GONE); // nothing left to cancel
         setStatus(getString(success ? R.string.claudedroid_setup_installed : R.string.claudedroid_setup_install_failed));
     }
 
@@ -409,6 +438,12 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     private void showLogin() {
         mTitle.setText(R.string.claudedroid_setup_login_title);
         mSubtitle.setText(R.string.claudedroid_setup_login_subtitle);
+        if (!ClaudedroidInstaller.isInstalled()) {
+            // Only Claude Code knows; without it, only an API key can be saved already.
+            if (ClaudedroidLogin.hasApiKey()) showLoggedIn();
+            else showLoginOptions();
+            return;
+        }
         mContent.addView(message(getString(R.string.claudedroid_setup_login_checking)));
         mProgress.setVisibility(View.VISIBLE);
         mPrimary.setEnabled(false);
@@ -439,6 +474,9 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mContent.removeAllViews();
         mProgress.setVisibility(View.GONE);
         setStatus(null);
+        if (!ClaudedroidInstaller.isInstalled())
+            mContent.addView(card(getString(R.string.claudedroid_not_installed),
+                getString(R.string.claudedroid_not_installed_login), v -> ClaudedroidInstaller.askInstall(this)));
         mContent.addView(card(getString(R.string.claudedroid_login_subscription),
             getString(R.string.claudedroid_login_subscription_text),
             v -> startBrowserLogin(ClaudedroidLogin.SUBSCRIPTION)));
@@ -460,6 +498,10 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     }
 
     private void startBrowserLogin(String method) {
+        if (!ClaudedroidInstaller.isInstalled()) { // Claude Code itself does this login
+            ClaudedroidInstaller.askInstall(this);
+            return;
+        }
         mContent.removeAllViews();
         mProgress.setVisibility(View.VISIBLE);
         mContent.addView(message(getString(R.string.claudedroid_login_opening)));
@@ -547,6 +589,8 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
 
     private void afterLogin() {
         mLogin.cancel();
+        if (ClaudedroidInstaller.isInstalled())
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_LOGIN_PENDING, false).apply();
         // The account may have changed: the chat starts Claude Code again with its next message.
         ClaudedroidChat.get(this).restart();
         if (mSingle) finish();
@@ -649,7 +693,9 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
             finish();
             return;
         }
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_SETUP_DONE, true).apply();
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_SETUP_DONE, true)
+            .putBoolean(KEY_LOGIN_PENDING, !ClaudedroidInstaller.isInstalled() && !ClaudedroidLogin.hasApiKey()
+                && !ClaudedroidPc.isNoAccount(this)).apply();
         ClaudedroidTheme.writeClaudeSettings(this);
         startActivity(new Intent(this, ClaudedroidPc.isNoAccount(this) ? ClaudedroidPcActivity.class : ClaudedroidChatActivity.class));
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);

@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 
 import androidx.annotation.Nullable;
 
@@ -41,6 +42,7 @@ public final class ClaudedroidScheduleService extends Service {
     private final ExecutorService mQueue = Executors.newSingleThreadExecutor();
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private int mPending;
+    @Nullable private PowerManager.WakeLock mWakeLock;
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -57,6 +59,12 @@ public final class ClaudedroidScheduleService extends Service {
             return START_NOT_STICKY;
         }
         mPending++;
+        // With the screen off the phone would sleep in the middle of the task.
+        if (mWakeLock == null) {
+            mWakeLock = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "claudedroid:schedule");
+            mWakeLock.setReferenceCounted(false);
+        }
+        mWakeLock.acquire(TimeUnit.MINUTES.toMillis(MAX_MINUTES + 5) * mPending);
         mQueue.execute(() -> {
             run(entry);
             mHandler.post(() -> {
@@ -67,6 +75,10 @@ public final class ClaudedroidScheduleService extends Service {
     }
 
     private void run(ClaudedroidSchedule.Entry entry) {
+        if (!ClaudedroidInstaller.isInstalled()) {
+            ClaudedroidNotifications.notifyScheduleDone(this, entry.title(), getString(R.string.claudedroid_not_installed_chat), true);
+            return;
+        }
         ClaudedroidProjects.Project project = ClaudedroidProjects.general(this);
         for (ClaudedroidProjects.Project candidate : ClaudedroidProjects.list(this))
             if (candidate.id.equals(entry.projectId)) project = candidate;
@@ -190,6 +202,7 @@ public final class ClaudedroidScheduleService extends Service {
     @Override
     public void onDestroy() {
         mQueue.shutdown();
+        if (mWakeLock != null && mWakeLock.isHeld()) mWakeLock.release();
         super.onDestroy();
     }
 

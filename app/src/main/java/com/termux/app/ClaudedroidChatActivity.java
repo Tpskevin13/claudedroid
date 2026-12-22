@@ -323,11 +323,20 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     // ---------------------------------------------------------------- actions
 
+    /** Without Claude Code nothing can be asked: says so, offers to install it, and returns true. */
+    private boolean needsInstall() {
+        if (ClaudedroidInstaller.isInstalled()) return false;
+        hideKeyboard();
+        ClaudedroidInstaller.askInstall(this);
+        return true;
+    }
+
     private void onSendClicked() {
         if (mChat.isBusy()) {
             mChat.interrupt();
             return;
         }
+        if (needsInstall()) return; // the text stays in the box
         mVoice.cancel(); // or the words still being recognized would come back into the box
         ClaudedroidSpeech.stop(); // a new question: the last answer no longer needs reading
         String text = mInput.getText().toString().trim();
@@ -792,6 +801,17 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private void fillIdeas() {
         mIdeas.removeAllViews();
         if (!mChat.getItems().isEmpty()) return;
+        if (!ClaudedroidInstaller.isInstalled()) {
+            TextView install = newText(14, R.attr.cdText);
+            install.setTextColor(ClaudedroidTheme.accent(this));
+            install.setText(R.string.claudedroid_not_installed_tap);
+            install.setBackgroundResource(R.drawable.claudedroid_chip_outline);
+            install.setPadding(dp(16), dp(11), dp(16), dp(11));
+            install.setOnClickListener(v -> needsInstall());
+            LinearLayout.LayoutParams installParams = matchWidth();
+            installParams.bottomMargin = dp(8);
+            mIdeas.addView(install, installParams);
+        }
         int[] ideas;
         if (!mChat.getProject().isGeneral())
             ideas = new int[]{R.string.claudedroid_idea_project_explain, R.string.claudedroid_idea_project_review,
@@ -809,7 +829,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             chip.setBackgroundResource(R.drawable.claudedroid_chip_outline);
             chip.setPadding(dp(16), dp(11), dp(16), dp(11));
             chip.setOnClickListener(v -> {
-                if (mChat.isBusy()) return;
+                if (mChat.isBusy() || needsInstall()) return;
                 mChat.send(text, new ArrayList<>(), new ArrayList<>());
                 scrollToBottom();
             });
@@ -1010,6 +1030,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     }
 
     private void confirmRemote() {
+        if (needsInstall()) return;
         new AlertDialog.Builder(this)
             .setTitle(R.string.claudedroid_remote_title)
             .setMessage(getString(R.string.claudedroid_remote_explain, folderText(mChat.getProject())))
@@ -1882,6 +1903,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     /** The context window and the plan's limits, with "Compact". */
     private void showUsage() {
+        if (needsInstall()) return;
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(24), dp(16), dp(24), dp(4));
@@ -1976,6 +1998,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     /** "Undo changes from here": what would change, then the files go back to before this message. */
     private void confirmRewind(ClaudedroidChat.Item item) {
+        if (needsInstall()) return;
         boolean started = mChat.rewind(item, true, (response, error) -> {
             if (isFinishing()) return;
             if (response == null || !response.optBoolean("canRewind")) {

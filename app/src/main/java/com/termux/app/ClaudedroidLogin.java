@@ -70,13 +70,17 @@ final class ClaudedroidLogin {
     /** The account details from "claude auth status --json". Calls back on the main thread. */
     static void fetchAccount(Context context, AccountCallback callback) {
         Handler handler = new Handler(Looper.getMainLooper());
+        if (!ClaudedroidInstaller.isInstalled()) { // nobody to ask
+            handler.post(() -> callback.onAccount(null));
+            return;
+        }
         final Process[] running = {null};
         final AtomicBoolean answered = new AtomicBoolean();
         // Without network Claude Code can take very long: give up after a while instead of waiting forever.
         handler.postDelayed(() -> {
             if (!answered.compareAndSet(false, true)) return;
             Process process = running[0];
-            if (process != null) process.destroy();
+            if (process != null) ClaudedroidProcess.terminate(process, 1);
             callback.onAccount(null);
         }, STATUS_TIMEOUT_MS);
         new Thread(() -> {
@@ -229,7 +233,7 @@ final class ClaudedroidLogin {
         Process process = mProcess;
         mProcess = null;
         mStdin = null;
-        if (process != null) process.destroy();
+        if (process != null) ClaudedroidProcess.terminate(process, 1); // destroy() alone leaves it running inside proot
     }
 
     // ---------------------------------------------------------------- API key

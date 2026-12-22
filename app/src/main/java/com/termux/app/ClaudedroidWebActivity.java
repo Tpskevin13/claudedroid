@@ -184,6 +184,18 @@ public final class ClaudedroidWebActivity extends Activity {
         return button;
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ClaudedroidSecurity.onResume(this); // the app lock covers this screen too
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        ClaudedroidSecurity.onPause(this);
+    }
+
     private void openInBrowser() {
         String url = mWeb.getUrl();
         if (url == null || url.startsWith("file:")) {

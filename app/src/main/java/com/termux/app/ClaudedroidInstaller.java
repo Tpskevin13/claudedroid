@@ -1,7 +1,9 @@
 package com.termux.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -37,6 +39,8 @@ final class ClaudedroidInstaller {
     interface Listener {
         void onProgress(int percent, String label);
         void onFinished(boolean success, @Nullable String errorDetail);
+        /** The user cancelled it (here or from the notification): the app goes on without Claude Code. */
+        void onCancelled();
     }
 
     private enum State { IDLE, RUNNING, SUCCESS, FAILED }
@@ -82,6 +86,15 @@ final class ClaudedroidInstaller {
     private int mNotifiedPercent = -1;
     private String mNotifiedLabel;
 
+    /** The base system is being extracted: that part is not cancelled, the terminal needs it. */
+    private volatile boolean mBootstrapping;
+    /** Ends a cancelled installer; the next one (and apt) wait for it. */
+    @Nullable private volatile Thread mStopping;
+    /** Goes up with every run and every cancel: what an older run reports is ignored. Guarded by this. */
+    private int mGeneration;
+    /** The running installer. Guarded by this. */
+    @Nullable private Process mProcess;
+
     static synchronized ClaudedroidInstaller get() {
         if (sInstance == null) sInstance = new ClaudedroidInstaller();
         return sInstance;
@@ -95,6 +108,7 @@ final class ClaudedroidInstaller {
 
     private static final String PREFS = "claudedroid_install";
     private static final String KEY_ACCEPTED = "accepted";
+    private static final String KEY_SKIPPED = "skipped";
 
     /**
      * The user chose to install Claude Code in the setup (it is downloaded from the internet and is
@@ -105,7 +119,51 @@ final class ClaudedroidInstaller {
     }
 
     static void setAccepted(Context context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ACCEPTED, true).apply();
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_ACCEPTED, true).putBoolean(KEY_SKIPPED, false).apply();
+    }
+
+    /**
+     * The user cancelled the installation or chose "Not now": the app is used without Claude Code,
+     * and it is not downloaded again until they ask for it ({@link #setAccepted}).
+     */
+    static boolean isSkipped(Context context) {
+        return !isInstalled() && context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SKIPPED, false);
+    }
+
+    /** Goes on without Claude Code. The base system is still prepared: the terminal and the tools need it. */
+    static void skip(Activity activity) {
+        setSkipped(activity);
+        get().prepareBase(activity);
+    }
+
+    private static void setSkipped(Context context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_SKIPPED, true).apply();
+    }
+
+    /** Something needs Claude Code and it is not installed: says so and offers to install it. */
+    static void askInstall(Activity activity) {
+        new AlertDialog.Builder(activity)
+            .setTitle(R.string.claudedroid_not_installed)
+            .setMessage(R.string.claudedroid_not_installed_text)
+            .setPositiveButton(R.string.claudedroid_setup_install_yes, (dialog, which) -> {
+                setAccepted(activity);
+                activity.startActivity(new Intent(activity, ClaudedroidInstallActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            })
+            .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+            .show();
+    }
+
+    /** Waits for the base system and for a cancelled installation to end, before using apt. Not on the main thread. */
+    static void awaitIdle() {
+        ClaudedroidInstaller installer = get();
+        long deadline = System.currentTimeMillis() + 180_000;
+        try {
+            while (installer.mBootstrapping && System.currentTimeMillis() < deadline) Thread.sleep(200);
+            Thread stopping = installer.mStopping;
+            if (stopping != null) stopping.join(120_000);
+        } catch (InterruptedException ignored) {}
     }
 
     static File getLogFile() {
@@ -131,7 +189,7 @@ final class ClaudedroidInstaller {
     /** Starts the installation unless it is already running. Call on the main thread. */
     void start(Activity activity) {
         if (mState == State.RUNNING) return;
-        if (!isAccepted(activity)) return; // only after the user chose it in the setup
+        if (!isAccepted(activity) || isSkipped(activity)) return; // only after the user chose it in the setup
         mContext = activity.getApplicationContext();
         mState = State.RUNNING;
         mPercent = 0;
@@ -141,14 +199,28 @@ final class ClaudedroidInstaller {
         setStep(0, BOOTSTRAP_END, R.string.claudedroid_step_bootstrap);
         ClaudedroidNotifications.cancelStatus(mContext);
         ClaudedroidInstallService.start(mContext);
+        mHandler.removeCallbacks(mTicker); // a run cancelled a moment ago
         mHandler.post(mTicker);
+        bootstrap(activity);
+    }
 
-        TermuxInstaller.sProgressListener = percent -> mHandler.post(() ->
-            mPercent = Math.max(mPercent, percent * BOOTSTRAP_END / 100f));
+    /** Extracts the base system if it is not there, without installing Claude Code. Call on the main thread. */
+    void prepareBase(Activity activity) {
+        if (mState != State.RUNNING && !new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, "bash").exists()) bootstrap(activity);
+    }
+
+    /** The base system, then the installer (unless it was cancelled meanwhile, or never asked for). */
+    private void bootstrap(Activity activity) {
+        if (mBootstrapping) return; // goes on with the installer when it ends
+        mBootstrapping = true;
+        TermuxInstaller.sProgressListener = percent -> mHandler.post(() -> {
+            if (mState == State.RUNNING) mPercent = Math.max(mPercent, percent * BOOTSTRAP_END / 100f);
+        });
         // A failed base system ends the installation with the Retry button (it never calls back).
         TermuxInstaller.sFailureListener = message -> mHandler.post(() -> {
             TermuxInstaller.sProgressListener = null;
             TermuxInstaller.sFailureListener = null;
+            mBootstrapping = false;
             if (mState != State.RUNNING) return;
             String firstLine = message.trim().split("\n", 2)[0];
             finish(false, firstLine.length() > 300 ? firstLine.substring(0, 300) + "…" : firstLine);
@@ -156,9 +228,57 @@ final class ClaudedroidInstaller {
         TermuxInstaller.setupBootstrapIfNeeded(activity, () -> {
             TermuxInstaller.sProgressListener = null;
             TermuxInstaller.sFailureListener = null;
+            mBootstrapping = false;
+            if (mState != State.RUNNING) return; // cancelled, or only the base system was wanted
             mPercent = Math.max(mPercent, BOOTSTRAP_END);
-            new Thread(this::runInstallScript, "claudedroid-install").start();
+            final int generation;
+            synchronized (this) { generation = ++mGeneration; }
+            new Thread(() -> runInstallScript(generation), "claudedroid-install").start();
         });
+    }
+
+    /** Stops the installation and goes on without Claude Code. Call on the main thread. */
+    void cancel() {
+        if (mState != State.RUNNING) return;
+        Process process;
+        synchronized (this) {
+            mGeneration++;
+            process = mProcess;
+            mProcess = null;
+        }
+        mState = State.IDLE;
+        mDownloading = false;
+        mHandler.removeCallbacks(mTicker);
+        setSkipped(mContext);
+        if (process != null) stopAndClean(process);
+        ClaudedroidInstallService.stop(mContext);
+        if (mListener != null) mListener.onCancelled();
+    }
+
+    /** Ends the installer, deletes the half downloaded file and leaves the packages in order. */
+    private void stopAndClean(Process process) {
+        Thread thread = new Thread(() -> {
+            try {
+                ClaudedroidProcess.terminate(process, 1).join();
+                File[] files = getVersionsDirectory().listFiles();
+                if (files != null)
+                    for (File file : files)
+                        if (file.getName().endsWith(".tmp") && !file.delete()) Logger.logError(LOG_TAG, "Could not delete " + file);
+                // apt may have been cut in the middle: without this it refuses to install anything else.
+                Process repair = ClaudedroidProcess.startBash(mContext, true, "-c",
+                    "exec dpkg --force-confnew --configure -a >/dev/null 2>&1");
+                repair.getOutputStream().close();
+                repair.waitFor();
+            } catch (Exception e) {
+                Logger.logStackTraceWithMessage(LOG_TAG, "Could not clean up the cancelled installation", e);
+            }
+        }, "claudedroid-install-stop");
+        mStopping = thread;
+        thread.start();
+    }
+
+    private static File getVersionsDirectory() {
+        return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".local/share/claude/versions");
     }
 
     private void setStep(int floor, int ceiling, int labelRes) {
@@ -204,7 +324,7 @@ final class ClaudedroidInstaller {
 
     /** Size of the binary the installer is downloading (versions/*.tmp). */
     private static long downloadedBytes() {
-        File[] files = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".local/share/claude/versions").listFiles();
+        File[] files = getVersionsDirectory().listFiles();
         long size = 0;
         if (files != null)
             for (File file : files)
@@ -212,13 +332,14 @@ final class ClaudedroidInstaller {
         return size;
     }
 
-    private void onOutputLine(String line) {
+    private void onOutputLine(String line, int generation) {
         for (int i = 0; i < STEPS.length; i++) {
             if (!line.contains((String) STEPS[i][0])) continue;
             int floor = (int) STEPS[i][1];
             int ceiling = i + 1 < STEPS.length ? (int) STEPS[i + 1][1] : 100;
             int labelRes = (int) STEPS[i][2];
             mHandler.post(() -> {
+                if (!isCurrent(generation)) return;
                 mDownloading = floor == DOWNLOAD_START;
                 setStep(floor, ceiling, labelRes);
             });
@@ -226,7 +347,15 @@ final class ClaudedroidInstaller {
         }
     }
 
-    private void runInstallScript() {
+    private synchronized boolean isCurrent(int generation) {
+        return generation == mGeneration;
+    }
+
+    private void runInstallScript(int generation) {
+        awaitIdle(); // the one cancelled before
+        // One left from before Android closed the app would download the same file.
+        ClaudedroidProcess.killOrphans(getInstallScript());
+        if (!isCurrent(generation)) return;
         File logFile = getLogFile();
         //noinspection ResultOfMethodCallIgnored
         logFile.getParentFile().mkdirs();
@@ -235,7 +364,14 @@ final class ClaudedroidInstaller {
 
         try (Writer log = new FileWriter(logFile, false)) {
             Process process = ClaudedroidProcess.startBash(mContext, true,
-                ClaudedroidSetup.getInstallScript().getAbsolutePath());
+                getInstallScript());
+            synchronized (this) {
+                if (generation != mGeneration) { // cancelled while it was starting
+                    stopAndClean(process);
+                    return;
+                }
+                mProcess = process;
+            }
             process.getOutputStream().close();
             try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
@@ -245,7 +381,7 @@ final class ClaudedroidInstaller {
                     log.write(line + "\n");
                     log.flush();
                     if (!line.trim().isEmpty()) lastLine = line.trim();
-                    onOutputLine(line);
+                    onOutputLine(line, generation);
                 }
             }
             exitCode = process.waitFor();
@@ -257,7 +393,17 @@ final class ClaudedroidInstaller {
 
         final boolean success = exitCode == 0 && isInstalled();
         final String detail = success ? null : lastLine;
-        mHandler.post(() -> finish(success, detail));
+        mHandler.post(() -> {
+            synchronized (this) {
+                if (generation != mGeneration) return; // cancelled
+                mProcess = null;
+            }
+            finish(success, detail);
+        });
+    }
+
+    private static String getInstallScript() {
+        return ClaudedroidSetup.getInstallScript().getAbsolutePath();
     }
 
     private void finish(boolean success, @Nullable String detail) {

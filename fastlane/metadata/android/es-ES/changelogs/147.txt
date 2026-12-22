@@ -1,0 +1,3 @@
+- Cancelá la descarga de Claude Code desde la pantalla o su notificación, y seguí usando la app: terminal, herramientas y configuración. El chat ofrece instalarlo cuando quieras.
+- Las actualizaciones de la app también se pueden cancelar.
+- Arreglado: tareas programadas que corrían dos veces o se frenaban con la pantalla apagada, archivos de proyectos que faltaban al restaurar una copia, y enlaces que dejaban de responder después de una hora.
