@@ -219,7 +219,7 @@
       <a class="btn" href="https://github.com/Tpskevin13/claudedroid">Source code</a>
     </div>
     <p class="release-info" id="release-info">Latest release on GitHub</p>
-    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v2.5: Windows Defender found no threats. <a href="#security">Details</a></p>
+    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v2.6: Windows Defender found no threats. <a href="#security">Details</a></p>
   </header>
 
   <!-- What it is -->
@@ -461,7 +461,7 @@ cd claudedroid
     <ul style="color:var(--muted)">
       <li>It asks before running commands or editing files unless you change its permission settings. Read what it wants to do before approving.</li>
       <li>With the storage permission it can reach your shared files (photos, downloads…). Do not grant it if you do not need it.</li>
-      <li><strong>Virus scan:</strong> every APK is checked before release. v2.5 (SHA-256 <code style="word-break:break-all">b2d6a1f60cd54cc8e6404f666544209ad9da5ac43b56b3b6e2f79b1fff4a64ec</code>): Windows Defender found no threats, and <a href="https://www.virustotal.com/gui/file/b2d6a1f60cd54cc8e6404f666544209ad9da5ac43b56b3b6e2f79b1fff4a64ec">VirusTotal</a> shows 1 of 66 antivirus engines flagging it.</li>
+      <li><strong>Virus scan:</strong> every APK is checked before release. v2.6 (SHA-256 <code style="word-break:break-all">7a3d8be6f212547d31b0aa08bf4ca3b34b08cd5edb8d02d85607054de6a68ec1</code>): Windows Defender found no threats. On <a href="https://www.virustotal.com/gui/file/b2d6a1f60cd54cc8e6404f666544209ad9da5ac43b56b3b6e2f79b1fff4a64ec">VirusTotal</a>, v2.5 (the same proot) shows 1 of 66 antivirus engines flagging it.</li>
       <li><strong>About that one detection:</strong> Dr.Web names it <code>Tool.Linux.Proot.1</code>, a "tool" (hacktool) label, not a virus or malware. It is <a href="https://github.com/termux/proot">proot</a>, the open-source program from Termux that Claudedroid includes to run Claude Code in a Linux environment without root. Some engines list it as a tool that could be misused, because it lets programs act as if they were root inside their own folder; it does not give real root access, change the phone's system or reach other apps' data. The other 65 engines find nothing.</li>
       <li><strong>Signing:</strong> from v2.2 every APK is signed with Claudedroid's own key and is not debuggable, so other apps cannot pose as an update and a computer with debugging on cannot read the app's files. Certificate SHA-256: <code style="word-break:break-all">52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be</code>.</li>
       <li>Extra access (Termux:API, ADB) gives it control over more of your phone. Read the <a href="https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone">security notes of claude-code-android</a> first.</li>

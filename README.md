@@ -182,11 +182,12 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. Results for v2.5
-(`claudedroid-v2.5-arm64.apk`, SHA-256 `b2d6a1f60cd54cc8e6404f666544209ad9da5ac43b56b3b6e2f79b1fff4a64ec`):
+**Virus scan.** Every APK is checked before release. Latest, v2.6
+(`claudedroid-v2.6-arm64.apk`, SHA-256 `7a3d8be6f212547d31b0aa08bf4ca3b34b08cd5edb8d02d85607054de6a68ec1`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 66 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/b2d6a1f60cd54cc8e6404f666544209ad9da5ac43b56b3b6e2f79b1fff4a64ec)).
+- **VirusTotal:** v2.5 (the same proot and the same kind of app): 1 of 66 antivirus engines flag it
+  ([full report](https://www.virustotal.com/gui/file/b2d6a1f60cd54cc8e6404f666544209ad9da5ac43b56b3b6e2f79b1fff4a64ec)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
