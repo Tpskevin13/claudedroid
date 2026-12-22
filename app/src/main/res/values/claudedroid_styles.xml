@@ -137,4 +137,46 @@
         <item name="android:windowEnterAnimation">@anim/claudedroid_sheet_in</item>
         <item name="android:windowExitAnimation">@anim/claudedroid_sheet_out</item>
     </style>
+
+    <!-- Claudedroid widget buttons (fixed colors: a widget cannot use the app's theme). -->
+    <style name="Claudedroid.WidgetButton" parent="">
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/claudedroid_widget_pill</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:textColor">#F2EFE9</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Claudedroid.WidgetButton.Primary">
+        <item name="android:background">@drawable/claudedroid_widget_pill_primary</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+
+    <style name="Claudedroid.WidgetIcon" parent="">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:background">@drawable/claudedroid_widget_button</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
+
+    <!-- Claudedroid: the widget's panel, over the home screen (ClaudedroidQuickAskActivity). -->
+    <style name="Theme.Claudedroid.QuickAsk" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:colorAccent">@color/claudedroid_orange</item>
+        <item name="android:colorControlActivated">@color/claudedroid_orange</item>
+        <item name="android:textColorHighlight">#66D97757</item>
+    </style>
 </resources>

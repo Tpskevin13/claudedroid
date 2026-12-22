@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid widget: the "working" dots with dot 2 lit. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+
+    <ImageView android:layout_width="6dp" android:layout_height="6dp" android:alpha="0.25" android:contentDescription="@null" android:src="@drawable/claudedroid_widget_dot" />
+    <ImageView android:layout_width="6dp" android:layout_height="6dp" android:layout_marginStart="4dp" android:alpha="1" android:contentDescription="@null" android:src="@drawable/claudedroid_widget_dot" />
+    <ImageView android:layout_width="6dp" android:layout_height="6dp" android:layout_marginStart="4dp" android:alpha="0.25" android:contentDescription="@null" android:src="@drawable/claudedroid_widget_dot" />
+</LinearLayout>

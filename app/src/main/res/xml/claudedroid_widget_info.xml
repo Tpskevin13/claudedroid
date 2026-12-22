@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Claudedroid: home screen widget, 4 x 1 cells. -->
+<!-- Claudedroid: home screen widget, 4 x 2 cells; it can be made one row high (a smaller layout). -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/claudedroid_widget_description"
     android:initialLayout="@layout/claudedroid_widget"
     android:minWidth="250dp"
-    android:minHeight="40dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="40dp"
     android:previewLayout="@layout/claudedroid_widget"
-    android:resizeMode="horizontal"
+    android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"
-    android:targetCellHeight="1"
+    android:targetCellHeight="2"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

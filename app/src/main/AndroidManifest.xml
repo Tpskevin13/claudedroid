@@ -331,7 +331,17 @@
                 android:resource="@xml/claudedroid_phone_service" />
         </service>
 
-        <!-- Claudedroid: home screen widget (open the chat, talk, new chat). -->
+        <!-- Claudedroid: the widget's panel, over the home screen, in a task of its own. -->
+        <activity
+            android:name=".app.ClaudedroidQuickAskActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Claudedroid.QuickAsk"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
+        <!-- Claudedroid: home screen widget (ask, follow the answer, allow, new chat). -->
         <receiver
             android:name=".app.ClaudedroidWidget"
             android:exported="false"

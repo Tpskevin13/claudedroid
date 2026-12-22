@@ -18,6 +18,8 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
     private static final String ACTION_STOP_WEB = "com.claudedroid.STOP_WEB";
     private static final String ACTION_STOP_PC = "com.claudedroid.STOP_PC";
     private static final String ACTION_REPLY = "com.claudedroid.REPLY";
+    private static final String ACTION_WIDGET_STOP = "com.claudedroid.WIDGET_STOP";
+    private static final String ACTION_WIDGET_NEW_CHAT = "com.claudedroid.WIDGET_NEW_CHAT";
     static final String EXTRA_REPLY = "reply";
     private static final String EXTRA_REQUEST_ID = "request_id";
     private static final String EXTRA_ALLOW = "allow";
@@ -65,6 +67,23 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
         return PendingIntent.getBroadcast(context, 6, intent, flags);
     }
 
+    /** Widget: stops Claude's answer. */
+    static PendingIntent widgetStop(Context context) {
+        return broadcast(context, ACTION_WIDGET_STOP, 7);
+    }
+
+    /** Widget: a new chat in the current project, without opening the app. */
+    static PendingIntent widgetNewChat(Context context) {
+        return broadcast(context, ACTION_WIDGET_NEW_CHAT, 8);
+    }
+
+    private static PendingIntent broadcast(Context context, String action, int requestCode) {
+        Intent intent = new Intent(context, ClaudedroidChatReceiver.class).setAction(action);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getBroadcast(context, requestCode, intent, flags);
+    }
+
     /** Reply of the "Claude answered" notification: the text typed there is the next message. */
     static PendingIntent reply(Context context) {
         Intent intent = new Intent(context, ClaudedroidChatReceiver.class).setAction(ACTION_REPLY);
@@ -76,6 +95,16 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        if (ACTION_WIDGET_STOP.equals(intent.getAction())) {
+            ClaudedroidChat.get(context).interrupt();
+            return;
+        }
+        if (ACTION_WIDGET_NEW_CHAT.equals(intent.getAction())) {
+            ClaudedroidChat chat = ClaudedroidChat.get(context);
+            if (!chat.isBusy()) chat.clear();
+            ClaudedroidWidget.changed(context);
+            return;
+        }
         if (ACTION_STOP_REMOTE.equals(intent.getAction())) {
             ClaudedroidRemote.stop(context);
             return;

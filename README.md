@@ -100,7 +100,8 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 
 ## Usage
 
-- **Side menu:** the menu button at the top left (or a swipe from the left edge): search and open your chats,
+- **Side menu:** the menu button at the top left (or a swipe from the left edge): search and open your chats
+  (each result shows the text where your words appear, and opening it goes to that message),
   grouped under General and each project (long-press to rename or delete), new chat, projects, project files, export, terminal and settings.
 - **Settings** (at the bottom of the side menu): account and log out, theme, language, projects, tools, terminal, about.
 - **Projects:** tap the project name at the top. Each project is a folder with its own chat; Claude works inside it.
@@ -117,7 +118,14 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 - **Quick commands:** **+** → **Quick commands**, or type `/` in the empty box: Claude Code's commands and your saved texts.
 - **Edit and resend:** long-press one of your messages.
 - **Project files:** tap the chat title → **Project files** to open or share a file of the project.
-- **Widget and tile:** an "Ask Claude..." home screen widget (voice or new chat) and a quick settings tile for a new chat.
+- **Widget and tile:** an animated home screen widget that follows the chat: suggestions that change by themselves,
+  a turning ring and what Claude is doing while it works, **Allow** / **Deny** when it asks, **Stop**, and its last reply.
+  **Ask** and the microphone open a floating panel over the home screen, without opening the whole app. It also comes
+  in a one-row size. Plus a quick settings tile for a new chat.
+- **Backup:** Settings → Storage → **Make a backup**: chats (with attachments), projects list, profile, Claude's
+  instructions and settings, and the app's settings in a .zip, optionally with the projects' files; **Restore a backup**
+  on this or another phone. Sign-ins, keys, MCP servers and the lock are never in it, and the parts of `settings.json`
+  that run commands (hooks, env...) are left out.
 - **Questions and plans:** answer Claude's questions with options, and approve its plan in Plan mode, right in the chat.
 - **Tool details:** tap a tool line to see the change (red and green) or the command's output.
 - **Copy and share:** long-press a message. From other apps, **Share → Claudedroid** sends text or a picture to the chat.

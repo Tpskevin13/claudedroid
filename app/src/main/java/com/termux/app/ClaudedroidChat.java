@@ -231,7 +231,33 @@ final class ClaudedroidChat {
         load();
         mVersion++;
         if (mListener != null) mListener.onCleared();
+        ClaudedroidWidget.changed(mContext);
         return true;
+    }
+
+    /**
+     * A backup was restored: the open chat and the project are read again from the files. Not
+     * while Claude is answering (the caller checks); nothing is saved first, or the restored
+     * chat would be written over.
+     */
+    static void reload(Context context) {
+        ClaudedroidChat chat = sInstance;
+        if (chat == null) return;
+        chat.stopProcess();
+        chat.mItems.clear();
+        chat.mStreamedMessages.clear();
+        chat.mStreaming = null;
+        chat.mSessionId = null;
+        chat.mChatCost = 0;
+        chat.mChatTokens = 0;
+        chat.mTitle = null;
+        chat.mMode = chat.defaultModeIndex();
+        chat.mProject = ClaudedroidProjects.current(context);
+        ClaudedroidProjects.writeCurrentDir(chat.mProject);
+        chat.load();
+        chat.mVersion++;
+        if (chat.mListener != null) chat.mListener.onCleared();
+        ClaudedroidWidget.changed(context);
     }
 
     /** The account changed (login, logout): the next message starts Claude Code again. */
@@ -392,6 +418,7 @@ final class ClaudedroidChat {
 
     private void savePhrases(List<String> phrases) {
         mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_PHRASES, new JSONArray(phrases).toString()).apply();
+        ClaudedroidWidget.changed(mContext); // its suggestions
     }
 
     /**
@@ -609,6 +636,7 @@ final class ClaudedroidChat {
         save();
         mVersion++;
         if (mListener != null) mListener.onCleared();
+        ClaudedroidWidget.changed(mContext);
     }
 
     // ---------------------------------------------------------------- process
@@ -1089,11 +1117,13 @@ final class ClaudedroidChat {
         mItems.add(item);
         item.changed = ++mVersion;
         if (mListener != null) mListener.onItemAdded(item);
+        ClaudedroidWidget.changed(mContext);
     }
 
     private void notifyChanged(Item item) {
         item.changed = ++mVersion;
         if (mListener != null) mListener.onItemChanged(item);
+        ClaudedroidWidget.changed(mContext);
     }
 
     private void setBusy(boolean busy) {
@@ -1103,6 +1133,7 @@ final class ClaudedroidChat {
         // Keeps the app alive while Claude works, even with the screen off.
         ClaudedroidChatService.update(mContext);
         if (mListener != null) mListener.onBusyChanged(busy);
+        ClaudedroidWidget.changed(mContext);
     }
 
     // ---------------------------------------------------------------- web link
@@ -1238,10 +1269,15 @@ final class ClaudedroidChat {
     }
 
     private String openChatText() {
+        return openChatOriginal().toLowerCase();
+    }
+
+    /** The open chat's title and messages as written, for the search (side menu). */
+    String openChatOriginal() {
         StringBuilder text = new StringBuilder(getTitle()).append('\n');
         for (Item item : mItems)
             if (item.type == Type.USER || item.type == Type.ASSISTANT) text.append(item.text).append('\n');
-        return text.toString().toLowerCase();
+        return text.toString();
     }
 
     /** A saved chat file as a history entry, or null when it is empty or unreadable. */
@@ -1258,7 +1294,7 @@ final class ClaudedroidChat {
                 String type = item == null ? "" : item.optString("type");
                 if ("USER".equals(type) || "ASSISTANT".equals(type)) text.append(item.optString("text")).append('\n');
             }
-            return new Saved(projectId, file, chat.optString("title"), chat.optLong("date", file.lastModified()), text.toString().toLowerCase());
+            return new Saved(projectId, file, chat.optString("title"), chat.optLong("date", file.lastModified()), text.toString());
         } catch (Exception e) {
             return null;
         }
@@ -1494,13 +1530,16 @@ final class ClaudedroidChat {
         final long date;
         /** Everything written in it, lowercase, for the search. */
         final String text;
+        /** The same as written, for the search results' excerpt. */
+        final String original;
 
-        Saved(String projectId, File file, String title, long date, String text) {
+        Saved(String projectId, File file, String title, long date, String original) {
             this.projectId = projectId;
             this.file = file;
             this.title = title;
             this.date = date;
-            this.text = text;
+            this.original = original;
+            this.text = original.toLowerCase();
         }
     }
 
@@ -1540,7 +1579,7 @@ final class ClaudedroidChat {
                     if ("USER".equals(type) || "ASSISTANT".equals(type)) text.append(item.optString("text")).append('\n');
                 }
                 history.add(new Saved(projectId, file, chat.optString("title"), chat.optLong("date", file.lastModified()),
-                    text.toString().toLowerCase()));
+                    text.toString()));
             } catch (Exception e) {
                 Logger.logDebug(LOG_TAG, "Bad saved chat " + file + ": " + e.getMessage());
             }
@@ -1574,6 +1613,7 @@ final class ClaudedroidChat {
         save();
         mVersion++;
         if (mListener != null) mListener.onCleared();
+        ClaudedroidWidget.changed(mContext);
         return true;
     }
 

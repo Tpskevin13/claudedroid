@@ -702,7 +702,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
             @Override public void afterTextChanged(android.text.Editable text) {
-                fillChats();
+                // Each search reads the saved chats: wait until typing pauses.
+                mDrawerChats.removeCallbacks(mFillChats);
+                mDrawerChats.postDelayed(mFillChats, 200);
             }
         });
         mDrawer.addDrawerListener(new androidx.drawerlayout.widget.DrawerLayout.SimpleDrawerListener() {
@@ -1266,6 +1268,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     /** Projects whose whole list of chats the menu shows (the others show the newest few). */
     private final java.util.Set<String> mExpandedProjects = new java.util.HashSet<>();
     private static final int DRAWER_CHATS = 5;
+    private final Runnable mFillChats = this::fillChats;
 
     /**
      * The chats of every project, grouped: the open project first, then General and the others.
@@ -1283,22 +1286,27 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             boolean current = project.id.equals(currentProject.id);
             List<View> rows = new ArrayList<>();
             if (current) {
-                if (!mChat.getItems().isEmpty() && (query.isEmpty() || mChat.getTitle().toLowerCase().contains(query))) {
+                String written = query.isEmpty() ? "" : mChat.openChatOriginal();
+                if (!mChat.getItems().isEmpty() && (query.isEmpty() || written.toLowerCase().contains(query))) {
                     String title = mChat.getTitle();
-                    View row = drawerRow(0, title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : title, null, this::closeDrawer);
+                    View row = drawerRow(0, title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : title,
+                        excerpt(written, query), () -> {
+                            closeDrawer();
+                            showMatch(query);
+                        });
                     row.setSelected(true);
                     rows.add(row);
                 }
             } else {
                 ClaudedroidChat.Saved open = ClaudedroidChat.openChatOf(project.id);
                 if (open != null && (query.isEmpty() || open.text.contains(query)))
-                    rows.add(drawerRow(0, open.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : open.title, null,
-                        () -> openChatIn(project, "open")));
+                    rows.add(drawerRow(0, open.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : open.title,
+                        excerpt(open.original, query), () -> openChatIn(project, "open", query)));
             }
             for (ClaudedroidChat.Saved saved : ClaudedroidChat.getHistory(project.id)) {
                 if (!query.isEmpty() && !saved.text.contains(query)) continue;
-                View row = drawerRow(0, saved.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : saved.title, null,
-                    () -> openChatIn(project, saved.file.getName()));
+                View row = drawerRow(0, saved.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : saved.title,
+                    excerpt(saved.original, query), () -> openChatIn(project, saved.file.getName(), query));
                 row.setOnLongClickListener(v -> {
                     savedChatOptions(saved);
                     return true;
@@ -1341,12 +1349,79 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         }
     }
 
-    /** Opens a chat of any project (its open one, or an earlier one by file name). */
-    private void openChatIn(ClaudedroidProjects.Project project, String key) {
+    /**
+     * Opens a chat of any project (its open one, or an earlier one by file name). From a search,
+     * it goes to the first message with the searched words.
+     */
+    private void openChatIn(ClaudedroidProjects.Project project, String key, String query) {
         closeDrawer();
         String error = mChat.openChat(project.id, key);
         if ("busy".equals(error)) Toast.makeText(this, R.string.claudedroid_history_busy, Toast.LENGTH_LONG).show();
         else if (error != null) Toast.makeText(this, R.string.claudedroid_history_unreadable, Toast.LENGTH_LONG).show();
+        else showMatch(query);
+    }
+
+    /**
+     * Search results: the words around the first match, the match in bold orange, or null
+     * without a search.
+     */
+    @Nullable
+    private CharSequence excerpt(String written, String query) {
+        if (query.isEmpty()) return null;
+        String text = written.replaceAll("\\s+", " ");
+        int at = text.toLowerCase().indexOf(query);
+        if (at < 0 || at + query.length() > text.length()) return null; // only in the title
+        int start = Math.max(0, at - 24);
+        int space = text.indexOf(' ', start);
+        if (start > 0 && space >= 0 && space < at) start = space + 1; // from a whole word
+        int end = Math.min(text.length(), at + query.length() + 80);
+        android.text.SpannableStringBuilder excerpt = new android.text.SpannableStringBuilder();
+        if (start > 0) excerpt.append("…");
+        int matchStart = excerpt.length() + at - start;
+        excerpt.append(text, start, end);
+        int matchEnd = matchStart + query.length();
+        excerpt.setSpan(new android.text.style.ForegroundColorSpan(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange)),
+            matchStart, matchEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        excerpt.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), matchStart, matchEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return excerpt;
+    }
+
+    /** Scrolls to the first message with the searched words and makes it glow for a moment. */
+    private void showMatch(String query) {
+        if (query.isEmpty()) return;
+        View found = null;
+        for (ClaudedroidChat.Item item : mChat.getItems())
+            if ((item.type == ClaudedroidChat.Type.USER || item.type == ClaudedroidChat.Type.ASSISTANT)
+                && item.text.toString().replaceAll("\\s+", " ").toLowerCase().contains(query)) {
+                found = mViews.get(item);
+                break;
+            }
+        if (found == null) return;
+        View view = found;
+        // After the list is laid out (it was just rebuilt).
+        mScroll.postDelayed(() -> {
+            int top = 0; // inside the scrolled content
+            for (View v = view; v != null && v != mScroll; v = v.getParent() instanceof View ? (View) v.getParent() : null)
+                top += v.getTop();
+            mScroll.smoothScrollTo(0, Math.max(0, top - dp(72)));
+            android.graphics.drawable.GradientDrawable glow = new android.graphics.drawable.GradientDrawable();
+            glow.setColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+            glow.setCornerRadius(dp(16));
+            glow.setBounds(0, 0, view.getWidth(), view.getHeight());
+            glow.setAlpha(0);
+            view.getOverlay().add(glow);
+            android.animation.ValueAnimator fade = android.animation.ValueAnimator.ofInt(0, 70, 70, 0);
+            fade.setDuration(1600);
+            fade.addUpdateListener(animation -> glow.setAlpha((int) animation.getAnimatedValue()));
+            fade.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(android.animation.Animator animation) {
+                    view.getOverlay().remove(glow);
+                }
+            });
+            fade.setStartDelay(250);
+            fade.start();
+        }, 150);
     }
 
     private void savedChatOptions(ClaudedroidChat.Saved saved) {
@@ -1369,7 +1444,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     }
 
     /** A menu row: an icon (0: none, for chats), a title and an optional second line. */
-    private View drawerRow(int icon, String title, @Nullable String text, Runnable action) {
+    private View drawerRow(int icon, String title, @Nullable CharSequence text, Runnable action) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(46));
@@ -1395,7 +1470,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             TextView textView = newText(12, R.attr.cdTextSecondary);
             textView.setText(text);
             textView.setSingleLine(true);
-            textView.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            // A search excerpt starts near the match; paths keep both ends.
+            textView.setEllipsize(text instanceof android.text.Spanned ? android.text.TextUtils.TruncateAt.END
+                : android.text.TextUtils.TruncateAt.MIDDLE);
             texts.addView(textView);
         }
         row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));

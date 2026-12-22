@@ -279,6 +279,10 @@ public class ClaudedroidSettingsActivity extends Activity {
             getString(R.string.claudedroid_storage_measuring), null);
         setClick(storage, v -> confirmClearFiles(storage.findViewWithTag("text")));
         measureFiles(storage.findViewWithTag("text"));
+        row(R.drawable.claudedroid_ic_share, getString(R.string.claudedroid_backup_title),
+            getString(R.string.claudedroid_backup_text), v -> askBackup());
+        row(R.drawable.claudedroid_ic_update, getString(R.string.claudedroid_restore_title),
+            getString(R.string.claudedroid_restore_text), v -> pickBackup());
 
         section(R.string.claudedroid_settings_about);
         View app = row(R.drawable.claudedroid_ic_info, "Claudedroid " + BuildConfig.VERSION_NAME, getString(R.string.claudedroid_settings_update_checking),
@@ -926,6 +930,162 @@ public class ClaudedroidSettingsActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, url, Toast.LENGTH_LONG).show();
         }
+    }
+
+    // ---------------------------------------------------------------- backup
+
+    private static final int REQUEST_BACKUP = 1811;
+    private static final int REQUEST_RESTORE = 1812;
+    /** The backup being saved includes the projects' files. */
+    private boolean mBackupProjects;
+
+    /** What goes in the backup, then where to save it (the phone, Drive...). */
+    private void askBackup() {
+        android.widget.CheckBox projects = new android.widget.CheckBox(this);
+        projects.setText(R.string.claudedroid_backup_projects);
+        projects.setTextColor(ClaudedroidTheme.color(this, R.attr.cdText));
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        box.addView(projects);
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_backup_title)
+            .setMessage(R.string.claudedroid_backup_message)
+            .setView(box)
+            .setPositiveButton(R.string.claudedroid_backup_save, (d, w) -> {
+                mBackupProjects = projects.isChecked();
+                String date = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/zip")
+                    .putExtra(Intent.EXTRA_TITLE, "claudedroid-backup-" + date + ".zip");
+                try {
+                    startActivityForResult(intent, REQUEST_BACKUP);
+                } catch (android.content.ActivityNotFoundException e) {
+                    Toast.makeText(this, R.string.claudedroid_backup_failed, Toast.LENGTH_LONG).show();
+                }
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    private void pickBackup() {
+        if (ClaudedroidChat.get(this).isBusy()) {
+            Toast.makeText(this, R.string.claudedroid_history_busy, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*")
+            .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"});
+        try {
+            startActivityForResult(intent, REQUEST_RESTORE);
+        } catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.claudedroid_restore_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        Uri uri = data == null ? null : data.getData();
+        if (resultCode != RESULT_OK || uri == null) return;
+        if (requestCode == REQUEST_BACKUP) saveBackup(uri);
+        else if (requestCode == REQUEST_RESTORE) checkBackup(uri);
+    }
+
+    private void saveBackup(Uri uri) {
+        AlertDialog progress = progressDialog(R.string.claudedroid_backup_saving);
+        boolean projects = mBackupProjects;
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            String message;
+            try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
+                if (out == null) throw new java.io.IOException("No stream");
+                ClaudedroidBackup.Saved saved = ClaudedroidBackup.write(app, new java.io.BufferedOutputStream(out), projects);
+                message = getString(R.string.claudedroid_backup_done, saved.chats,
+                    android.text.format.Formatter.formatShortFileSize(app, saved.bytes));
+            } catch (Exception e) {
+                com.termux.shared.logger.Logger.logStackTraceWithMessage("ClaudedroidSettings", "Backup failed", e);
+                message = getString(R.string.claudedroid_backup_failed);
+            }
+            String result = message;
+            runOnUiThread(() -> {
+                progress.dismiss();
+                Toast.makeText(this, result, Toast.LENGTH_LONG).show();
+            });
+        }).start();
+    }
+
+    /** Reads what the backup has and asks before replacing the chats and settings with it. */
+    private void checkBackup(Uri uri) {
+        new Thread(() -> {
+            ClaudedroidBackup.Summary summary = null;
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in != null) summary = ClaudedroidBackup.read(new java.io.BufferedInputStream(in));
+            } catch (Exception ignored) {}
+            ClaudedroidBackup.Summary found = summary;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                if (found == null) {
+                    Toast.makeText(this, R.string.claudedroid_restore_not_backup, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                String date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                    .format(new java.util.Date(found.date));
+                new AlertDialog.Builder(this)
+                    .setTitle(R.string.claudedroid_restore_title)
+                    .setMessage(getString(R.string.claudedroid_restore_confirm, date, found.version, found.chats, found.projects)
+                        + (found.projectFiles ? "\n\n" + getString(R.string.claudedroid_restore_with_files) : ""))
+                    .setPositiveButton(R.string.claudedroid_restore_button, (d, w) -> restoreBackup(uri))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            });
+        }).start();
+    }
+
+    private void restoreBackup(Uri uri) {
+        if (ClaudedroidChat.get(this).isBusy()) {
+            Toast.makeText(this, R.string.claudedroid_history_busy, Toast.LENGTH_LONG).show();
+            return;
+        }
+        AlertDialog progress = progressDialog(R.string.claudedroid_restore_working);
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            boolean done;
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                done = in != null && ClaudedroidBackup.restore(app, new java.io.BufferedInputStream(in));
+            } catch (Exception e) {
+                com.termux.shared.logger.Logger.logStackTraceWithMessage("ClaudedroidSettings", "Restore failed", e);
+                done = false;
+            }
+            boolean restored = done;
+            runOnUiThread(() -> {
+                progress.dismiss();
+                if (!restored) {
+                    Toast.makeText(this, R.string.claudedroid_restore_failed, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                ClaudedroidChat.reload(app);
+                Toast.makeText(this, R.string.claudedroid_restore_done, Toast.LENGTH_LONG).show();
+                recreate(); // theme, language and the rows follow the restored settings
+            });
+        }).start();
+    }
+
+    /** A dialog with a turning circle while a backup is saved or restored. */
+    private AlertDialog progressDialog(int messageRes) {
+        LinearLayout content = new LinearLayout(this);
+        content.setGravity(Gravity.CENTER_VERTICAL);
+        content.setPadding(dp(24), dp(22), dp(24), dp(22));
+        android.widget.ProgressBar spinner = new android.widget.ProgressBar(this);
+        content.addView(spinner, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        TextView text = text(15, ClaudedroidTheme.color(this, R.attr.cdText));
+        text.setText(messageRes);
+        text.setPadding(dp(16), 0, 0, 0);
+        content.addView(text);
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(content).setCancelable(false).create();
+        dialog.show();
+        return dialog;
     }
 
     /** A section: its title and a rounded card that the next rows go into. */

@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Claudedroid: the widget's panel (ClaudedroidQuickAskActivity), over the home screen. The same
+  fixed dark colors as the widget. A tap outside the card closes it; Claude keeps working.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/claudedroid_quick_scrim"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#66000000"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:id="@+id/claudedroid_quick_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_margin="10dp"
+        android:background="@drawable/claudedroid_widget_background"
+        android:clickable="true"
+        android:elevation="12dp"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:layout_width="40dp"
+                android:layout_height="40dp">
+
+                <ImageView
+                    android:id="@+id/claudedroid_quick_logo"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/claudedroid_widget_logo"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_foreground" />
+
+                <ProgressBar
+                    android:id="@+id/claudedroid_quick_spinner"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:indeterminate="true"
+                    android:indeterminateDrawable="@drawable/claudedroid_widget_spinner"
+                    android:indeterminateDuration="1600"
+                    android:visibility="invisible" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/claudedroid_quick_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/claudedroid_widget_label"
+                    android:textColor="#F2EFE9"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/claudedroid_quick_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="#A8A49C"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/claudedroid_quick_open"
+                style="@style/Claudedroid.WidgetButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/claudedroid_quick_open"
+                android:textSize="13sp" />
+
+            <ImageButton
+                android:id="@+id/claudedroid_quick_close"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/claudedroid_widget_button"
+                android:contentDescription="@string/claudedroid_quick_close"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/claudedroid_ic_close" />
+        </LinearLayout>
+
+        <!-- The current turn: the question, what Claude does and its reply. -->
+        <ScrollView
+            android:id="@+id/claudedroid_quick_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fadingEdgeLength="16dp"
+            android:requiresFadingEdge="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/claudedroid_quick_items"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:animateLayoutChanges="true"
+                android:orientation="vertical" />
+        </ScrollView>
+
+        <!-- Suggestions while nothing was asked yet. -->
+        <HorizontalScrollView
+            android:id="@+id/claudedroid_quick_tips_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/claudedroid_quick_tips"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/claudedroid_widget_card"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="4dp">
+
+            <EditText
+                android:id="@+id/claudedroid_quick_input"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="@string/claudedroid_widget_hint"
+                android:imeOptions="actionSend"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLines="5"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:textColor="#F2EFE9"
+                android:textColorHint="#8A867E"
+                android:textSize="15sp" />
+
+            <FrameLayout
+                android:layout_width="40dp"
+                android:layout_height="40dp">
+
+                <View
+                    android:id="@+id/claudedroid_quick_pulse"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0"
+                    android:background="@drawable/claudedroid_mic_pulse" />
+
+                <ImageButton
+                    android:id="@+id/claudedroid_quick_mic"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="@drawable/claudedroid_mic_background"
+                    android:contentDescription="@string/claudedroid_chat_mic"
+                    android:padding="8dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/claudedroid_ic_mic" />
+            </FrameLayout>
+
+            <ImageButton
+                android:id="@+id/claudedroid_quick_send"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/claudedroid_send_background"
+                android:contentDescription="@string/claudedroid_chat_send"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/claudedroid_ic_send" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

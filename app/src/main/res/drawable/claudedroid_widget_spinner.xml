@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid widget: orange ring that turns around the logo while Claude works. -->
+<rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromDegrees="0"
+    android:pivotX="50%"
+    android:pivotY="50%"
+    android:toDegrees="1080">
+    <shape
+        android:innerRadiusRatio="2.35"
+        android:shape="ring"
+        android:thicknessRatio="16"
+        android:useLevel="false">
+        <gradient
+            android:centerColor="#80D97757"
+            android:endColor="#FFF0A080"
+            android:startColor="#00D97757"
+            android:type="sweep"
+            android:useLevel="false" />
+    </shape>
+</rotate>

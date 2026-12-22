@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid widget: the next suggestion slides in from the right. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/decelerate_quint">
+    <translate android:duration="500" android:fromXDelta="30%" android:toXDelta="0" />
+    <alpha android:duration="500" android:fromAlpha="0" android:toAlpha="1" />
+</set>

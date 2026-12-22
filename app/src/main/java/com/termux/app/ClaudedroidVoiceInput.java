@@ -42,6 +42,8 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
     private boolean mListening;
     /** What the message box had before listening; the recognized words are added after it. */
     private String mBaseText = "";
+    /** Called after the words were recognized (the widget's panel sends them then), or null. */
+    @Nullable private Runnable mOnResult;
 
     ClaudedroidVoiceInput(Activity activity, EditText input, ImageButton button, View pulse) {
         mActivity = activity;
@@ -57,6 +59,10 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
         } else {
             start();
         }
+    }
+
+    void setOnResult(@Nullable Runnable onResult) {
+        mOnResult = onResult;
     }
 
     /** Starts listening (the widget's microphone button). */
@@ -122,7 +128,10 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
     void onActivityResult(int resultCode, @Nullable Intent data) {
         if (resultCode != Activity.RESULT_OK || data == null) return;
         ArrayList<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if (results != null && !results.isEmpty()) showText(results.get(0));
+        if (results != null && !results.isEmpty()) {
+            showText(results.get(0));
+            if (mOnResult != null) mOnResult.run();
+        }
     }
 
     private void showText(String words) {
@@ -163,6 +172,7 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
         ArrayList<String> words = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
         if (words != null && !words.isEmpty()) showText(words.get(0));
         cancel();
+        if (words != null && !words.isEmpty() && mOnResult != null) mOnResult.run();
     }
 
     @Override

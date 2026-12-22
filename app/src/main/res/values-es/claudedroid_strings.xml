@@ -281,9 +281,39 @@
     <string name="claudedroid_files_open">Abrir</string>
     <string name="claudedroid_files_cannot_open">Ninguna app puede abrir este archivo.</string>
     <string name="claudedroid_widget_label">Claudedroid</string>
-    <string name="claudedroid_widget_description">Preguntale a Claude, hablale o empezá un chat nuevo</string>
-    <string name="claudedroid_widget_ask">Preguntale a Claude…</string>
+    <string name="claudedroid_widget_description">Preguntale a Claude desde el inicio, mirá qué hace y dale permiso</string>
     <string name="claudedroid_widget_voice">Hablarle a Claude</string>
+    <string name="claudedroid_widget_open">Abrir Claudedroid</string>
+    <string name="claudedroid_widget_ask_button">Preguntar</string>
+    <string name="claudedroid_widget_hint">Preguntale algo a Claude…</string>
+    <string name="claudedroid_widget_watch">Ver qué hace</string>
+    <string name="claudedroid_widget_stop">Detener</string>
+    <string name="claudedroid_widget_allow">Permitir</string>
+    <string name="claudedroid_widget_deny">Denegar</string>
+    <string name="claudedroid_widget_allowed">Permitido</string>
+    <string name="claudedroid_widget_denied">Denegado</string>
+    <string name="claudedroid_widget_status_ready">Listo</string>
+    <string name="claudedroid_widget_status_working">Trabajando</string>
+    <string name="claudedroid_widget_status_permission">Necesita tu permiso</string>
+    <string name="claudedroid_widget_status_reply">Respondió</string>
+    <string name="claudedroid_widget_working_private">Claude está trabajando…</string>
+    <string name="claudedroid_widget_reply_private">Claude respondió. Tocá para verlo.</string>
+    <string name="claudedroid_widget_permission">Claude quiere usar %1$s</string>
+    <string name="claudedroid_widget_question">Claude te hace una pregunta</string>
+    <string name="claudedroid_widget_plan">Claude tiene un plan listo</string>
+    <string name="claudedroid_widget_answer_in_app">Respondela en la app.</string>
+    <string name="claudedroid_widget_thinking">Pensando…</string>
+    <string name="claudedroid_widget_tip_phrase">Tu frase</string>
+    <string name="claudedroid_widget_tip_try">Probá</string>
+    <string name="claudedroid_quick_open">Abrir app</string>
+    <string name="claudedroid_quick_close">Cerrar</string>
+    <string-array name="claudedroid_widget_tips">
+        <item>¿Qué podés hacer en este celular?</item>
+        <item>Resumime qué hay en mis proyectos</item>
+        <item>Escribí un script en Python que renombre mis fotos por fecha</item>
+        <item>Armame una lista de tareas para hoy</item>
+        <item>¿Cuánta batería y espacio le queda al celular?</item>
+    </string-array>
     <string name="claudedroid_tile_label">Chat nuevo con Claude</string>
     <string name="claudedroid_chat_picture_title">Imagen</string>
     <string name="claudedroid_export_pictures">imágenes</string>
@@ -343,6 +373,23 @@
     <string name="claudedroid_options_vibrate">Vibrar al terminar</string>
     <string name="claudedroid_options_vibrate_text">Una vibración corta cuando Claude termina de responder</string>
     <string name="claudedroid_storage_files">Adjuntos y descargas</string>
+    <string name="claudedroid_backup_title">Hacer una copia de seguridad</string>
+    <string name="claudedroid_backup_text">Chats, proyectos y ajustes en un .zip</string>
+    <string name="claudedroid_backup_message">Guarda tus chats (con sus adjuntos), la lista de proyectos, tu perfil, las instrucciones y ajustes de Claude, y los ajustes de la app. Tus sesiones, claves y el bloqueo nunca van en la copia.</string>
+    <string name="claudedroid_backup_projects">También los archivos de los proyectos (sin node_modules)</string>
+    <string name="claudedroid_backup_save">Elegir dónde guardar</string>
+    <string name="claudedroid_backup_saving">Guardando la copia…</string>
+    <string name="claudedroid_backup_done">Copia guardada: %1$d chats, %2$s</string>
+    <string name="claudedroid_backup_failed">No se pudo guardar la copia</string>
+    <string name="claudedroid_restore_title">Restaurar una copia</string>
+    <string name="claudedroid_restore_text">Desde un .zip de Claudedroid</string>
+    <string name="claudedroid_restore_confirm">Copia del %1$s (Claudedroid %2$s): %3$d chats y %4$d proyectos.\n\nEl chat abierto, la lista de proyectos y los ajustes se reemplazan por los de la copia; tus chats anteriores se mantienen. Tu sesión de Claude no cambia.</string>
+    <string name="claudedroid_restore_with_files">También trae los archivos de los proyectos: los que tengan el mismo nombre se reemplazan.</string>
+    <string name="claudedroid_restore_button">Restaurar</string>
+    <string name="claudedroid_restore_working">Restaurando…</string>
+    <string name="claudedroid_restore_done">Copia restaurada</string>
+    <string name="claudedroid_restore_failed">No se pudo restaurar la copia</string>
+    <string name="claudedroid_restore_not_backup">Ese archivo no es una copia de Claudedroid</string>
     <string name="claudedroid_storage_measuring">Midiendo…</string>
     <string name="claudedroid_storage_files_text">%1$s · tocá para liberar el espacio</string>
     <string name="claudedroid_storage_clear_confirm">¿Borrar las copias de las imágenes y archivos que mandaste, las fotos de la cámara y las actualizaciones descargadas? Tus chats y proyectos no se tocan.</string>
@@ -441,7 +488,7 @@
     <string name="claudedroid_idea_project_next">¿Qué podría mejorar de este proyecto?</string>
     <string name="claudedroid_news_title">Novedades de Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Entendido</string>
-    <string name="claudedroid_news_text">- **Usar desde la compu (MCP)**: controlá este celular desde Claude en tu compu (Claude Desktop, claude.ai, Claude Code…), sin cuenta de Claude en el celular: terminal, archivos y pantalla. Por la misma Wi-Fi o con un enlace por internet. Copiá el prompt para tu IA y se conecta sola. En Configuración › Cuenta, o al inicio en lugar de iniciar sesión.\n- Arreglos y mejoras chicas.</string>
+    <string name="claudedroid_news_text">- **Widget nuevo**: con animaciones y sin abrir la app. Muestra lo que Claude está haciendo, su respuesta y sugerencias que van cambiando; podés preguntarle, hablarle, detenerlo y darle permiso desde el inicio. Al preguntar se abre un panel flotante.\n- **Copia de seguridad**: guardá tus chats, proyectos y ajustes en un .zip y restauralos en otro celular. En Configuración › Almacenamiento.\n- **Buscar en el historial**: ahora busca también en el chat abierto, muestra el texto donde aparece y te lleva hasta ese mensaje.\n- Arreglos y mejoras chicas.</string>
     <string name="claudedroid_message_read">Leer en voz alta</string>
     <string name="claudedroid_message_stop_reading">Dejar de leer</string>
     <string name="claudedroid_options_speak">Leer las respuestas en voz alta</string>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid widget: the suggestion leaves to the left. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/accelerate_quad">
+    <translate android:duration="300" android:fromXDelta="0" android:toXDelta="-30%" />
+    <alpha android:duration="300" android:fromAlpha="1" android:toAlpha="0" />
+</set>
