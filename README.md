@@ -20,12 +20,6 @@
   <a href="https://github.com/Tpskevin13/claudedroid/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80"></a>
 </p>
 
-<p align="center">
-  <a href="https://www.tiktok.com/@claudroid6"><img src="art/social/tiktok.png" alt="TikTok: @claudroid6" width="270"></a>
-  <a href="https://ko-fi.com/kevindibella"><img src="art/social/kofi.png" alt="Ko-fi: buy me a coffee" width="270"></a>
-  <a href="https://github.com/Tpskevin13/claudedroid"><img src="art/social/github.png" alt="GitHub: leave a star" width="270"></a>
-</p>
-
 > [!IMPORTANT]
 > **Coming from v2.1 or older?** Uninstall it first. From v2.2 the app is signed with its own key, and Android
 > does not install it over the old one. Uninstalling deletes your chats, your login and the files in Claudedroid's
@@ -182,3 +176,9 @@ If Claudedroid saved you the hassle of setting up Claude Code on your phone, con
 
 > [!NOTE]
 > Unofficial project: not affiliated with Anthropic or Termux. Claude and Claude Code are trademarks of Anthropic.
+
+<p align="center">
+  <a href="https://www.tiktok.com/@claudroid6"><img src="art/social/tiktok.png" alt="TikTok: @claudroid6" width="270"></a>
+  <a href="https://ko-fi.com/kevindibella"><img src="art/social/kofi.png" alt="Ko-fi: buy me a coffee" width="270"></a>
+  <a href="https://github.com/Tpskevin13/claudedroid"><img src="art/social/github.png" alt="GitHub: leave a star" width="270"></a>
+</p>
