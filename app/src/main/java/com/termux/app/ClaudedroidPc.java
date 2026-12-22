@@ -82,6 +82,12 @@ final class ClaudedroidPc {
     private static final AtomicInteger sBadKeys = new AtomicInteger();
     private static final AtomicInteger sConnections = new AtomicInteger();
     @Nullable private static ServerSocket sServer;
+
+    /** The port this app's own server listens on, or 0 (the web view leaves it out of Claude's servers). */
+    static int ownPort() {
+        ServerSocket server = sServer;
+        return server == null || server.isClosed() ? 0 : server.getLocalPort();
+    }
     @Nullable private static volatile String sKey;
     @Nullable private static String sError;
     @Nullable private static Process sTunnelProcess;

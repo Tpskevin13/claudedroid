@@ -45,6 +45,7 @@
         android:label="@string/application_name"
         android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"
+        android:networkSecurityConfig="@xml/claudedroid_network"
         android:supportsRtl="false"
         android:theme="@style/Theme.TermuxApp.DayNight.DarkActionBar"
         tools:targetApi="m">
@@ -346,6 +347,46 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Claudedroid.QuickAsk"
             android:windowSoftInputMode="adjustResize|stateHidden" />
+
+        <!-- Claudedroid: "Ask Claude" on selected text, and the phone's assistant: open the panel. -->
+        <activity
+            android:name=".app.ClaudedroidAskActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/claudedroid_ask_label"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Claudedroid: the page Claude is making (a local server or an index.html). -->
+        <activity
+            android:name=".app.ClaudedroidWebActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
+            android:exported="false"
+            android:theme="@style/Theme.Claudedroid.Install" />
+
+        <!-- Claudedroid: scheduled tasks (an alarm, then Claude runs in a foreground service). -->
+        <receiver
+            android:name=".app.ClaudedroidScheduleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".app.ClaudedroidScheduleService"
+            android:exported="false" />
 
         <!-- Claudedroid: home screen widget (ask, follow the answer, allow, new chat). -->
         <receiver

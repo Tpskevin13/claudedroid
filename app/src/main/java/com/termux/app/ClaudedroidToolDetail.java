@@ -77,6 +77,7 @@ final class ClaudedroidToolDetail {
             text.append(lines(ClaudedroidChat.shortenPath(item.output)));
             if (item.toolError) text.setSpan(new ForegroundColorSpan(removed), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         } else if (item.output == null) {
+            if (item.agentLog != null && item.agentLog.length() > 0) text.append("\n").append(item.agentLog);
             text.append("\n");
             colored(text, activity.getString(R.string.claudedroid_tool_detail_no_result), secondary);
         }

@@ -67,6 +67,14 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
     private ClaudedroidVoiceInput mVoice;
     private boolean mClosing;
 
+    /** The panel with a text in its box (selected text, the assistant button), or listening (voice). */
+    static Intent ask(Context context, @Nullable String text, boolean voice) {
+        return new Intent(context, ClaudedroidQuickAskActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(EXTRA_VOICE, voice)
+            .putExtra(EXTRA_TEXT, text);
+    }
+
     /** For the widget: the panel, listening at once (voice) or with a text to ask (may be null). */
     static PendingIntent intent(Context context, boolean voice, @Nullable String text, int requestCode) {
         Intent intent = new Intent(context, ClaudedroidQuickAskActivity.class)

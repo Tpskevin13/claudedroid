@@ -7,7 +7,7 @@
     android:id="@+id/claudedroid_quick_scrim"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#66000000"
+    android:background="@android:color/transparent"
     android:fitsSystemWindows="true">
 
     <LinearLayout
@@ -16,7 +16,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:layout_margin="10dp"
-        android:background="@drawable/claudedroid_widget_background"
+        android:background="@drawable/claudedroid_quick_background"
         android:clickable="true"
         android:elevation="12dp"
         android:focusable="true"

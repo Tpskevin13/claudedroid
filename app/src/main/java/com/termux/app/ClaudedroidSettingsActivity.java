@@ -262,6 +262,9 @@ public class ClaudedroidSettingsActivity extends Activity {
                 return true;
             });
 
+        row(R.drawable.claudedroid_ic_assistant, getString(R.string.claudedroid_assistant_title),
+            getString(R.string.claudedroid_assistant_text), v -> openAssistantSettings());
+
         section(R.string.claudedroid_settings_work);
         ClaudedroidProjects.Project project = ClaudedroidProjects.current(this);
         row(R.drawable.claudedroid_ic_folder, getString(R.string.claudedroid_project_title), project.name + "  ·  " + ClaudedroidChat.shortenPath(project.path),
@@ -272,6 +275,8 @@ public class ClaudedroidSettingsActivity extends Activity {
         View limits = row(R.drawable.claudedroid_ic_tune, getString(R.string.claudedroid_limits_title),
             ClaudedroidLimits.describe(this, ClaudedroidLimits.get(this)), null);
         setClick(limits, v -> chooseLimits(limits.findViewWithTag("text")));
+        View schedule = row(R.drawable.claudedroid_ic_calendar, getString(R.string.claudedroid_schedule_title), scheduleStatus(), null);
+        setClick(schedule, v -> ClaudedroidSchedule.show(this, () -> ((TextView) schedule.findViewWithTag("text")).setText(scheduleStatus())));
         row(R.drawable.claudedroid_ic_tools, getString(R.string.claudedroid_menu_tools), getString(R.string.claudedroid_settings_tools_text),
             v -> openStep(ClaudedroidSetupActivity.STEP_TOOLS));
         row(R.drawable.claudedroid_ic_terminal, getString(R.string.claudedroid_menu_terminal), getString(R.string.claudedroid_settings_terminal_text),
@@ -1170,6 +1175,33 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     /** A section: its title and a rounded card that the next rows go into. */
+    /** "2 tasks · next at 09:00" or "None". */
+    private String scheduleStatus() {
+        java.util.List<ClaudedroidSchedule.Entry> entries = ClaudedroidSchedule.list();
+        if (entries.isEmpty()) return getString(R.string.claudedroid_schedule_none);
+        long next = Long.MAX_VALUE;
+        for (ClaudedroidSchedule.Entry entry : entries) if (entry.enabled) next = Math.min(next, entry.next());
+        String count = getResources().getQuantityString(R.plurals.claudedroid_schedule_count, entries.size(), entries.size());
+        return next == Long.MAX_VALUE ? count : count + " · " + getString(R.string.claudedroid_schedule_next,
+            android.text.format.DateUtils.formatDateTime(this, next, android.text.format.DateUtils.FORMAT_SHOW_TIME
+                | (android.text.format.DateUtils.isToday(next) ? 0 : android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY)));
+    }
+
+    /**
+     * The phone's settings for the assistant app (holding the home button): Claudedroid can be
+     * chosen there on phones that list assistant apps that are not voice services.
+     */
+    private void openAssistantSettings() {
+        Toast.makeText(this, R.string.claudedroid_assistant_hint, Toast.LENGTH_LONG).show();
+        for (String action : new String[]{android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS,
+            "android.settings.MANAGE_DEFAULT_APPS_SETTINGS", android.provider.Settings.ACTION_SETTINGS}) {
+            try {
+                startActivity(new Intent(action));
+                return;
+            } catch (Exception ignored) {}
+        }
+    }
+
     private void section(int titleRes) {
         TextView title = text(13, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
         title.setText(titleRes);

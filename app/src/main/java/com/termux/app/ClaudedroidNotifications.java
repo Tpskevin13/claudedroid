@@ -37,6 +37,8 @@ final class ClaudedroidNotifications {
     private static final String CHANNEL_WORKING = "claudedroid_working";
     private static final String CHANNEL_UPDATES = "claudedroid_updates";
     private static final int UPDATE_ID = 1707;
+    static final int SCHEDULE_ID = 1708;
+    private static final int SCHEDULE_DONE_ID = 1709;
 
     private ClaudedroidNotifications() {}
 
@@ -72,6 +74,26 @@ final class ClaudedroidNotifications {
             .setContentIntent(PendingIntent.getActivity(context, 7, intent, immutable(PendingIntent.FLAG_UPDATE_CURRENT)))
             .setAutoCancel(true)
             .build());
+    }
+
+    /** A scheduled task is running (the foreground service's notification). */
+    static Notification scheduleRunning(Context context, String title) {
+        createChannels(context);
+        return new NotificationCompat.Builder(context, CHANNEL_WORKING)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(ClaudedroidLocale.getString(context, R.string.claudedroid_schedule_running))
+            .setContentText(title)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(resumeApp(context))
+            .build();
+    }
+
+    /** A scheduled task ended: its answer (also kept in the project's chats). */
+    static void notifyScheduleDone(Context context, String title, String text, boolean error) {
+        String heading = ClaudedroidLocale.getString(context, error ? R.string.claudedroid_schedule_failed : R.string.claudedroid_schedule_done, title);
+        NotificationCompat.Builder builder = chat(context, heading, text);
+        notify(context, SCHEDULE_DONE_ID, builder.build());
     }
 
     /** Brings the app back as it was, like tapping its icon. */

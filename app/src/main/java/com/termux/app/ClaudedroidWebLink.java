@@ -70,6 +70,12 @@ final class ClaudedroidWebLink {
     private static final AtomicInteger sConnections = new AtomicInteger();
     private static State sState = State.OFF;
     @Nullable private static ServerSocket sServer;
+
+    /** The port this app's own server listens on, or 0 (the web view leaves it out of Claude's servers). */
+    static int ownPort() {
+        ServerSocket server = sServer;
+        return server == null || server.isClosed() ? 0 : server.getLocalPort();
+    }
     @Nullable private static Process sTunnel;
     @Nullable private static volatile String sKey;
     @Nullable private static String sUrl;

@@ -61,6 +61,12 @@ final class ClaudedroidPhone {
     private static final String[] READ_ONLY = {"screenshot", "read_screen", "list_apps"};
 
     private static ServerSocket sServer;
+
+    /** The port this app's own server listens on, or 0 (the web view leaves it out of Claude's servers). */
+    static int ownPort() {
+        ServerSocket server = sServer;
+        return server == null || server.isClosed() ? 0 : server.getLocalPort();
+    }
     private static String sToken;
 
     private ClaudedroidPhone() {}

@@ -80,6 +80,9 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 | `ClaudedroidSetupActivity.java` | First-run setup: theme, login, tools (also from the chat menu) |
 | `ClaudedroidTheme.java`, `res/values/claudedroid_styles.xml` | The eight themes (four with a gradient background), also applied to the terminal and Claude Code |
 | `ClaudedroidStyle.java` | Code injection: reads `~/.claudedroid/style.json` and recolors the app's screens |
+| `ClaudedroidSchedule.java`, `ClaudedroidScheduleService.java` | Scheduled tasks: an alarm runs `claude -p` in the project and keeps the answer as a chat |
+| `ClaudedroidWebActivity.java` | View the web: finds the servers Claude started and the project's `index.html` pages, and opens them in the app |
+| `ClaudedroidAskActivity.java` | "Ask Claude" in the text selection menu and the phone assistant, opening the floating panel |
 | `ClaudedroidUpdater.java`, `ClaudedroidUpdateJob.java` | App updates: download checked with SHA-256, optional automatic check on Wi-Fi |
 | `ClaudedroidLogin.java` | Login with `claude auth login` in the background, or an API key (`apiKeyHelper`) |
 | `ClaudedroidTools.java` | Optional tools installed with `apt-get` |
@@ -119,10 +122,20 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 - **Pictures and files:** the **+** in the message box sends a photo from the camera or the gallery, or a file (PDF, text, code); the ✕ removes it before sending.
 - **Quick commands:** **+** → **Quick commands**, or type `/` in the empty box: Claude Code's commands and your saved texts.
 - **Edit and resend:** long-press one of your messages.
+- **Undo changes:** long-press one of your messages → **Undo changes from here** puts the files Claude edited back
+  as they were before that message (it shows which files first). Works for messages sent from v2.8.
+- **Live task list:** the steps Claude plans appear above the message box and get checked off while it works.
+- **Thinking:** Claude's reasoning shows in a folded block you can open.
+- **Always allow:** a third button on a permission request, when Claude Code offers it, so it stops asking for that
+  command or tool.
+- **Context and limits:** a ring shows how full the chat is; tap it for the details, your plan's 5-hour and weekly
+  limits with their reset time, and **Compact**. A warning appears near the plan's limit.
+- **Agents and background:** a subagent's line shows what it is doing (tap it for every tool it used), and commands
+  left running show as "1 in background", where you can see their output or stop them.
 - **Project files:** tap the chat title → **Project files** to open or share a file of the project.
-- **Widget and tile:** an animated home screen widget with a transparent frame that follows the chat: suggestions that change by themselves,
+- **Widget and tile:** an animated home screen widget that follows the chat: suggestions that change by themselves,
   a turning ring and what Claude is doing while it works, **Allow** / **Deny** when it asks, **Stop**, and its last reply.
-  **Ask** and the microphone open a floating panel over the home screen, without opening the whole app. It also comes
+  **Ask** and the microphone open a floating panel over the home screen, without opening the whole app; the rest of the screen stays clear. It also comes
   in a one-row size. Plus a quick settings tile for a new chat.
 - **Backup:** Settings → Storage → **Make a backup**: chats (with attachments), projects list, profile, Claude's
   instructions and settings, and the app's settings in a .zip, optionally with the projects' files; **Restore a backup**
@@ -140,6 +153,13 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
   `~/.claudedroid/style.json` (background, gradient, cards, text, accent color, chat bubbles, a background picture).
   **Ask Claude** opens a chat that writes it for you from what you describe, or edit it yourself. The app only reads
   colors and a picture path from it; it never runs code from the file.
+- **Ask Claude from any app:** select text in any app → **Ask Claude** opens the floating panel with the text quoted.
+  Claudedroid can also be the phone's assistant (Settings → Chat → **Phone assistant**).
+- **Scheduled tasks:** Settings → Work → **Scheduled tasks**: Claude does something every day, or once, at a time you
+  pick, in the current project, and notifies you with the answer, which is also kept as a chat. Nobody is there to
+  allow tools, so it uses your default mode.
+- **View the web:** the session panel and the side menu open the page Claude made (a server it started or an
+  `index.html` in the project) inside the app, with reload and open in the browser.
 - **Chat usage:** Settings → Appearance can show the chat's tokens and cost under the project name.
 - **Tour and ideas:** the first time, a short guide shows what each button of the chat does (see it again in
   Settings → About), and an empty chat suggests messages to send with one tap.
@@ -190,17 +210,17 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. Latest, v2.7
-(`claudedroid-v2.7-arm64.apk`, SHA-256 `bd956a82be1056d564c3d5be1350022a895801d7c1a0271b454122639934fb04`):
+**Virus scan.** Every APK is checked before release. Latest, v2.8
+(`claudedroid-v2.8-arm64.apk`, SHA-256 `da16b917418def419ac960f2e6e9a0035ab3a68e2282f38d952b9618af392ca4`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 61 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/bd956a82be1056d564c3d5be1350022a895801d7c1a0271b454122639934fb04)).
+- **VirusTotal:** 1 of 65 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/da16b917418def419ac960f2e6e9a0035ab3a68e2282f38d952b9618af392ca4)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
 (`assets/proot/` in the APK) to run Claude Code in a Linux environment without root. Some antivirus engines list
 proot as a tool that could be misused, because it lets programs act as if they were root inside their own folder;
-it does not give real root access, change the phone's system or reach other apps' data. The other 60 engines
+it does not give real root access, change the phone's system or reach other apps' data. The other 64 engines
 find nothing, and neither does Windows Defender. You can check that the file is the same one by comparing its SHA-256.
 
 ## Support

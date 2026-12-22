@@ -47,8 +47,8 @@ import java.util.concurrent.Executors;
  */
 final class ClaudedroidChat {
 
-    /** USAGE: the tokens and cost of a turn, shown small under the reply. */
-    enum Type { USER, ASSISTANT, TOOL, PERMISSION, ERROR, USAGE }
+    /** USAGE: the tokens and cost of a turn, shown small under the reply. THINKING: Claude's reasoning, folded. */
+    enum Type { USER, ASSISTANT, TOOL, PERMISSION, ERROR, USAGE, THINKING }
 
     /** Permission states. */
     static final int PENDING = 0, ALLOWED = 1, DENIED = 2;
@@ -78,6 +78,14 @@ final class ClaudedroidChat {
         String toolInput;
         String output;
         boolean toolError;
+        /** USER: the message's uuid, to undo the file changes made after it (rewind_files). */
+        String uuid;
+        /** PERMISSION: the rules Claude Code offers for "Always allow", or null. */
+        JSONArray suggestions;
+        /** TOOL of a subagent (Task / Agent): what it is doing now, or null. */
+        String progress;
+        /** TOOL of a subagent: the tools it used, one line each, for the detail view. */
+        StringBuilder agentLog;
 
         /** For the web page: which item it is, and the chat version of its last change. */
         final long id = ++sNextItemId;
@@ -101,6 +109,42 @@ final class ClaudedroidChat {
         void onModelsChanged();
         /** The mode, model or effort changed elsewhere (the web link). */
         default void onSettingsChanged() {}
+        /** The task list, background tasks, plan limits or context use changed. */
+        default void onStatusChanged() {}
+    }
+
+    /** The answer to a control request: the response, or null and an error. Main thread. */
+    interface Reply {
+        void on(@Nullable JSONObject response, @Nullable String error);
+    }
+
+    /** A step of Claude's task list (TodoWrite, or TaskCreate / TaskUpdate). */
+    static final class Todo {
+        String id;
+        String text;
+        /** "Running the tests": shown while it is in progress. */
+        String active;
+        /** "pending", "in_progress" or "completed". */
+        String status = "pending";
+
+        boolean done() { return "completed".equals(status); }
+        boolean running() { return "in_progress".equals(status); }
+    }
+
+    /** A command or agent that keeps running in the background. */
+    static final class Task {
+        final String id;
+        final String type;
+        final String description;
+
+        Task(String id, String type, String description) {
+            this.id = id;
+            this.type = type;
+            this.description = description;
+        }
+
+        /** A shell command or a monitor (its output can be read), not an agent. */
+        boolean isShell() { return !"local_agent".equals(type) && !type.contains("workflow"); }
     }
 
     /** A model Claude Code offers (the same list as /model in the terminal). */
@@ -186,6 +230,23 @@ final class ClaudedroidChat {
     private int mTurnStart;
     /** Id of the "initialize" request: its answer has the list of models. */
     private String mInitRequestId;
+    /** Answers awaited for control requests, by request id. */
+    private final Map<String, Reply> mReplies = new HashMap<>();
+    /** Claude's task list, in order. */
+    private final List<Todo> mTodos = new ArrayList<>();
+    /** TaskCreate calls waiting for their task id, by tool use id. */
+    private final Map<String, Todo> mTodoCalls = new HashMap<>();
+    /** Background commands and agents, by task id. */
+    private final Map<String, Task> mTasks = new java.util.LinkedHashMap<>();
+    /** The plan's last rate limit information (rate_limit_event), or null. */
+    @Nullable private JSONObject mRateLimit;
+    /** Context window used, 0-100, or -1 while unknown. */
+    private int mContextPercent = -1;
+    private long mContextTokens, mContextMax;
+    /** Messages whose echo already gave their uuid. */
+    private final Set<Item> mEchoed = Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    /** Thinking item receiving streamed text, or null. */
+    private Item mThinking;
 
     static synchronized ClaudedroidChat get(Context context) {
         if (sInstance == null) {
@@ -225,6 +286,7 @@ final class ClaudedroidChat {
         mChatTokens = 0;
         mTitle = null;
         mMode = defaultModeIndex();
+        resetStatus();
         mProject = project;
         ClaudedroidProjects.setCurrent(mContext, project.id);
         ClaudedroidProjects.writeCurrentDir(project);
@@ -252,6 +314,7 @@ final class ClaudedroidChat {
         chat.mChatTokens = 0;
         chat.mTitle = null;
         chat.mMode = chat.defaultModeIndex();
+        chat.resetStatus();
         chat.mProject = ClaudedroidProjects.current(context);
         ClaudedroidProjects.writeCurrentDir(chat.mProject);
         chat.load();
@@ -453,6 +516,110 @@ final class ClaudedroidChat {
         if (mListener == listener) mListener = null;
     }
 
+    // ---------------------------------------------------------------- status (tasks, limits, context)
+
+    List<Todo> getTodos() { return mTodos; }
+    List<Task> getTasks() { return new ArrayList<>(mTasks.values()); }
+    @Nullable JSONObject getRateLimit() { return mRateLimit; }
+    int getContextPercent() { return mContextPercent; }
+    long getContextTokens() { return mContextTokens; }
+    long getContextMax() { return mContextMax; }
+
+    /** Hides the finished task list. */
+    void clearTodos() {
+        mTodos.clear();
+        mTodoCalls.clear();
+        statusChanged();
+        save();
+    }
+
+    private void statusChanged() {
+        mVersion++;
+        if (mListener != null) mListener.onStatusChanged();
+    }
+
+    /** A new chat: nothing of the old one's status is kept. */
+    private void resetStatus() {
+        mTodos.clear();
+        mTodoCalls.clear();
+        mTasks.clear();
+        mContextPercent = -1;
+        mContextTokens = mContextMax = 0;
+        mThinking = null;
+        statusChanged();
+    }
+
+    /** Asks Claude Code how full the context window is (after each answer). */
+    private void requestContext() {
+        if (mProcess == null) return;
+        try {
+            sendControlRequest(new JSONObject().put("detail", "summary"), "get_context_usage", (response, error) -> {
+                if (response == null) return;
+                mContextPercent = (int) Math.round(response.optDouble("percentage", -1));
+                mContextTokens = response.optLong("totalTokens");
+                mContextMax = response.optLong("maxTokens");
+                statusChanged();
+            });
+        } catch (JSONException ignored) {}
+    }
+
+    /** The full context breakdown and the plan's limits, for the usage sheet. Starts Claude Code if needed. */
+    void requestUsage(Reply context, Reply plan) {
+        if (mProcess == null && (mBusy || !startProcess())) {
+            context.on(null, "");
+            plan.on(null, "");
+            return;
+        }
+        try {
+            sendControlRequest(new JSONObject().put("detail", "summary"), "get_context_usage", (response, error) -> {
+                if (response != null) {
+                    mContextPercent = (int) Math.round(response.optDouble("percentage", -1));
+                    mContextTokens = response.optLong("totalTokens");
+                    mContextMax = response.optLong("maxTokens");
+                    statusChanged();
+                }
+                context.on(response, error);
+            });
+            sendControlRequest(new JSONObject().put("skip_behaviors", true), "get_usage", plan);
+        } catch (JSONException ignored) {}
+    }
+
+    /** Stops a background command or agent. */
+    void stopTask(String taskId) {
+        try {
+            sendControlRequest(new JSONObject().put("task_id", taskId), "stop_task", (response, error) -> {
+                if (error == null) {
+                    mTasks.remove(taskId);
+                    statusChanged();
+                }
+            });
+        } catch (JSONException ignored) {}
+    }
+
+    /** The end of a background command's output. */
+    void taskOutput(String taskId, Reply reply) {
+        try {
+            sendControlRequest(new JSONObject().put("task_id", taskId), "get_task_output", reply);
+        } catch (JSONException ignored) {}
+    }
+
+    /**
+     * Undoes the file changes Claude made since this message of yours (with dryRun, only says what
+     * would change). Starts Claude Code with the chat's session if needed.
+     */
+    boolean rewind(Item message, boolean dryRun, Reply reply) {
+        if (message.uuid == null || mBusy) return false;
+        if (mProcess == null && !startProcess()) return false;
+        try {
+            JSONObject request = new JSONObject().put("user_message_id", message.uuid);
+            if (dryRun) request.put("dry_run", true);
+            sendControlRequest(request, "rewind_files", reply);
+        } catch (JSONException e) {
+            return false;
+        }
+        return true;
+    }
+
     // ---------------------------------------------------------------- actions from the screen
 
     /**
@@ -467,6 +634,8 @@ final class ClaudedroidChat {
         Item item = new Item(Type.USER, text);
         item.images.addAll(images);
         item.files.addAll(files);
+        item.uuid = UUID.randomUUID().toString();
+        final String uuid = item.uuid;
         addItem(item);
         mInterrupted = false;
         setBusy(true);
@@ -496,6 +665,7 @@ final class ClaudedroidChat {
                     .put("type", "user")
                     .put("message", new JSONObject().put("role", "user").put("content", content))
                     .put("parent_tool_use_id", JSONObject.NULL)
+                    .put("uuid", uuid)
                     .put("session_id", "default");
                 writeNow(stdin, message);
             } catch (JSONException e) {
@@ -524,6 +694,12 @@ final class ClaudedroidChat {
         // A question needs its answers: "allow" from a notification cannot answer it.
         if (allow && item.isQuestion()) return;
         respond(item, allow, item.input);
+    }
+
+    /** "Always allow": allows and adds the rules Claude Code suggested, so it does not ask again. */
+    void allowAlways(Item item) {
+        if (item.suggestions == null || item.isQuestion()) return;
+        respond(item, true, item.input, item.suggestions);
     }
 
     /**
@@ -576,6 +752,11 @@ final class ClaudedroidChat {
     }
 
     private void respond(Item item, boolean allow, @Nullable JSONObject updatedInput) {
+        respond(item, allow, updatedInput, null);
+    }
+
+    /** @param always rules to add with an "allow" ("Always allow"), or null. */
+    private void respond(Item item, boolean allow, @Nullable JSONObject updatedInput, @Nullable JSONArray always) {
         if (item.permission != PENDING) return;
         item.permission = allow ? ALLOWED : DENIED;
         // An approved plan ends plan mode in Claude Code: the mode button goes back to Ask.
@@ -587,7 +768,8 @@ final class ClaudedroidChat {
         try {
             JSONObject answer = new JSONObject().put("behavior", allow ? "allow" : "deny");
             if (allow) answer.put("updatedInput", updatedInput != null ? updatedInput : new JSONObject());
-            else answer.put("message", item.isQuestion() ? "The user skipped the question; they may answer in their next message."
+            if (allow && always != null) answer.put("updatedPermissions", always);
+            if (!allow) answer.put("message", item.isQuestion() ? "The user skipped the question; they may answer in their next message."
                 : item.isPlan() ? "The user wants to keep planning." : "The user denied this action.");
             write(new JSONObject()
                 .put("type", "control_response")
@@ -640,6 +822,7 @@ final class ClaudedroidChat {
         mChatTokens = 0;
         mTitle = null;
         mMode = defaultModeIndex();
+        resetStatus();
         setBusy(false);
         save();
         mVersion++;
@@ -651,7 +834,9 @@ final class ClaudedroidChat {
 
     private boolean startProcess() {
         List<String> command = new ArrayList<>();
-        command.add(ClaudedroidLimits.wrap(mContext, "claude \"$@\"")); // RAM and CPU limits (Settings)
+        // RAM and CPU limits (Settings); file checkpoints so "Undo changes" can restore files;
+        // task tools (off by default in print mode) feed the live task list.
+        command.add("export CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING=true CLAUDE_CODE_ENABLE_TODO_TOOLS=1; " + ClaudedroidLimits.wrap(mContext, "claude \"$@\""));
         command.add("claude");
         command.add("-p");
         command.add("--input-format");
@@ -660,6 +845,7 @@ final class ClaudedroidChat {
         command.add("stream-json");
         command.add("--verbose");
         command.add("--include-partial-messages");
+        command.add("--replay-user-messages"); // gives back each message's uuid, for "Undo changes"
         command.add("--permission-prompt-tool");
         command.add("stdio");
         command.add("--permission-mode");
@@ -708,6 +894,11 @@ final class ClaudedroidChat {
         mCostBase = mChatCost;
         mStderrTail.clear();
         mInitRequestId = sendControlRequest(new JSONObject(), "initialize");
+        try {
+            // Thinking as readable summaries (the "Thinking" item); a CLI without it just answers an error.
+            sendControlRequest(new JSONObject().put("max_thinking_tokens", JSONObject.NULL)
+                .put("thinking_display", "summarized"), "set_max_thinking_tokens");
+        } catch (JSONException ignored) {}
 
         new Thread(() -> readStdout(process), "claudedroid-chat-out").start();
         new Thread(() -> readStderr(process), "claudedroid-chat-err").start();
@@ -719,6 +910,19 @@ final class ClaudedroidChat {
         mProcess = null;
         mStdin = null;
         if (process != null) process.destroy();
+        failReplies();
+        if (!mTasks.isEmpty()) {
+            mTasks.clear();
+            statusChanged();
+        }
+    }
+
+    /** Claude Code closed: requests still waiting get no answer. */
+    private void failReplies() {
+        if (mReplies.isEmpty()) return;
+        List<Reply> waiting = new ArrayList<>(mReplies.values());
+        mReplies.clear();
+        for (Reply reply : waiting) reply.on(null, "closed");
     }
 
     private void readStdout(Process process) {
@@ -765,7 +969,13 @@ final class ClaudedroidChat {
         mProcess = null;
         mStdin = null;
         mStreaming = null;
+        mThinking = null;
         mRestartAfterTurn = false;
+        failReplies();
+        if (!mTasks.isEmpty()) {
+            mTasks.clear(); // they ended with Claude Code
+            statusChanged();
+        }
         denyPending();
         if (mBusy) {
             StringBuilder message = new StringBuilder(ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_chat_exited));
@@ -797,7 +1007,19 @@ final class ClaudedroidChat {
 
     /** Returns the request's id. */
     private String sendControlRequest(JSONObject request, String subtype) {
+        return sendControlRequest(request, subtype, null);
+    }
+
+    /** With a reply: called on the main thread when Claude Code answers (or closes). */
+    private String sendControlRequest(JSONObject request, String subtype, @Nullable Reply reply) {
         String id = UUID.randomUUID().toString();
+        if (reply != null) {
+            if (mStdin == null) {
+                mHandler.post(() -> reply.on(null, "closed"));
+                return id;
+            }
+            mReplies.put(id, reply);
+        }
         try {
             write(new JSONObject()
                 .put("type", "control_request")
@@ -810,15 +1032,19 @@ final class ClaudedroidChat {
     // ---------------------------------------------------------------- protocol
 
     private void handle(JSONObject message) throws JSONException {
-        // Messages from subagents (Task tool) are not shown, only the main conversation.
-        if (!message.isNull("parent_tool_use_id") && message.has("parent_tool_use_id")) return;
+        // Messages from subagents (Task tool): their tools are listed on the subagent's line.
+        if (!message.isNull("parent_tool_use_id") && message.has("parent_tool_use_id")) {
+            handleSubagent(message);
+            return;
+        }
 
         switch (message.optString("type")) {
             case "system":
-                if ("init".equals(message.optString("subtype"))) {
-                    mSessionId = message.optString("session_id", mSessionId);
-                    ClaudedroidMcp.onInit(message.optJSONArray("mcp_servers"));
-                }
+                handleSystem(message);
+                break;
+            case "rate_limit_event":
+                mRateLimit = message.optJSONObject("rate_limit_info");
+                statusChanged();
                 break;
             case "stream_event":
                 handleStreamEvent(message);
@@ -827,7 +1053,7 @@ final class ClaudedroidChat {
                 handleAssistant(message.getJSONObject("message"));
                 break;
             case "user":
-                handleToolResults(message.optJSONObject("message"));
+                handleUser(message);
                 break;
             case "control_request":
                 handleControlRequest(message);
@@ -851,7 +1077,13 @@ final class ClaudedroidChat {
             mStreamingMessageId = started != null ? started.optString("id", "") : "";
         } else if ("content_block_start".equals(type)) {
             JSONObject block = event.optJSONObject("content_block");
-            if (block != null && "text".equals(block.optString("type"))) {
+            if (block != null && "thinking".equals(block.optString("type"))) {
+                // Added with its first text: a hidden (empty) thinking block shows nothing.
+                mThinking = new Item(Type.THINKING, block.optString("thinking"));
+                if (mThinking.text.length() > 0) addItem(mThinking);
+                String messageId = message.optString("api_message_id", mStreamingMessageId);
+                if (!messageId.isEmpty()) mStreamedMessages.add(messageId);
+            } else if (block != null && "text".equals(block.optString("type"))) {
                 mStreaming = new Item(Type.ASSISTANT, "");
                 addItem(mStreaming);
                 String messageId = message.optString("api_message_id", mStreamingMessageId);
@@ -862,10 +1094,161 @@ final class ClaudedroidChat {
             if (mStreaming != null && delta != null && "text_delta".equals(delta.optString("type"))) {
                 mStreaming.text.append(delta.optString("text"));
                 notifyChanged(mStreaming);
+            } else if (mThinking != null && delta != null && "thinking_delta".equals(delta.optString("type"))) {
+                String thinking = delta.optString("thinking");
+                if (thinking.isEmpty()) return;
+                boolean added = mThinking.text.length() > 0;
+                mThinking.text.append(thinking);
+                if (added) notifyChanged(mThinking);
+                else addItem(mThinking);
             }
         } else if ("content_block_stop".equals(type)) {
             mStreaming = null;
+            mThinking = null;
         }
+    }
+
+    /** "system" messages: the start, and the tasks that run in the background or as subagents. */
+    private void handleSystem(JSONObject message) {
+        String taskId = message.optString("task_id");
+        switch (message.optString("subtype")) {
+            case "init":
+                mSessionId = message.optString("session_id", mSessionId);
+                ClaudedroidMcp.onInit(message.optJSONArray("mcp_servers"));
+                break;
+            case "task_started": {
+                Item agent = findTool(message.optString("tool_use_id"));
+                if (agent != null) {
+                    agent.progress = message.optString("description");
+                    notifyChanged(agent);
+                }
+                if (message.optBoolean("is_backgrounded") && !message.optBoolean("ambient") && !taskId.isEmpty()) {
+                    mTasks.put(taskId, new Task(taskId, message.optString("task_type"), message.optString("description")));
+                    statusChanged();
+                }
+                break;
+            }
+            case "task_progress": {
+                Item agent = findTool(message.optString("tool_use_id"));
+                if (agent == null || agent.output != null) break;
+                JSONObject usage = message.optJSONObject("usage");
+                String summary = message.optString("summary");
+                if (summary.isEmpty()) summary = message.optString("last_tool_name", message.optString("description"));
+                int tools = usage == null ? 0 : usage.optInt("tool_uses");
+                agent.progress = summary + (tools > 0 ? " · " + ClaudedroidLocale.getString(mContext,
+                    com.termux.R.string.claudedroid_agent_tools, tools) : "");
+                notifyChanged(agent);
+                break;
+            }
+            case "task_notification":
+                if (mTasks.remove(taskId) != null) statusChanged();
+                break;
+            case "task_updated": {
+                JSONObject patch = message.optJSONObject("patch");
+                String status = patch == null ? "" : patch.optString("status");
+                if (("completed".equals(status) || "failed".equals(status) || "killed".equals(status))
+                    && mTasks.remove(taskId) != null) statusChanged();
+                break;
+            }
+            case "background_tasks_changed": {
+                JSONArray tasks = message.optJSONArray("tasks");
+                if (tasks == null) break;
+                mTasks.clear();
+                for (int i = 0; i < tasks.length(); i++) {
+                    JSONObject task = tasks.optJSONObject(i);
+                    if (task == null || task.optBoolean("ambient")) continue;
+                    String id = task.optString("task_id");
+                    mTasks.put(id, new Task(id, task.optString("task_type"), task.optString("description")));
+                }
+                statusChanged();
+                break;
+            }
+        }
+    }
+
+    @Nullable
+    private Item findTool(String toolUseId) {
+        if (toolUseId == null || toolUseId.isEmpty()) return null;
+        for (int i = mItems.size() - 1; i >= 0; i--) {
+            Item item = mItems.get(i);
+            if (item.type == Type.TOOL && toolUseId.equals(item.toolUseId)) return item;
+        }
+        return null;
+    }
+
+    /** A subagent's message: its tool calls are listed on its line and in its detail view. */
+    private void handleSubagent(JSONObject message) {
+        if (!"assistant".equals(message.optString("type"))) return;
+        Item agent = findTool(message.optString("parent_tool_use_id"));
+        JSONObject inner = message.optJSONObject("message");
+        JSONArray content = inner == null ? null : inner.optJSONArray("content");
+        if (agent == null || content == null || agent.output != null) return;
+        for (int i = 0; i < content.length(); i++) {
+            JSONObject block = content.optJSONObject(i);
+            if (block == null || !"tool_use".equals(block.optString("type"))) continue;
+            String line = toolLabel(block.optString("name"));
+            String detail = describeTool(block.optJSONObject("input"));
+            if (!detail.isEmpty()) line += " · " + (detail.length() > 120 ? detail.substring(0, 120) + "…" : detail);
+            if (agent.agentLog == null) agent.agentLog = new StringBuilder();
+            if (agent.agentLog.length() < MAX_SAVED_DETAIL) agent.agentLog.append("• ").append(line).append('\n');
+            agent.progress = line;
+            notifyChanged(agent);
+        }
+    }
+
+    /**
+     * Claude's task list: TodoWrite sends the whole list, TaskCreate / TaskUpdate one task. Shown
+     * above the message box instead of as tool lines (returns true then).
+     */
+    private boolean todoTool(String name, String toolUseId, @Nullable JSONObject input) {
+        if (input == null) return false;
+        switch (name) {
+            case "TodoWrite": {
+                JSONArray todos = input.optJSONArray("todos");
+                if (todos == null) return false;
+                mTodos.clear();
+                for (int i = 0; i < todos.length(); i++) {
+                    JSONObject entry = todos.optJSONObject(i);
+                    if (entry == null) continue;
+                    Todo todo = new Todo();
+                    todo.id = String.valueOf(i + 1);
+                    todo.text = entry.optString("content");
+                    todo.active = entry.optString("activeForm");
+                    todo.status = entry.optString("status", "pending");
+                    mTodos.add(todo);
+                }
+                break;
+            }
+            case "TaskCreate": {
+                Todo todo = new Todo();
+                // Claude Code numbers tasks 1, 2, 3...; the real id comes with the result.
+                todo.id = String.valueOf(mTodos.size() + 1);
+                todo.text = input.optString("subject");
+                todo.active = input.optString("activeForm");
+                mTodos.add(todo);
+                mTodoCalls.put(toolUseId, todo);
+                break;
+            }
+            case "TaskUpdate": {
+                String id = input.optString("taskId");
+                for (Todo todo : new ArrayList<>(mTodos)) {
+                    if (!id.equals(todo.id)) continue;
+                    String status = input.optString("status");
+                    if ("deleted".equals(status)) mTodos.remove(todo);
+                    else if (!status.isEmpty()) todo.status = status;
+                    if (input.has("subject")) todo.text = input.optString("subject");
+                    if (input.has("activeForm")) todo.active = input.optString("activeForm");
+                }
+                break;
+            }
+            case "TaskList":
+            case "TaskGet":
+                return true; // reading the list: nothing to show
+            default:
+                return false;
+        }
+        statusChanged();
+        return true;
     }
 
     private void handleAssistant(JSONObject message) {
@@ -879,8 +1262,12 @@ final class ClaudedroidChat {
             if ("text".equals(type) && !streamed) {
                 String text = block.optString("text");
                 if (!text.trim().isEmpty()) addItem(new Item(Type.ASSISTANT, text));
+            } else if ("thinking".equals(type) && !streamed) {
+                String text = block.optString("thinking");
+                if (!text.trim().isEmpty()) addItem(new Item(Type.THINKING, text));
             } else if ("tool_use".equals(type)) {
                 JSONObject input = block.optJSONObject("input");
+                if (todoTool(block.optString("name"), block.optString("id"), input)) continue;
                 Item item = new Item(Type.TOOL, describeTool(input));
                 item.tool = toolLabel(block.optString("name"));
                 item.toolUseId = block.optString("id");
@@ -888,6 +1275,45 @@ final class ClaudedroidChat {
                 addItem(item);
             }
         }
+    }
+
+    /**
+     * A "user" message: the echo of the user's own message (its uuid, for "Undo changes"), or what
+     * the tools returned.
+     */
+    private void handleUser(JSONObject outer) {
+        JSONObject message = outer.optJSONObject("message");
+        Object content = message == null ? null : message.opt("content");
+        boolean toolResult = false;
+        if (content instanceof JSONArray)
+            for (int i = 0; i < ((JSONArray) content).length(); i++) {
+                JSONObject block = ((JSONArray) content).optJSONObject(i);
+                if (block != null && "tool_result".equals(block.optString("type"))) toolResult = true;
+            }
+        if (!toolResult) {
+            // Only the echo (--replay-user-messages) of the last message sent, once: other user
+            // messages Claude Code adds (hooks, commands) must not take its place.
+            String uuid = outer.optString("uuid");
+            if (uuid.isEmpty() || outer.optBoolean("isSynthetic") || !outer.optBoolean("isReplay", true)) return;
+            for (int i = mItems.size() - 1; i >= 0; i--) {
+                Item item = mItems.get(i);
+                if (item.type != Type.USER) continue;
+                if (mEchoed.add(item)) item.uuid = uuid;
+                break;
+            }
+            return;
+        }
+        // TaskCreate: the new task's id.
+        JSONObject result = outer.optJSONObject("tool_use_result");
+        JSONObject task = result == null ? null : result.optJSONObject("task");
+        if (task != null) {
+            for (int i = 0; i < ((JSONArray) content).length(); i++) {
+                JSONObject block = ((JSONArray) content).optJSONObject(i);
+                Todo todo = block == null ? null : mTodoCalls.remove(block.optString("tool_use_id"));
+                if (todo != null) todo.id = task.optString("id", todo.id);
+            }
+        }
+        handleToolResults(message);
     }
 
     /** What the tools returned (the "user" messages Claude Code sends back): kept for the detail view. */
@@ -901,8 +1327,11 @@ final class ClaudedroidChat {
             for (int j = mItems.size() - 1; j >= 0; j--) {
                 Item item = mItems.get(j);
                 if (item.type != Type.TOOL || !id.equals(item.toolUseId)) continue;
-                item.output = limit(resultText(block.opt("content")));
+                String output = resultText(block.opt("content"));
+                if (item.agentLog != null && item.agentLog.length() > 0) output = item.agentLog + "\n" + output;
+                item.output = limit(output);
                 item.toolError = block.optBoolean("is_error");
+                item.progress = null;
                 notifyChanged(item);
                 break;
             }
@@ -930,7 +1359,15 @@ final class ClaudedroidChat {
 
     /** The answer to "initialize" has the models of this account: kept for the model button. */
     private void handleControlResponse(@Nullable JSONObject response) {
-        if (response == null || !response.optString("request_id").equals(mInitRequestId)) return;
+        if (response == null) return;
+        Reply reply = mReplies.remove(response.optString("request_id"));
+        if (reply != null) {
+            boolean ok = "success".equals(response.optString("subtype"));
+            JSONObject body = response.optJSONObject("response");
+            reply.on(ok ? (body != null ? body : new JSONObject()) : null, ok ? null : response.optString("error", "error"));
+            return;
+        }
+        if (!response.optString("request_id").equals(mInitRequestId)) return;
         JSONObject result = response.optJSONObject("response");
         JSONArray commands = result == null ? null : result.optJSONArray("commands");
         if (commands != null && commands.length() > 0) ClaudedroidTheme.writeFile(getCommandsFile(), commands.toString());
@@ -960,6 +1397,10 @@ final class ClaudedroidChat {
             item.toolName = toolName;
             item.requestId = requestId;
             item.input = input;
+            JSONArray suggestions = request.optJSONArray("permission_suggestions");
+            if (suggestions != null && suggestions.length() > 0 && !request.optBoolean("suppress_always_allow_rule")
+                && !PLAN_TOOL.equals(toolName) && !ASK_TOOL.equals(toolName))
+                item.suggestions = suggestions;
             addItem(item);
             if (mListener == null) {
                 String title = ClaudedroidLocale.getString(mContext, item.isQuestion() ? com.termux.R.string.claudedroid_chat_question
@@ -996,8 +1437,10 @@ final class ClaudedroidChat {
         }
         addUsage(message);
         denyPending();
+        mThinking = null;
         setBusy(false);
         save();
+        requestContext();
         if (mRestartAfterTurn) {
             mRestartAfterTurn = false;
             stopProcess(); // the next message uses the new account
@@ -1169,6 +1612,7 @@ final class ClaudedroidChat {
         JSONObject changed = new JSONObject();
         int first = Math.max(0, mItems.size() - WEB_ITEMS);
         for (Item item : mItems.subList(first, mItems.size())) {
+            if (item.type == Type.THINKING) continue; // not on the web page
             ids.put(item.id);
             if (item.changed > known) changed.put(String.valueOf(item.id), webItem(item));
         }
@@ -1389,6 +1833,7 @@ final class ClaudedroidChat {
             if (item.toolInput != null) saved.put("input", item.toolInput);
             if (item.output != null) saved.put("output", item.output);
             if (item.toolError) saved.put("error", true);
+            if (item.uuid != null) saved.put("uuid", item.uuid);
             items.put(saved);
         }
         return new JSONObject()
@@ -1399,7 +1844,16 @@ final class ClaudedroidChat {
             .put("cost", mChatCost)
             .put("tokens", mChatTokens)
             .put("date", System.currentTimeMillis())
+            .put("todos", todosJson())
             .put("items", items);
+    }
+
+    private JSONArray todosJson() throws JSONException {
+        JSONArray todos = new JSONArray();
+        for (Todo todo : mTodos)
+            todos.put(new JSONObject().put("id", todo.id).put("text", todo.text)
+                .put("active", todo.active == null ? "" : todo.active).put("status", todo.status));
+        return todos;
     }
 
     // ---------------------------------------------------------------- export
@@ -1494,7 +1948,19 @@ final class ClaudedroidChat {
                 item.toolInput = saved.has("input") ? saved.optString("input") : null;
                 item.output = saved.has("output") ? saved.optString("output") : null;
                 item.toolError = saved.optBoolean("error");
+                item.uuid = saved.has("uuid") ? saved.optString("uuid") : null;
                 mItems.add(item);
+            }
+            JSONArray todos = chat.optJSONArray("todos");
+            for (int i = 0; todos != null && i < todos.length(); i++) {
+                JSONObject saved = todos.optJSONObject(i);
+                if (saved == null) continue;
+                Todo todo = new Todo();
+                todo.id = saved.optString("id");
+                todo.text = saved.optString("text");
+                todo.active = saved.optString("active");
+                todo.status = saved.optString("status", "pending");
+                mTodos.add(todo);
             }
         } catch (Exception e) {
             Logger.logStackTraceWithMessage(LOG_TAG, "Could not load the saved chat", e);
@@ -1617,6 +2083,7 @@ final class ClaudedroidChat {
         mChatTokens = 0;
         mTitle = null;
         mMode = 0;
+        resetStatus();
         loadJson(json);
         save();
         mVersion++;

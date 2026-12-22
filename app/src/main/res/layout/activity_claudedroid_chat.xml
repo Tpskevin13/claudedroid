@@ -166,6 +166,16 @@
     </FrameLayout>
 
 
+    <!-- Claude's task list, background tasks, plan limits and context use (ClaudedroidChatActivity.updateStatus). -->
+    <LinearLayout
+        android:id="@+id/claudedroid_chat_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
     <!-- Pictures to send with the next message (tap one to remove it). -->
     <HorizontalScrollView
         android:id="@+id/claudedroid_chat_attachments_scroll"
