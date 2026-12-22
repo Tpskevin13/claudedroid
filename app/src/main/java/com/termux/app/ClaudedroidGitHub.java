@@ -63,7 +63,14 @@ final class ClaudedroidGitHub {
     static void login(Activity activity, Runnable onDone) {
         if (sLogin != null) return;
         Context app = activity.getApplicationContext();
-        String script = "gh auth login --hostname github.com --git-protocol https --web --skip-ssh-key"
+        // GitHub CLI is an optional tool: install it the first time (its output goes to a log,
+        // so only the error's last lines reach the dialog).
+        String script = "command -v gh >/dev/null 2>&1 || { mkdir -p ~/.claudedroid;"
+            + " { export DEBIAN_FRONTEND=noninteractive; apt-get update -q"
+            + " && apt-get install -y -q -o Dpkg::Options::=--force-confnew gh; } > ~/.claudedroid/gh-install.log 2>&1"
+            + " || { echo 'Could not install GitHub CLI (gh). Check the internet connection and try again.';"
+            + " tail -n 4 ~/.claudedroid/gh-install.log; exit 1; }; }"
+            + " && gh auth login --hostname github.com --git-protocol https --web --skip-ssh-key"
             + " && gh auth setup-git"
             // The account's name and its noreply address, unless git already has them.
             + " && { [ -n \"$(git config --global user.name)\" ] || git config --global user.name \"$(gh api user --jq .login)\"; }"
@@ -83,7 +90,7 @@ final class ClaudedroidGitHub {
             .setMessage(R.string.claudedroid_github_waiting)
             .setNegativeButton(android.R.string.cancel, (d, w) -> {
                 if (sLogin == process) sLogin = null;
-                process.destroy();
+                ClaudedroidProcess.terminate(process, 1); // destroy() alone leaves gh running inside proot
             })
             .setCancelable(false)
             .show();
@@ -144,7 +151,7 @@ final class ClaudedroidGitHub {
             .setNegativeButton(android.R.string.cancel, (d, w) -> {
                 Process process = sLogin;
                 sLogin = null;
-                if (process != null) process.destroy();
+                if (process != null) ClaudedroidProcess.terminate(process, 1);
             })
             .setCancelable(false)
             .create();

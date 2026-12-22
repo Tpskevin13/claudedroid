@@ -78,6 +78,7 @@ public class ClaudedroidLockActivity extends Activity {
         root.addView(unlock, unlockParams);
 
         setContentView(root);
+        ClaudedroidTheme.paintContent(this);
     }
 
     @Override

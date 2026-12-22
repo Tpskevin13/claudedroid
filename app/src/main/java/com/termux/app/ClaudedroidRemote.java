@@ -110,7 +110,7 @@ final class ClaudedroidRemote {
         // showed in ~/.claudedroid/remote.log (to see why it stopped).
         String script = "mkdir -p ~/.claudedroid; "
             + "cmd=$(printf '%q ' claude remote-control --name \"$1\" --permission-mode default); "
-            + "exec script -qfec \"$cmd\" ~/.claudedroid/remote.log";
+            + ClaudedroidLimits.wrap(app, "script -qfec \"$cmd\" ~/.claudedroid/remote.log");
         sUrl = null;
         sError = null;
         sFolder = ClaudedroidChat.shortenPath(project.path);

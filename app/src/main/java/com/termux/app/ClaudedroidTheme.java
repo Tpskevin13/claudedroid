@@ -117,6 +117,20 @@ final class ClaudedroidTheme {
         }
     }
 
+    /**
+     * Call after setContentView: paints the screen's content with the theme's background too
+     * (lined up with the window's, so a gradient has no seam under the status bar). Without an
+     * opaque view under the lists, scrolled text left ghosts behind on some phones.
+     */
+    static void paintContent(Activity activity) {
+        View content = activity.findViewById(android.R.id.content);
+        if (content == null) return;
+        String theme = get(activity);
+        Drawable background = backdrop(activity, theme);
+        if (background instanceof Backdrop) ((Backdrop) background).alignTo(content);
+        content.setBackground(background);
+    }
+
     /** True for the themes whose background is a gradient (they set cdGlow). */
     static boolean isGradient(Context context, String theme) {
         return color(context, theme, R.attr.cdGlow) != Color.TRANSPARENT;
@@ -140,6 +154,9 @@ final class ClaudedroidTheme {
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path mClip = new Path();
         private float mCornerRadius;
+        /** When set, the gradient spans this view's whole window, not only the view. */
+        @Nullable private View mAnchor;
+        private final int[] mLocation = new int[2];
 
         Backdrop(int top, int bottom, int glow, int glow2, boolean stars) {
             mTop = top;
@@ -155,6 +172,11 @@ final class ClaudedroidTheme {
             return this;
         }
 
+        Backdrop alignTo(View anchor) {
+            mAnchor = anchor;
+            return this;
+        }
+
         @Override
         public void draw(Canvas canvas) {
             Rect bounds = getBounds();
@@ -166,6 +188,18 @@ final class ClaudedroidTheme {
                 canvas.clipPath(mClip);
             }
             float w = bounds.width(), h = bounds.height(), l = bounds.left, t = bounds.top;
+            View root = mAnchor == null ? null : mAnchor.getRootView();
+            if (root != null && root.getWidth() > 0) {
+                // In the anchor's coordinates, the window starts at minus its position.
+                mAnchor.getLocationInWindow(mLocation);
+                l = -mLocation[0];
+                t = -mLocation[1];
+                w = root.getWidth();
+                h = root.getHeight();
+            }
+            // Fully opaque paint: the stars below leave it translucent, and a translucent
+            // background lets the previous frame show through (scrolled text left trails).
+            mPaint.setColor(Color.BLACK);
             mPaint.setShader(new LinearGradient(0, t, 0, t + h, mTop, mBottom, Shader.TileMode.CLAMP));
             canvas.drawRect(bounds, mPaint);
             float radius = Math.max(w, h) * 0.55f;

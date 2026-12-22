@@ -53,6 +53,7 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
         }
 
         setContentView(R.layout.activity_claudedroid_install);
+        ClaudedroidTheme.paintContent(this);
         // The installation takes a few minutes: keep the screen on while it is visible.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 

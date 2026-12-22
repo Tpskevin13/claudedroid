@@ -132,6 +132,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mLanguage = ClaudedroidLocale.current(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_claudedroid_chat);
+        ClaudedroidTheme.paintContent(this);
 
         mChat = ClaudedroidChat.get(this);
         int orange = androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange);
@@ -1108,6 +1109,12 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         directory.mkdirs();
         File file = new File(directory, name + ".md");
         ClaudedroidTheme.writeFile(file, markdown);
+        // A copy stays in the phone's Claudedroid/exports folder, easy to find later.
+        File exports = ClaudedroidStorage.folder("exports");
+        if (exports != null) {
+            ClaudedroidTheme.writeFile(new File(exports, name + ".md"), markdown);
+            Toast.makeText(this, getString(R.string.claudedroid_export_saved, ClaudedroidStorage.FOLDER_NAME + "/exports"), Toast.LENGTH_SHORT).show();
+        }
         Uri uri = FileProvider.getUriForFile(this, cameraAuthority(), file);
         Intent send = new Intent(Intent.ACTION_SEND)
             .setType("text/plain")

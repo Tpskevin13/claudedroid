@@ -31,7 +31,9 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- With an id, the scroll position survives a recreate (after a theme change). -->
     <ScrollView
+        android:id="@+id/claudedroid_settings_scroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 

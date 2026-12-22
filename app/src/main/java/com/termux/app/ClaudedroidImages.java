@@ -36,7 +36,23 @@ final class ClaudedroidImages {
 
     private ClaudedroidImages() {}
 
+    /**
+     * Attachments: in the phone's Claudedroid/attachments folder when storage is allowed (with a
+     * .nomedia file, so the photos do not fill the gallery), otherwise in the private folder.
+     */
     static File getDirectory() {
+        File shared = ClaudedroidStorage.folder("attachments");
+        if (shared == null) return getPrivateDirectory();
+        File noMedia = new File(shared, ".nomedia");
+        try {
+            //noinspection ResultOfMethodCallIgnored
+            if (!noMedia.exists()) noMedia.createNewFile();
+        } catch (Exception ignored) {}
+        return shared;
+    }
+
+    /** Where attachments were kept before v2.4 (and still are without the storage permission). */
+    static File getPrivateDirectory() {
         return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/attachments");
     }
 
@@ -115,7 +131,8 @@ final class ClaudedroidImages {
         try {
             File file = new File(path).getCanonicalFile();
             String folder = getDirectory().getCanonicalPath() + File.separator;
-            return file.isFile() && file.getPath().startsWith(folder);
+            String old = getPrivateDirectory().getCanonicalPath() + File.separator;
+            return file.isFile() && (file.getPath().startsWith(folder) || file.getPath().startsWith(old));
         } catch (Exception e) {
             return false;
         }

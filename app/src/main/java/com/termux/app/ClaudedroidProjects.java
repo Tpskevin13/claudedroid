@@ -108,14 +108,23 @@ final class ClaudedroidProjects {
         return name.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]+", "-").replaceAll("^[.-]+|[.-]+$", "");
     }
 
-    /** Creates ~/projects/&lt;name&gt; and adds it. Returns null if the name is not usable. */
+    /**
+     * Creates the project's folder and adds it: in the phone's Claudedroid folder, where a file
+     * manager finds it, or in ~/projects without the storage permission. Returns null if the name
+     * is not usable.
+     */
     @Nullable
     static Project create(Context context, String name) {
         String folder = slug(name);
         if (folder.isEmpty()) return null;
-        // The id is unique ("app", "app-2"...): it is also the folder, so two projects never share one.
-        String id = uniqueId(context, folder);
-        Project project = new Project(id, name.trim(), "~/projects/" + id);
+        File shared = ClaudedroidStorage.folder(null);
+        String parent = shared != null ? shared.getAbsolutePath() : "~/projects";
+        // The id is unique ("app", "app-2"...): it is also the folder, so two projects never share
+        // one, and a folder that is already there (made by hand) is left alone.
+        String id = folder;
+        int n = 2;
+        while (exists(context, id) || (shared != null && new File(shared, id).exists())) id = folder + "-" + n++;
+        Project project = new Project(id, name.trim(), parent + "/" + id);
         //noinspection ResultOfMethodCallIgnored
         project.getDirectory().mkdirs();
         add(project);

@@ -34,6 +34,7 @@
         android:textSize="15sp" />
 
     <ScrollView
+        android:id="@+id/claudedroid_setup_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="16dp"

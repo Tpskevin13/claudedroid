@@ -15,6 +15,12 @@
         <item name="android:colorAccent">@color/claudedroid_orange</item>
         <item name="android:textColorPrimary">?attr/cdText</item>
         <item name="android:alertDialogTheme">@style/Theme.Claudedroid.Dialog</item>
+        <item name="android:scrollViewStyle">@style/Widget.Claudedroid.ScrollView</item>
+    </style>
+
+    <!-- Lists without the scroll bar on the side. -->
+    <style name="Widget.Claudedroid.ScrollView" parent="@android:style/Widget.Material.ScrollView">
+        <item name="android:scrollbars">none</item>
     </style>
 
     <style name="Theme.Claudedroid.Black" parent="Theme.Claudedroid.Install">
@@ -91,6 +97,7 @@
         <item name="android:colorAccent">@color/claudedroid_orange</item>
         <item name="android:textColorPrimary">?attr/cdText</item>
         <item name="android:alertDialogTheme">@style/Theme.Claudedroid.Dialog.Light</item>
+        <item name="android:scrollViewStyle">@style/Widget.Claudedroid.ScrollView</item>
     </style>
 
     <!-- Dialogs in the app's colors: the theme's surface, rounded corners, orange buttons. The

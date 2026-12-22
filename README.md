@@ -140,6 +140,14 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
   from the session panel.
 - **GitHub, replies and saved messages:** connect GitHub in Settings → Account, reply from the notification
   when Claude answers, and keep messages you send often (+ → Saved messages).
+- **Claudedroid folder:** new projects, exported chats and attachments go to `Claudedroid` in the phone's storage
+  (`/storage/emulated/0/Claudedroid`), so you can find them with any file manager. Projects that use npm links
+  (`node_modules`) work better in an internal folder.
+- **RAM and CPU limit:** Settings → Work. **Recommended** gives Claude Code half the RAM (up to 4 GB) and a lower
+  priority so the phone stays smooth; **Saver** uses a quarter of the RAM and half the cores; **No limit**.
+- **Claude settings and your profile:** Settings → Account: model and effort, the mode of new chats, **Your profile
+  (.md)** (who you are and how to answer; Claudedroid adds your projects and phone, and Claude reads it in every chat)
+  and an editor for Claude Code's `~/.claude/settings.json`.
 - **Session panel:** the working folder (files, copy path) and its Git branch, next to New chat.
 - **More settings:** text size, send with Enter, keep the screen on while Claude works, vibrate when it ends,
   and free the space used by attachments.
@@ -160,8 +168,8 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. v2.3: Windows Defender found no threats.
-SHA-256 of `claudedroid-v2.3-arm64.apk`: `c8dd3ee86b0e8195b82d5fc8a0c2645dcc3f2b724ad838a8089dc496e97accb9`
+**Virus scan.** Every APK is checked before release. v2.4: Windows Defender found no threats.
+SHA-256 of `claudedroid-v2.4-arm64.apk`: `3776355527be7b91627afb8b179ed92d1b83741b62f039d7c8cec4ca99c82424`
 
 ## Support
 

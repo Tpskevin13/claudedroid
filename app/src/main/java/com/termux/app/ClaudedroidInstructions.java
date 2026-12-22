@@ -30,7 +30,9 @@ final class ClaudedroidInstructions {
         File file = file(project);
         if (!file.isFile()) return "";
         try {
-            return ClaudedroidTheme.readFile(file).trim();
+            String text = ClaudedroidTheme.readFile(file).trim();
+            // General's file also holds the profile (Settings > Account), edited apart.
+            return project.isGeneral() ? ClaudedroidProfile.strip(text) : text;
         } catch (Exception e) {
             return "";
         }
@@ -73,6 +75,7 @@ final class ClaudedroidInstructions {
                     file.getParentFile().mkdirs();
                     ClaudedroidTheme.writeFile(file, text + "\n");
                 }
+                if (project.isGeneral()) ClaudedroidProfile.update(activity); // puts the profile back
                 ClaudedroidChat.get(activity).restart(); // the next message reads them
                 Toast.makeText(activity, R.string.claudedroid_instructions_saved, Toast.LENGTH_SHORT).show();
                 onSaved.run();

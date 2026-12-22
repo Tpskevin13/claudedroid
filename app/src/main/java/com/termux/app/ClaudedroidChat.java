@@ -142,6 +142,7 @@ final class ClaudedroidChat {
     private static final String PREFS = "claudedroid";
     private static final String KEY_MODEL = "model";
     private static final String KEY_EFFORT = "effort";
+    private static final String KEY_DEFAULT_MODE = "default_mode";
     private static final String KEY_PHRASES = "phrases";
 
     private static volatile ClaudedroidChat sInstance;
@@ -223,7 +224,7 @@ final class ClaudedroidChat {
         mChatCost = 0;
         mChatTokens = 0;
         mTitle = null;
-        mMode = 0;
+        mMode = defaultModeIndex();
         mProject = project;
         ClaudedroidProjects.setCurrent(mContext, project.id);
         ClaudedroidProjects.writeCurrentDir(project);
@@ -239,6 +240,20 @@ final class ClaudedroidChat {
         else stopProcess();
     }
     boolean isBusy() { return mBusy; }
+
+    /** The permission mode new chats start in (Settings > Account), "default" (Ask) unless changed. */
+    String getDefaultMode() {
+        String mode = mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_DEFAULT_MODE, MODES[0]);
+        return java.util.Arrays.asList(MODES).contains(mode) ? mode : MODES[0];
+    }
+
+    void setDefaultMode(String mode) {
+        mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_DEFAULT_MODE, mode).apply();
+    }
+
+    private int defaultModeIndex() {
+        return java.util.Arrays.asList(MODES).indexOf(getDefaultMode());
+    }
     String getMode() { return MODES[mMode]; }
 
     /** The chosen model ("default", "opus", "claude-opus-5"...), the same for every project. */
@@ -589,6 +604,7 @@ final class ClaudedroidChat {
         mChatCost = 0;
         mChatTokens = 0;
         mTitle = null;
+        mMode = defaultModeIndex();
         setBusy(false);
         save();
         mVersion++;
@@ -599,7 +615,7 @@ final class ClaudedroidChat {
 
     private boolean startProcess() {
         List<String> command = new ArrayList<>();
-        command.add("exec claude \"$@\"");
+        command.add(ClaudedroidLimits.wrap(mContext, "claude \"$@\"")); // RAM and CPU limits (Settings)
         command.add("claude");
         command.add("-p");
         command.add("--input-format");
@@ -625,6 +641,11 @@ final class ClaudedroidChat {
         // Attached files are kept there: Claude reads them without asking.
         command.add("--add-dir");
         command.add(ClaudedroidProot.toVirtualPath(ClaudedroidImages.getAttachmentsDirectory().getAbsolutePath()));
+        if (!ClaudedroidImages.getAttachmentsDirectory().equals(ClaudedroidImages.getPrivateDirectory())) {
+            // Files attached before v2.4 stay in the private folder.
+            command.add("--add-dir");
+            command.add(ClaudedroidProot.toVirtualPath(ClaudedroidImages.getPrivateDirectory().getAbsolutePath()));
+        }
         // Chat panel: the phone's tools (an MCP server inside the app) and the user's MCP servers.
         command.addAll(ClaudedroidMcp.claudeArguments(mContext));
         if (mSessionId != null) {
@@ -632,6 +653,7 @@ final class ClaudedroidChat {
             command.add(mSessionId);
         }
         command.add(0, "-c");
+        ClaudedroidProfile.update(mContext); // the profile in ~/.claude/CLAUDE.md, up to date
 
         final Process process;
         try {

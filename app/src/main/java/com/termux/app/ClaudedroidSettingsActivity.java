@@ -64,6 +64,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         mLanguage = ClaudedroidLocale.current(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_claudedroid_settings);
+        ClaudedroidTheme.paintContent(this);
         findViewById(R.id.claudedroid_settings_back).setOnClickListener(v -> finish());
         mList = findViewById(R.id.claudedroid_settings_list);
         build();
@@ -83,6 +84,109 @@ public class ClaudedroidSettingsActivity extends Activity {
             mAppStatus.setText(R.string.claudedroid_update_ready);
             installUpdate(sDownloadedApk);
         }
+    }
+
+    /**
+     * Claude and the AI (in Account): model and effort, the mode new chats start in, the user's
+     * profile (.md) and Claude Code's settings.json.
+     */
+    private void buildClaude() {
+        ClaudedroidChat chat = ClaudedroidChat.get(this);
+        View model = row(R.drawable.claudedroid_ic_tune, getString(R.string.claudedroid_claude_model), modelSummary(chat), null);
+        setClick(model, v -> chooseModel(model.findViewWithTag("text")));
+        View mode = row(R.drawable.claudedroid_ic_command, getString(R.string.claudedroid_claude_mode),
+            modeName(chat.getDefaultMode()), null);
+        setClick(mode, v -> chooseDefaultMode(mode.findViewWithTag("text")));
+        View profile = row(R.drawable.claudedroid_ic_instructions, getString(R.string.claudedroid_profile_title),
+            ClaudedroidProfile.summary(this), null);
+        setClick(profile, v -> ClaudedroidProfile.edit(this,
+            () -> profile.<TextView>findViewWithTag("text").setText(ClaudedroidProfile.summary(this))));
+        row(R.drawable.claudedroid_ic_code, getString(R.string.claudedroid_claude_settings), "~/.claude/settings.json",
+            v -> ClaudedroidClaudeSettings.edit(this));
+    }
+
+    private String modelSummary(ClaudedroidChat chat) {
+        String effort = chat.getEffort();
+        String name = chat.getModelName();
+        if (name.isEmpty()) name = getString(R.string.claudedroid_model_default);
+        return name + (effort.isEmpty() || !chat.getEffortLevels().contains(effort) ? "" : " · " + effortName(effort));
+    }
+
+    private String effortName(String level) {
+        switch (level) {
+            case "low": return getString(R.string.claudedroid_effort_low);
+            case "medium": return getString(R.string.claudedroid_effort_medium);
+            case "high": return getString(R.string.claudedroid_effort_high);
+            case "xhigh": return getString(R.string.claudedroid_effort_xhigh);
+            case "max": return getString(R.string.claudedroid_effort_max);
+            default: return level;
+        }
+    }
+
+    private String modeName(String mode) {
+        switch (mode) {
+            case "acceptEdits": return getString(R.string.claudedroid_chat_mode_acceptEdits);
+            case "plan": return getString(R.string.claudedroid_chat_mode_plan);
+            default: return getString(R.string.claudedroid_chat_mode_default);
+        }
+    }
+
+    /** The same models and efforts as the chat's model button. */
+    private void chooseModel(TextView status) {
+        ClaudedroidChat chat = ClaudedroidChat.get(this);
+        String current = chat.getModel();
+        ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_claude_model));
+        boolean more = false;
+        for (ClaudedroidChat.Model model : chat.getModels()) {
+            if (model.more && !more) {
+                more = true;
+                sheet.note(getString(R.string.claudedroid_model_more));
+            }
+            String name = "default".equals(model.value) && model.description.isEmpty()
+                ? getString(R.string.claudedroid_model_default) : model.name;
+            sheet.option(name, model.description, model.value.equals(current), () -> {
+                chat.setModel(model.value);
+                status.setText(modelSummary(chat));
+            });
+        }
+        java.util.List<String> levels = chat.getEffortLevels();
+        if (!levels.isEmpty()) {
+            String effort = chat.getEffort();
+            sheet.note(getString(R.string.claudedroid_effort_title));
+            sheet.option(getString(R.string.claudedroid_effort_auto), getString(R.string.claudedroid_effort_auto_text), effort.isEmpty(), () -> {
+                chat.setEffort("");
+                status.setText(modelSummary(chat));
+            });
+            for (String level : levels)
+                sheet.option(effortName(level), null, level.equals(effort), () -> {
+                    chat.setEffort(level);
+                    status.setText(modelSummary(chat));
+                });
+        }
+        if (!chat.hasModelList()) {
+            sheet.note(getString(R.string.claudedroid_model_loading));
+            chat.loadModels();
+        } else {
+            sheet.note(getString(R.string.claudedroid_model_note));
+        }
+        sheet.show();
+    }
+
+    private void chooseDefaultMode(TextView status) {
+        ClaudedroidChat chat = ClaudedroidChat.get(this);
+        String current = chat.getDefaultMode();
+        ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_claude_mode));
+        String[][] modes = {
+            {"default", getString(R.string.claudedroid_mode_default_text)},
+            {"acceptEdits", getString(R.string.claudedroid_mode_acceptEdits_text)},
+            {"plan", getString(R.string.claudedroid_mode_plan_text)}};
+        for (String[] mode : modes)
+            sheet.option(modeName(mode[0]), mode[1], mode[0].equals(current), () -> {
+                chat.setDefaultMode(mode[0]);
+                status.setText(modeName(mode[0]));
+            });
+        sheet.note(getString(R.string.claudedroid_claude_mode_note));
+        sheet.show();
     }
 
     /** GitHub for git and gh: log in (device code) or out. */
@@ -114,6 +218,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         mLogout.<TextView>findViewWithTag("title").setTextColor(ClaudedroidTheme.color(this, R.attr.cdError));
         mLogout.setVisibility(View.GONE);
         buildGitHub();
+        buildClaude();
 
         buildSecurity();
 
@@ -158,6 +263,9 @@ public class ClaudedroidSettingsActivity extends Activity {
                 if (ClaudedroidChat.get(this).switchProject(chosen)) recreate();
                 else Toast.makeText(this, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
             }));
+        View limits = row(R.drawable.claudedroid_ic_tune, getString(R.string.claudedroid_limits_title),
+            ClaudedroidLimits.describe(this, ClaudedroidLimits.get(this)), null);
+        setClick(limits, v -> chooseLimits(limits.findViewWithTag("text")));
         row(R.drawable.claudedroid_ic_tools, getString(R.string.claudedroid_menu_tools), getString(R.string.claudedroid_settings_tools_text),
             v -> openStep(ClaudedroidSetupActivity.STEP_TOOLS));
         row(R.drawable.claudedroid_ic_terminal, getString(R.string.claudedroid_menu_terminal), getString(R.string.claudedroid_settings_terminal_text),
@@ -235,6 +343,19 @@ public class ClaudedroidSettingsActivity extends Activity {
         }
     }
 
+    private void chooseLimits(TextView status) {
+        ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_limits_title));
+        String current = ClaudedroidLimits.get(this);
+        for (String mode : ClaudedroidLimits.ALL)
+            sheet.option(ClaudedroidLimits.describe(this, mode), getString(ClaudedroidLimits.textOf(mode)), mode.equals(current), () -> {
+                ClaudedroidLimits.set(this, mode);
+                status.setText(ClaudedroidLimits.describe(this, mode));
+                ClaudedroidChat.get(this).restart(); // Claude starts again with them at the next message
+            });
+        sheet.note(getString(R.string.claudedroid_limits_note));
+        sheet.show();
+    }
+
     private void chooseUsage(TextView status) {
         ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_options_usage));
         String current = ClaudedroidOptions.getUsage(this);
@@ -251,9 +372,11 @@ public class ClaudedroidSettingsActivity extends Activity {
 
     /** Attachments sent to Claude, camera photos and downloaded updates: copies, safe to delete. */
     private java.util.List<File> fileDirectories() {
-        return java.util.Arrays.asList(ClaudedroidImages.getAttachmentsDirectory(),
+        // A set: without the storage permission both attachment folders are the same one.
+        return new java.util.ArrayList<>(new java.util.LinkedHashSet<>(java.util.Arrays.asList(
+            ClaudedroidImages.getAttachmentsDirectory(), ClaudedroidImages.getPrivateDirectory(),
             new File(getCacheDir(), "camera"), new File(getCacheDir(), "updates"),
-            new File(getCacheDir(), "exports"));
+            new File(getCacheDir(), "exports"))));
     }
 
     private void measureFiles(TextView status) {

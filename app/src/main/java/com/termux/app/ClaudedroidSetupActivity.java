@@ -102,6 +102,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         ClaudedroidTheme.apply(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_claudedroid_setup);
+        ClaudedroidTheme.paintContent(this);
 
         mStepText = findViewById(R.id.claudedroid_setup_step);
         mTitle = findViewById(R.id.claudedroid_setup_title);
@@ -122,12 +123,21 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
             ClaudedroidInstaller.get().start(this);
 
         showStep(mStep);
+        // Choosing a theme recreates the screen: stay where the list was, not at the top.
+        if (savedInstanceState != null) {
+            int scrollY = savedInstanceState.getInt(KEY_SCROLL);
+            View scroll = findViewById(R.id.claudedroid_setup_scroll);
+            scroll.post(() -> scroll.scrollTo(0, scrollY));
+        }
     }
+
+    private static final String KEY_SCROLL = "scroll";
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(EXTRA_STEP, mStep);
+        outState.putInt(KEY_SCROLL, findViewById(R.id.claudedroid_setup_scroll).getScrollY());
     }
 
     @Override

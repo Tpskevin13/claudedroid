@@ -180,7 +180,8 @@
     <string name="claudedroid_project_general">General</string>
     <string name="claudedroid_project_title">Proyectos</string>
     <string name="claudedroid_project_new">Proyecto nuevo</string>
-    <string name="claudedroid_project_new_text">Se crea una carpeta en ~/projects. Claude trabaja adentro, con su propio chat.</string>
+    <string name="claudedroid_project_new_text">Se crea una carpeta en la carpeta Claudedroid del teléfono, que encontrás con cualquier administrador de archivos (en ~/projects si no diste permiso de almacenamiento). Claude trabaja adentro, con su propio chat.</string>
+    <string name="claudedroid_export_saved">Se guardó una copia en %1$s</string>
     <string name="claudedroid_project_name_hint">Nombre</string>
     <string name="claudedroid_project_create">Crear</string>
     <string name="claudedroid_project_add_folder">Agregar una carpeta</string>
@@ -440,7 +441,7 @@
     <string name="claudedroid_idea_project_next">¿Qué podría mejorar de este proyecto?</string>
     <string name="claudedroid_news_title">Novedades de Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Entendido</string>
-    <string name="claudedroid_news_text">- **Cuatro temas nuevos con degradado**: Nebulosa (con estrellas), Aurora, Atardecer y Océano. Elegilos en Configuración › Tema.\n- **App más liviana**: se quitaron restos de Termux (su banner de TV, ajustes de sus plugins y traducciones que la app no usa).</string>
+    <string name="claudedroid_news_text">- **Carpeta Claudedroid**: los proyectos nuevos, los chats exportados y los adjuntos se guardan en la carpeta Claudedroid del teléfono, que encontrás con cualquier administrador de archivos.\n- **Límite de RAM y CPU** (Configuración › Trabajo), con una opción Recomendado.\n- **Claude en Cuenta**: modelo y esfuerzo, el modo de los chats nuevos, tu perfil (.md) que Claude lee en cada chat y el settings.json de Claude Code.\n- **Arreglos**: conectar GitHub instala GitHub CLI si falta; el texto al desplazar ya no deja fantasmas en los temas con degradado; elegir un tema no vuelve la lista arriba; sin barras de desplazamiento.</string>
     <string name="claudedroid_message_read">Leer en voz alta</string>
     <string name="claudedroid_message_stop_reading">Dejar de leer</string>
     <string name="claudedroid_options_speak">Leer las respuestas en voz alta</string>
@@ -532,7 +533,7 @@
     <string name="claudedroid_github_connect_text">Para que Claude pueda clonar, hacer commit y push</string>
     <string name="claudedroid_github_connected_text">Git y gh usan esta cuenta · tocá para desconectar</string>
     <string name="claudedroid_github_title">GitHub</string>
-    <string name="claudedroid_github_waiting">Pidiéndole un código a GitHub…</string>
+    <string name="claudedroid_github_waiting">Pidiéndole un código a GitHub… La primera vez se instala antes GitHub CLI (cerca de un minuto).</string>
     <string name="claudedroid_github_code">Tu código es %1$s\n\nTocá Abrir GitHub: el código se copia, pegalo ahí y autorizá. Esta ventana se cierra sola cuando termina.</string>
     <string name="claudedroid_github_open">Abrir GitHub</string>
     <string name="claudedroid_github_copied">Código copiado</string>
@@ -541,4 +542,32 @@
     <string name="claudedroid_github_logout">Desconectar</string>
     <string name="claudedroid_github_logout_confirm">¿Desconectar %1$s?</string>
     <string name="claudedroid_github_logout_text">Git y gh dejan de usar esta cuenta en este celular. También podés revocarla en github.com → Settings → Applications.</string>
+    <!-- v2.4: límites de RAM y CPU -->
+    <string name="claudedroid_limits_title">Límite de RAM y CPU</string>
+    <string name="claudedroid_limits_summary">%1$s de RAM, %2$d de %3$d núcleos</string>
+    <string name="claudedroid_limits_recommended">Recomendado</string>
+    <string name="claudedroid_limits_recommended_text">La mitad de la RAM (hasta 4 GB) y menos prioridad, así el teléfono sigue fluido mientras Claude trabaja.</string>
+    <string name="claudedroid_limits_saver">Ahorro</string>
+    <string name="claudedroid_limits_saver_text">Un cuarto de la RAM y la mitad de los núcleos: más lento, pero calienta menos y gasta menos batería.</string>
+    <string name="claudedroid_limits_none">Sin límite</string>
+    <string name="claudedroid_limits_none_text">Claude Code usa lo que necesite.</string>
+    <string name="claudedroid_limits_note">Se aplica desde el próximo mensaje (o el próximo Remote Control).</string>
+    <!-- v2.4: ajustes de Claude y perfil (Configuración > Cuenta) -->
+    <string name="claudedroid_claude_model">Modelo y esfuerzo</string>
+    <string name="claudedroid_claude_mode">Modo de los chats nuevos</string>
+    <string name="claudedroid_claude_mode_note">El botón de modo del chat lo sigue cambiando para un chat.</string>
+    <string name="claudedroid_claude_settings">Ajustes de Claude Code</string>
+    <string name="claudedroid_claude_settings_text">La configuración propia de Claude Code: permisos, variables de entorno, hooks… Se guarda solo si es JSON válido.</string>
+    <string name="claudedroid_claude_settings_saved">Guardado. Claude lo usa desde el próximo mensaje.</string>
+    <string name="claudedroid_claude_settings_invalid">No es JSON válido: %1$s</string>
+    <string name="claudedroid_profile_title">Tu perfil (.md)</string>
+    <string name="claudedroid_profile_text">Claude lo lee al empezar cada chat. Escribí quién sos y cómo querés las respuestas; la app agrega sola tus proyectos y tu teléfono.</string>
+    <string name="claudedroid_profile_hint">- Nombre: …\n- A qué me dedico: …\n- Cómo responderme: corto, en español…</string>
+    <string name="claudedroid_profile_none">Contale a Claude quién sos y cómo responderte</string>
+    <string name="claudedroid_profile_saved">Perfil guardado. Claude lo lee desde el próximo mensaje.</string>
+    <string name="claudedroid_profile_show">Ver todo</string>
+    <string name="claudedroid_profile_heading">Sobre el usuario (perfil de Claudedroid)</string>
+    <string name="claudedroid_profile_projects">Proyectos</string>
+    <string name="claudedroid_profile_phone">Teléfono</string>
+    <string name="claudedroid_profile_folder">Carpeta visible en el almacenamiento del teléfono</string>
 </resources>
