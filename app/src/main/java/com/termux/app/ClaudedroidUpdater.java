@@ -73,6 +73,7 @@ final class ClaudedroidUpdater {
     /** Not on the main thread. Null without network. */
     @Nullable
     static Release fetchLatest() {
+        if (!BuildConfig.SELF_UPDATE) return null; // F-Droid build: F-Droid updates the app
         try {
             HttpURLConnection connection = (HttpURLConnection) new URL(LATEST_URL).openConnection();
             connection.setConnectTimeout(10_000);
@@ -235,6 +236,7 @@ final class ClaudedroidUpdater {
 
     /** Off when the app is installed: the user turns it on in Settings. */
     static boolean isAuto(Context context) {
+        if (!BuildConfig.SELF_UPDATE) return false;
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_AUTO, false);
     }
 

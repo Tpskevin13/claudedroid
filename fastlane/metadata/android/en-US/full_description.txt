@@ -1,0 +1,20 @@
+Claudedroid is a fork of Termux that opens straight into <b>Claude Code</b>, Anthropic's coding agent, with a chat screen instead of a bare terminal.
+
+<b>What it does</b>
+<ul>
+<li>A short first-time setup: language, theme, login (Claude subscription, Anthropic Console or API key) and optional tools (Git, ripgrep, GitHub CLI, Python, Node.js).</li>
+<li>Installs Claude Code in the background, with a progress bar and a notification when it is done.</li>
+<li>A chat screen with message bubbles, a normal text box (autocorrect, dictation, paste) and Allow / Deny buttons when Claude wants to run a command or edit a file.</li>
+<li>Permission modes (Ask first, Auto-edit, Plan), live task list, context meter, scheduled tasks, a home screen widget and "Ask Claude" from selected text.</li>
+<li>The full terminal is one tap away, with apt and the Termux packages.</li>
+</ul>
+
+<b>Good to know</b>
+<ul>
+<li>Claudedroid is an unofficial app, not made by or affiliated with Anthropic.</li>
+<li>Claude Code itself is not free software: it is downloaded from the internet on first start, and it needs a Claude account and Anthropic's online service.</li>
+<li>64-bit ARM (aarch64) phones only.</li>
+<li>It has its own app id (com.claudedroid), so it can live next to Termux.</li>
+</ul>
+
+The app is in English and Spanish.

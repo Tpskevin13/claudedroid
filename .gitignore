@@ -38,5 +38,3 @@ local.properties
 ehthumbs.db
 Thumbs.db
 
-# Claudedroid: proot binaries shipped inside the APK
-!app/src/main/assets/proot/*.so

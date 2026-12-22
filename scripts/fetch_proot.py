@@ -1,27 +1,19 @@
-"""Downloads proot and its libraries (aarch64) from the official Termux repo into
-app/src/main/assets/proot/, checking the SHA256 published in the repo index.
+"""Prints the current proot packages (aarch64) of the official Termux repo, with their SHA256,
+to update the prootPackages list in app/build.gradle. The build downloads and unpacks them
+(task downloadProot); no binary is kept in git.
 
-Usage: python scripts/fetch_proot.py   (only needed to update proot)
+Usage: python scripts/fetch_proot.py [--save DIR]
+  --save DIR  also downloads the .deb files (checked) into DIR, to upload them unchanged to the
+              "proot-deps" release, the mirror the build uses when Termux has removed them.
 """
 import hashlib
-import io
-import lzma
-import posixpath
-import tarfile
+import sys
 import urllib.request
 from pathlib import Path
 
 REPO = "https://packages.termux.dev/apt/termux-main"
 ARCH = "aarch64"
-ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "app/src/main/assets/proot"
-PREFIX = "./data/data/com.termux/files/usr/"
-# package -> {path inside the .deb: name in assets}
-WANTED = {
-    "proot": {"bin/proot": "proot", "libexec/proot/loader": "loader"},
-    "libtalloc": {"lib/libtalloc.so.2": "libtalloc.so.2"},
-    "libandroid-shmem": {"lib/libandroid-shmem.so": "libandroid-shmem.so"},
-}
+PACKAGES = ["proot", "libtalloc", "libandroid-shmem"]
 
 
 def get(url):
@@ -39,38 +31,19 @@ def packages_index():
     return entries
 
 
-def deb_data_tar(deb):
-    """A .deb is an 'ar' archive; returns the data.tar.* inside it."""
-    assert deb[:8] == b"!<arch>\n"
-    pos = 8
-    while pos < len(deb):
-        name = deb[pos:pos + 16].decode().strip().rstrip("/")
-        size = int(deb[pos + 48:pos + 58].decode().strip())
-        data = deb[pos + 60:pos + 60 + size]
-        if name.startswith("data.tar"):
-            if name.endswith(".xz"):
-                data = lzma.decompress(data)
-            return tarfile.open(fileobj=io.BytesIO(data))
-        pos += 60 + size + (size % 2)
-    raise ValueError("data.tar not found")
-
-
 def main():
+    save = Path(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[1] == "--save" else None
     index = packages_index()
-    OUT.mkdir(parents=True, exist_ok=True)
-    for pkg, files in WANTED.items():
+    for pkg in PACKAGES:
         info = index[pkg]
-        deb = get(f"{REPO}/{info['Filename']}")
-        if hashlib.sha256(deb).hexdigest() != info["SHA256"]:
-            raise SystemExit(f"SHA256 mismatch for {pkg}")
-        tar = deb_data_tar(deb)
-        for src, dst in files.items():
-            member = tar.getmember(PREFIX + src)
-            if member.issym():
-                member = tar.getmember(posixpath.join(posixpath.dirname(PREFIX + src), member.linkname))
-            (OUT / dst).write_bytes(tar.extractfile(member).read())
-        print(f"{pkg} {info['Version']}: ok")
-    (OUT / "VERSION").write_text("".join(f"{p} {index[p]['Version']}\n" for p in WANTED))
+        path = info["Filename"].removeprefix("pool/main/")
+        print(f'{pkg} {info["Version"]}\n  file: "{path}"\n  sha256: "{info["SHA256"]}"')
+        if save:
+            deb = get(f"{REPO}/{info['Filename']}")
+            if hashlib.sha256(deb).hexdigest() != info["SHA256"]:
+                raise SystemExit(f"SHA256 mismatch for {pkg}")
+            save.mkdir(parents=True, exist_ok=True)
+            (save / Path(path).name).write_bytes(deb)
 
 
 if __name__ == "__main__":

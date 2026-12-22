@@ -1,0 +1,2 @@
+- Builds for F-Droid: proot is now downloaded and checked at build time instead of being kept in the repository.
+- F-Droid builds leave the update from GitHub out; F-Droid updates the app.

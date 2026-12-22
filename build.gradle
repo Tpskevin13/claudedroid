@@ -5,6 +5,9 @@ buildscript {
     }
     dependencies {
         classpath "com.android.tools.build:gradle:8.13.2"
+        // Claudedroid: unpack the proot packages from Termux (.deb: ar + tar.xz) at build time
+        classpath "org.apache.commons:commons-compress:1.27.1"
+        classpath "org.tukaani:xz:1.10"
     }
 }
 

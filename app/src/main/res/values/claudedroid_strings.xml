@@ -499,7 +499,7 @@
     <string name="claudedroid_idea_project_next">What could I improve in this project?</string>
     <string name="claudedroid_news_title">New in Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Got it</string>
-    <string name="claudedroid_news_text">- **Live task list**: the steps Claude plans, ticked off as it works, above the message box.\n- **Thinking**: Claude\'s reasoning in a folded block you can open.\n- **Always allow**: a third button so Claude stops asking for that command or tool.\n- **Context and limits**: a ring with how full the chat is (tap it to compact) and a warning near your plan\'s limit.\n- **Subagents and background tasks**: see what each agent is doing, and stop commands that keep running.\n- **Undo changes**: hold one of your messages to put the files back as they were before it.\n- **Scheduled tasks**, **Ask Claude** on selected text, **phone assistant** and **View the web page** Claude is making.\n- The widget has its dark frame again, and its panel no longer darkens the home screen.</string>
+    <string name="claudedroid_news_text">- **Ready for F-Droid**: proot is now downloaded and checked when the app is built, instead of being kept in the source code.\n- Builds from F-Droid get their updates from F-Droid; the update from GitHub in Settings stays in the GitHub builds.</string>
     <string name="claudedroid_message_read">Read aloud</string>
     <string name="claudedroid_message_stop_reading">Stop reading</string>
     <string name="claudedroid_options_speak">Read answers aloud</string>
@@ -697,6 +697,7 @@
     <string name="claudedroid_update_auto">Automatic update</string>
     <string name="claudedroid_update_auto_text">Looks for new versions every 12 hours on Wi-Fi, downloads and checks them; you confirm the install</string>
     <string name="claudedroid_update_auto_on">Automatic update on. When a new version is downloaded, a notification lets you install it.</string>
+    <string name="claudedroid_update_store">Updates come from F-Droid.</string>
     <string name="claudedroid_update_ready_title">Claudedroid %1$s is ready</string>
     <string name="claudedroid_update_ready_text">Downloaded and checked. Tap to install it.</string>
     <string name="claudedroid_channel_updates">Updates</string>

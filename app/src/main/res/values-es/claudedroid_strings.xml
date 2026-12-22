@@ -496,7 +496,7 @@
     <string name="claudedroid_idea_project_next">¿Qué podría mejorar de este proyecto?</string>
     <string name="claudedroid_news_title">Novedades de Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Entendido</string>
-    <string name="claudedroid_news_text">- **Lista de tareas en vivo**: los pasos que planea Claude, tachados mientras trabaja, arriba del cuadro de mensaje.\n- **Pensamiento**: el razonamiento de Claude en un bloque plegado que podés abrir.\n- **Permitir siempre**: un tercer botón para que no vuelva a preguntar por ese comando o herramienta.\n- **Contexto y límites**: un anillo con cuánto se llenó el chat (tocalo para compactar) y un aviso cerca del límite de tu plan.\n- **Subagentes y segundo plano**: mirá qué hace cada agente y detené comandos que siguen corriendo.\n- **Deshacer cambios**: mantené apretado un mensaje tuyo para volver los archivos a como estaban antes.\n- **Tareas programadas**, **Preguntar a Claude** al seleccionar texto, **asistente del teléfono** y **Ver la web** que hace Claude.\n- El widget vuelve a tener su fondo oscuro y su panel ya no oscurece la pantalla de inicio.</string>
+    <string name="claudedroid_news_text">- **Lista para F-Droid**: proot ahora se descarga y se verifica al compilar la app, en vez de guardarse en el código fuente.\n- Las versiones de F-Droid se actualizan desde F-Droid; la actualización desde GitHub en Ajustes queda en las versiones de GitHub.</string>
     <string name="claudedroid_message_read">Leer en voz alta</string>
     <string name="claudedroid_message_stop_reading">Dejar de leer</string>
     <string name="claudedroid_options_speak">Leer las respuestas en voz alta</string>
@@ -694,6 +694,7 @@
     <string name="claudedroid_update_auto">Actualización automática</string>
     <string name="claudedroid_update_auto_text">Busca versiones nuevas cada 12 horas con Wi-Fi, las descarga y las verifica; vos confirmás la instalación</string>
     <string name="claudedroid_update_auto_on">Actualización automática activada. Cuando se descargue una versión nueva, una notificación te deja instalarla.</string>
+    <string name="claudedroid_update_store">Las actualizaciones llegan por F-Droid.</string>
     <string name="claudedroid_update_ready_title">Claudedroid %1$s está lista</string>
     <string name="claudedroid_update_ready_text">Descargada y verificada. Tocá para instalarla.</string>
     <string name="claudedroid_channel_updates">Actualizaciones</string>

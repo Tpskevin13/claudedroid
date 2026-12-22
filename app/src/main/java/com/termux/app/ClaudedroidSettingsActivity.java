@@ -293,29 +293,10 @@ public class ClaudedroidSettingsActivity extends Activity {
             getString(R.string.claudedroid_restore_text), v -> pickBackup());
 
         section(R.string.claudedroid_settings_about);
-        View app = row(R.drawable.claudedroid_ic_info, "Claudedroid " + BuildConfig.VERSION_NAME, getString(R.string.claudedroid_settings_update_checking),
-            null);
-        mAppStatus = app.findViewWithTag("text");
-        setClick(app, v -> onAppUpdateClicked());
-        // A download from an earlier visit or from the automatic update.
-        if (!sDownloading && (sDownloadedApk == null || !sDownloadedApk.isFile())) sDownloadedApk = ClaudedroidUpdater.downloaded(this);
-        if (sDownloading) mAppStatus.setText(R.string.claudedroid_update_downloading_start);
-        else if (sDownloadedApk != null && sDownloadedApk.isFile()) mAppStatus.setText(R.string.claudedroid_update_downloaded);
-        else checkAppUpdate(mAppStatus);
-        toggle(R.drawable.claudedroid_ic_timer, getString(R.string.claudedroid_update_auto),
-            getString(R.string.claudedroid_update_auto_text), ClaudedroidUpdater.isAuto(this), on -> {
-                ClaudedroidUpdater.setAuto(this, on);
-                if (on) Toast.makeText(this, R.string.claudedroid_update_auto_on, Toast.LENGTH_LONG).show();
-                return true;
-            });
-        // Tapped the "update ready" notification.
-        if (getIntent().getBooleanExtra(EXTRA_INSTALL_UPDATE, false)) {
-            getIntent().removeExtra(EXTRA_INSTALL_UPDATE);
-            if (sDownloadedApk != null && sDownloadedApk.isFile()) {
-                mAppStatus.setText(R.string.claudedroid_update_ready);
-                installUpdate(sDownloadedApk);
-            }
-        }
+        if (BuildConfig.SELF_UPDATE) addAppUpdateRows();
+        // F-Droid build: F-Droid updates the app (its APKs have F-Droid's signature, not ours).
+        else row(R.drawable.claudedroid_ic_info, "Claudedroid " + BuildConfig.VERSION_NAME,
+            getString(R.string.claudedroid_update_store), null);
         View version = row(R.drawable.claudedroid_ic_update, getString(R.string.claudedroid_settings_claude_version), "…", v -> confirmClaudeUpdate());
         mClaudeVersion = version.findViewWithTag("text");
         if (sUpdatingClaude) mClaudeVersion.setText(R.string.claudedroid_settings_claude_updating);
@@ -830,6 +811,33 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- about
+
+    /** Claudedroid's version, with the update from GitHub and the automatic update (not in F-Droid builds). */
+    private void addAppUpdateRows() {
+        View app = row(R.drawable.claudedroid_ic_info, "Claudedroid " + BuildConfig.VERSION_NAME, getString(R.string.claudedroid_settings_update_checking),
+            null);
+        mAppStatus = app.findViewWithTag("text");
+        setClick(app, v -> onAppUpdateClicked());
+        // A download from an earlier visit or from the automatic update.
+        if (!sDownloading && (sDownloadedApk == null || !sDownloadedApk.isFile())) sDownloadedApk = ClaudedroidUpdater.downloaded(this);
+        if (sDownloading) mAppStatus.setText(R.string.claudedroid_update_downloading_start);
+        else if (sDownloadedApk != null && sDownloadedApk.isFile()) mAppStatus.setText(R.string.claudedroid_update_downloaded);
+        else checkAppUpdate(mAppStatus);
+        toggle(R.drawable.claudedroid_ic_timer, getString(R.string.claudedroid_update_auto),
+            getString(R.string.claudedroid_update_auto_text), ClaudedroidUpdater.isAuto(this), on -> {
+                ClaudedroidUpdater.setAuto(this, on);
+                if (on) Toast.makeText(this, R.string.claudedroid_update_auto_on, Toast.LENGTH_LONG).show();
+                return true;
+            });
+        // Tapped the "update ready" notification.
+        if (getIntent().getBooleanExtra(EXTRA_INSTALL_UPDATE, false)) {
+            getIntent().removeExtra(EXTRA_INSTALL_UPDATE);
+            if (sDownloadedApk != null && sDownloadedApk.isFile()) {
+                mAppStatus.setText(R.string.claudedroid_update_ready);
+                installUpdate(sDownloadedApk);
+            }
+        }
+    }
 
     /** Asks GitHub for the latest release and says whether it is newer than this one (the last answer at once). */
     private void checkAppUpdate(TextView status) {

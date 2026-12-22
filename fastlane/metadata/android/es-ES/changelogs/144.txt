@@ -1,0 +1,2 @@
+- Compilación para F-Droid: proot ahora se descarga y se verifica al compilar, en vez de guardarse en el repositorio.
+- Las compilaciones de F-Droid no incluyen la actualización desde GitHub; F-Droid actualiza la app.

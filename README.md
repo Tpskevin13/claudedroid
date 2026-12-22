@@ -17,6 +17,12 @@
 
 <p align="center"><a href="https://tpskevin13.github.io/claudedroid/"><strong>Installation guide</strong></a> · <a href="../../releases/latest">Download</a></p>
 
+<p align="center">
+  <a href="https://github.com/Tpskevin13/claudedroid/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80"></a>
+  <a href="https://f-droid.org/packages/com.claudedroid/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80"></a>
+</p>
+<p align="center"><sub>F-Droid: submitted, waiting for review. The link works once it is accepted.</sub></p>
+
 > **Coming from v2.1 or older?** Uninstall it first. From v2.2 the app is signed with its own key, and Android
 > does not install it over the old one. Uninstalling deletes your chats, your login and the files in Claudedroid's
 > home folder (projects in shared storage stay), so export or copy what you want to keep before.
@@ -50,7 +56,14 @@ The app is in English, and in Spanish when the phone is set to Spanish.
 ## Install
 
 Follow the [installation guide](https://tpskevin13.github.io/claudedroid/) (requirements, permissions, troubleshooting).
-Download the APK from [Releases](../../releases), or build it:
+
+- **From GitHub:** download `claudedroid-vX.Y-arm64.apk` from [Releases](../../releases/latest). The app can update
+  itself from GitHub (Settings > About).
+- **From F-Droid:** submitted, waiting for F-Droid's review. If it is accepted, Claudedroid will be on F-Droid and
+  get its updates there. F-Droid builds are signed by F-Droid, so you cannot switch between a GitHub and an
+  F-Droid install without uninstalling first.
+
+Or build it yourself:
 
 ```bash
 ./gradlew assembleDebug
@@ -66,7 +79,9 @@ Termux packages have the path `/data/data/com.termux` built into them. Claudedro
 that folder at the path the packages expect. This way `pkg`, `apt` and the installer work without rebuilding anything.
 The cost is some extra slowness in commands that make many system calls.
 
-proot and its two libraries come from the official Termux repo (`scripts/fetch_proot.py` downloads them and checks their SHA256).
+proot and its two libraries come from the official Termux packages. They are not kept in this repository: the build
+downloads them (Gradle task `downloadProot`), checks each one against a pinned SHA256 and puts them in the APK.
+`scripts/fetch_proot.py` prints the current versions and SHA256 to update that list.
 
 ## Changes from Termux
 
@@ -95,7 +110,7 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 | `ClaudedroidInstallService.java`, `ClaudedroidNotifications.java` | Keeps the installation running in the background, with notifications |
 | `app/src/main/assets/install-claude.sh` | Installs Claude Code (log in `~/.claudedroid/install.log`) |
 | `app/src/main/assets/claudedroid.sh` | Clears the screen and opens Claude Code in every session |
-| `ClaudedroidSetup.java` | Copies those scripts and installs proot from `assets/proot/` |
+| `ClaudedroidSetup.java` | Copies those scripts and installs proot from `assets/proot/` (added at build time) |
 | `termux-shared/.../shell/ClaudedroidProot.java` | Wraps every session in proot |
 | `ClaudedroidPermissions.java` | Asks for permissions (storage, microphone, battery) the first time the chat opens |
 | `TermuxConstants.java`, `app/build.gradle` | `com.claudedroid` id, arm64 only, short version names |
@@ -210,17 +225,17 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. Latest, v2.8
-(`claudedroid-v2.8-arm64.apk`, SHA-256 `da16b917418def419ac960f2e6e9a0035ab3a68e2282f38d952b9618af392ca4`):
+**Virus scan.** Every APK is checked before release. Latest, v2.9
+(`claudedroid-v2.9-arm64.apk`, SHA-256 `80b5a57116faa5c2980cefc748fecd4e3840e7fa6222eb11ce0ffb2a469e6390`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 65 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/da16b917418def419ac960f2e6e9a0035ab3a68e2282f38d952b9618af392ca4)).
+- **VirusTotal:** 1 of 66 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/80b5a57116faa5c2980cefc748fecd4e3840e7fa6222eb11ce0ffb2a469e6390)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
 (`assets/proot/` in the APK) to run Claude Code in a Linux environment without root. Some antivirus engines list
 proot as a tool that could be misused, because it lets programs act as if they were root inside their own folder;
-it does not give real root access, change the phone's system or reach other apps' data. The other 64 engines
+it does not give real root access, change the phone's system or reach other apps' data. The other 65 engines
 find nothing, and neither does Windows Defender. You can check that the file is the same one by comparing its SHA-256.
 
 ## Support

@@ -44,11 +44,15 @@ android {
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
         // Claudedroid: short versions (0.4, 0.5...). versionCode must grow on every release.
-        versionCode 143
-        versionName "2.8"
+        versionCode 144
+        versionName "2.9"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
+
+        // Claudedroid: the update from GitHub (Settings > About). F-Droid builds turn it off with
+        // -Pclaudedroid.selfUpdate=false: F-Droid updates them, and they have F-Droid's signature.
+        buildConfigField "boolean", "SELF_UPDATE", (project.findProperty("claudedroid.selfUpdate") ?: "true").toString()
 
         buildConfigField "String", "TERMUX_PACKAGE_VARIANT", "\"" + project.ext.packageVariant + "\"" // Used by TermuxApplication class
 
@@ -166,6 +170,9 @@ android {
     buildFeatures {
         buildConfig true
     }
+
+    // Claudedroid: proot, downloaded at build time (see downloadProot below), not kept in git.
+    sourceSets.main.assets.srcDirs += "$buildDir/generated/claudedroid/assets"
 }
 
 dependencies {
@@ -258,6 +265,92 @@ task downloadBootstraps() {
         }
     }
 }
+
+// Claudedroid: proot and its two libraries, from the official Termux packages. Each .deb is
+// pinned by its SHA256, so the APK always gets exactly these files. Termux deletes old .debs when
+// a package is updated, so the same files are also kept, unchanged, in a release of this repo.
+// To update: python scripts/fetch_proot.py prints the new versions and SHA256 for this list.
+def prootPackages = [
+    [name: "proot", file: "p/proot/proot_5.1.107.105_aarch64.deb",
+     sha256: "da329490a50b9708d3be17357013cb3cd1c20b84c1849b51d437cb19ea2b1439",
+     files: ["bin/proot": "proot", "libexec/proot/loader": "loader"]],
+    [name: "libtalloc", file: "libt/libtalloc/libtalloc_2.6.0_aarch64.deb",
+     sha256: "9e1a28ccd53d96cf3f45ee51275f006f642cada4ee551dc38a1a96d4978d753d",
+     files: ["lib/libtalloc.so.2": "libtalloc.so.2"]],
+    [name: "libandroid-shmem", file: "liba/libandroid-shmem/libandroid-shmem_0.7_aarch64.deb",
+     sha256: "0da3a24d558b93c92bcf8d611e0826a99ff96e396b148e6cdf33b47c47c57ff6",
+     files: ["lib/libandroid-shmem.so": "libandroid-shmem.so"]],
+]
+def prootMirrors = [
+    "https://github.com/Tpskevin13/claudedroid/releases/download/proot-deps/",
+    "https://packages.termux.dev/apt/termux-main/pool/main/",
+]
+
+static String sha256Hex(byte[] bytes) {
+    def hash = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+    return hash.collect { String.format("%02x", it) }.join()
+}
+
+task downloadProot() {
+    def cacheDir = new File(rootProject.projectDir, ".gradle/claudedroid-proot")
+    def outDir = new File(buildDir, "generated/claudedroid/assets/proot")
+    inputs.property("packages", prootPackages.collect { it.sha256 }.join(","))
+    outputs.dir(outDir)
+    doLast {
+        cacheDir.mkdirs()
+        project.delete(outDir)
+        outDir.mkdirs()
+        def version = new StringBuilder()
+        prootPackages.each { pkg ->
+            def deb = new File(cacheDir, new File(pkg.file).name)
+            if (!deb.isFile() || sha256Hex(deb.bytes) != pkg.sha256) {
+                def bytes = null
+                for (mirror in prootMirrors) {
+                    // The mirror release keeps the files flat; Termux keeps them in its pool folders.
+                    def url = mirror.contains("github.com") ? mirror + deb.name : mirror + pkg.file
+                    try {
+                        logger.quiet("Downloading " + url + " ...")
+                        def connection = new URL(url).openConnection()
+                        connection.setInstanceFollowRedirects(true)
+                        def candidate = connection.inputStream.bytes
+                        if (sha256Hex(candidate) == pkg.sha256) { bytes = candidate; break }
+                        logger.quiet("Wrong SHA256 from " + url)
+                    } catch (Exception e) {
+                        logger.quiet("Could not download " + url + ": " + e)
+                    }
+                }
+                if (bytes == null) throw new GradleException("Could not download " + deb.name + " with SHA256 " + pkg.sha256)
+                deb.bytes = bytes
+            }
+            // A .deb is an "ar" archive; the files are in its data.tar.xz.
+            def ar = new org.apache.commons.compress.archivers.ar.ArArchiveInputStream(new FileInputStream(deb))
+            def entry
+            while ((entry = ar.nextEntry) != null && !entry.name.startsWith("data.tar")) {}
+            if (entry == null) throw new GradleException("No data.tar in " + deb.name)
+            def tar = new org.apache.commons.compress.archivers.tar.TarArchiveInputStream(new org.tukaani.xz.XZInputStream(ar))
+            def wanted = pkg.files.collectEntries { src, dst -> ["./data/data/com.termux/files/usr/" + src, dst] }
+            def links = [:]
+            def found = [:]
+            def file
+            while ((file = tar.nextEntry) != null) {
+                if (file.isSymbolicLink()) links[file.name] = file.linkName
+                else if (file.isFile()) found[file.name] = tar.readAllBytes()
+            }
+            ar.close()
+            wanted.each { src, dst ->
+                def path = src
+                if (links.containsKey(path)) path = path.substring(0, path.lastIndexOf('/') + 1) + links[path]
+                if (!found.containsKey(path)) throw new GradleException("No " + src + " in " + deb.name)
+                new File(outDir, dst).bytes = found[path]
+            }
+            version.append(pkg.name + " " + deb.name.split("_")[1] + "\n")
+        }
+        new File(outDir, "VERSION").text = version.toString()
+    }
+}
+
+// Before everything, since several tasks (assets, lint) read the generated folder.
+preBuild.dependsOn(downloadProot)
 
 afterEvaluate {
     android.applicationVariants.all { variant ->
