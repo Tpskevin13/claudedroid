@@ -62,6 +62,7 @@ public class ClaudedroidPcActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (ClaudedroidTheme.recreateIfStyleChanged(this)) return;
         ClaudedroidSecurity.onResume(this);
         ClaudedroidPc.setListener(mChanged);
         show(); // the accessibility setting may have changed
@@ -258,7 +259,7 @@ public class ClaudedroidPcActivity extends Activity {
         Button button = new Button(this, null, android.R.attr.borderlessButtonStyle);
         button.setText(textRes);
         button.setAllCaps(false);
-        button.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+        button.setTextColor(ClaudedroidTheme.accent(this));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.gravity = Gravity.END;

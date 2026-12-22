@@ -35,6 +35,8 @@ final class ClaudedroidNotifications {
     private static final String CHANNEL_STATUS = "claudedroid_install_status";
     private static final String CHANNEL_CHAT = "claudedroid_chat";
     private static final String CHANNEL_WORKING = "claudedroid_working";
+    private static final String CHANNEL_UPDATES = "claudedroid_updates";
+    private static final int UPDATE_ID = 1707;
 
     private ClaudedroidNotifications() {}
 
@@ -52,6 +54,24 @@ final class ClaudedroidNotifications {
         manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL_WORKING,
             NotificationManagerCompat.IMPORTANCE_LOW)
             .setName(ClaudedroidLocale.getString(context, R.string.claudedroid_channel_working)).build());
+        manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL_UPDATES,
+            NotificationManagerCompat.IMPORTANCE_DEFAULT)
+            .setName(ClaudedroidLocale.getString(context, R.string.claudedroid_channel_updates)).build());
+    }
+
+    /** The automatic update downloaded a new version: tapping opens Settings, which installs it. */
+    static void notifyUpdateReady(Context context, String tag, java.io.File apk) {
+        createChannels(context);
+        Intent intent = new Intent(context, ClaudedroidSettingsActivity.class)
+            .putExtra(ClaudedroidSettingsActivity.EXTRA_INSTALL_UPDATE, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        notify(context, UPDATE_ID, new NotificationCompat.Builder(context, CHANNEL_UPDATES)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(ClaudedroidLocale.getString(context, R.string.claudedroid_update_ready_title, tag))
+            .setContentText(ClaudedroidLocale.getString(context, R.string.claudedroid_update_ready_text))
+            .setContentIntent(PendingIntent.getActivity(context, 7, intent, immutable(PendingIntent.FLAG_UPDATE_CURRENT)))
+            .setAutoCancel(true)
+            .build());
     }
 
     /** Brings the app back as it was, like tapping its icon. */

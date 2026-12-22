@@ -165,7 +165,7 @@ final class ClaudedroidTutorial {
         buttons.addView(skip);
         buttons.addView(new View(mActivity), new LinearLayout.LayoutParams(0, 1, 1));
         if (index > 0) {
-            TextView back = text(15, ContextCompat.getColor(mActivity, R.color.claudedroid_orange));
+            TextView back = text(15, ClaudedroidTheme.accent(mActivity));
             back.setText(R.string.claudedroid_tutorial_back);
             back.setPadding(dp(16), dp(10), dp(16), dp(10));
             back.setOnClickListener(v -> showStep(mIndex - 1));
@@ -208,7 +208,7 @@ final class ClaudedroidTutorial {
             mDim.setColor(0xC8000000);
             mRing.setStyle(Paint.Style.STROKE);
             mRing.setStrokeWidth(2.5f * context.getResources().getDisplayMetrics().density);
-            mRing.setColor(ContextCompat.getColor(context, R.color.claudedroid_orange));
+            mRing.setColor(ClaudedroidTheme.accent(context));
             setElevation(9 * context.getResources().getDisplayMetrics().density); // over the panel and the chat
         }
 

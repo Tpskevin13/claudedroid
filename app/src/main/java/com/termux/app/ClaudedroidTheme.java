@@ -109,9 +109,12 @@ final class ClaudedroidTheme {
             View decor = activity.getWindow().getDecorView();
             decor.setSystemUiVisibility(decor.getSystemUiVisibility() | flags);
         }
-        if (isGradient(activity, theme)) {
+        sApplied.put(activity, ClaudedroidStyle.stamp() + ClaudedroidStyle.isEnabled(activity));
+        Drawable styled = ClaudedroidStyle.backdrop(activity, theme);
+        if (styled != null) activity.getWindow().setBackgroundDrawable(styled);
+        if (isGradient(activity, theme) || ClaudedroidStyle.coversBars(activity)) {
             // The gradient covers the whole window; clear bars let it show behind them too.
-            activity.getWindow().setBackgroundDrawable(backdrop(activity, theme));
+            if (styled == null) activity.getWindow().setBackgroundDrawable(backdrop(activity, theme));
             activity.getWindow().setStatusBarColor(Color.TRANSPARENT);
             activity.getWindow().setNavigationBarColor(Color.TRANSPARENT);
         }
@@ -126,9 +129,22 @@ final class ClaudedroidTheme {
         View content = activity.findViewById(android.R.id.content);
         if (content == null) return;
         String theme = get(activity);
-        Drawable background = backdrop(activity, theme);
+        Drawable background = ClaudedroidStyle.backdrop(activity, theme);
+        if (background == null) background = backdrop(activity, theme);
         if (background instanceof Backdrop) ((Backdrop) background).alignTo(content);
         content.setBackground(background);
+        ClaudedroidStyle.attach(activity);
+    }
+
+    /** The style file each open screen was drawn with (to redraw it when the file changes). */
+    private static final java.util.Map<Activity, String> sApplied = new java.util.WeakHashMap<>();
+
+    /** Call in onResume: redraws the screen when the user's style changed since it was drawn. */
+    static boolean recreateIfStyleChanged(Activity activity) {
+        String applied = sApplied.get(activity);
+        if (applied == null || applied.equals(ClaudedroidStyle.stamp() + ClaudedroidStyle.isEnabled(activity))) return false;
+        activity.recreate();
+        return true;
     }
 
     /** True for the themes whose background is a gradient (they set cdGlow). */
@@ -232,15 +248,26 @@ final class ClaudedroidTheme {
         @Override public int getOpacity() { return PixelFormat.OPAQUE; }
     }
 
-    /** A color of the current theme, e.g. color(context, R.attr.cdText). */
     /** A Claudedroid icon in another color (the drawables are orange). */
     static android.graphics.drawable.Drawable icon(Context context, int drawable, int color) {
         android.graphics.drawable.Drawable icon = context.getDrawable(drawable).mutate();
-        icon.setTint(color);
+        icon.setTint(ClaudedroidStyle.accent(context, color));
         return icon;
     }
 
+    /** The app's accent: its orange, or the user's style color. */
+    static int accent(Context context) {
+        return ClaudedroidStyle.accent(context, androidx.core.content.ContextCompat.getColor(context, R.color.claudedroid_orange));
+    }
+
+    /** A color of the current theme, e.g. color(context, R.attr.cdText), or the user's style one. */
     static int color(Context context, int attr) {
+        Integer custom = ClaudedroidStyle.forAttr(context, attr);
+        return custom != null ? custom : themeColor(context, attr);
+    }
+
+    /** A color of the current theme as the theme sets it, without the user's style. */
+    static int themeColor(Context context, int attr) {
         TypedArray array = context.obtainStyledAttributes(new int[]{attr});
         try {
             return array.getColor(0, 0);

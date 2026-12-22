@@ -75,6 +75,12 @@
             android:label="@string/application_name"
             android:theme="@style/Theme.Claudedroid.Install" />
 
+        <!-- Claudedroid: the automatic update (Settings > About), off until the user turns it on. -->
+        <service
+            android:name=".app.ClaudedroidUpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- Claudedroid: covers the app until the phone's lock is passed (Settings > Security). -->
         <activity
             android:name=".app.ClaudedroidLockActivity"

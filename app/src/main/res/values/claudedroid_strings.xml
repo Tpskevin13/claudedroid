@@ -382,11 +382,19 @@
     <string name="claudedroid_backup_projects">Also the projects\' files (without node_modules)</string>
     <string name="claudedroid_backup_save">Choose where to save</string>
     <string name="claudedroid_backup_saving">Saving the backup…</string>
-    <string name="claudedroid_backup_done">Backup saved: %1$d chats, %2$s</string>
+    <string name="claudedroid_backup_done">Backup saved: %1$s, %2$s</string>
+    <plurals name="claudedroid_count_chats">
+        <item quantity="one">%d chat</item>
+        <item quantity="other">%d chats</item>
+    </plurals>
+    <plurals name="claudedroid_count_projects">
+        <item quantity="one">%d project</item>
+        <item quantity="other">%d projects</item>
+    </plurals>
     <string name="claudedroid_backup_failed">Could not save the backup</string>
     <string name="claudedroid_restore_title">Restore a backup</string>
     <string name="claudedroid_restore_text">From a Claudedroid .zip</string>
-    <string name="claudedroid_restore_confirm">Backup of %1$s (Claudedroid %2$s): %3$d chats and %4$d projects.\n\nThe open chat, the projects list and the settings are replaced by the ones in the backup; your earlier chats are kept. Your Claude sign-in does not change.</string>
+    <string name="claudedroid_restore_confirm">Backup of %1$s (Claudedroid %2$s): %3$s and %4$s.\n\nThe open chat, the projects list and the settings are replaced by the ones in the backup; your earlier chats are kept. Your Claude sign-in does not change.</string>
     <string name="claudedroid_restore_with_files">It also has the projects\' files: files with the same name are replaced.</string>
     <string name="claudedroid_restore_button">Restore</string>
     <string name="claudedroid_restore_working">Restoring…</string>
@@ -491,7 +499,7 @@
     <string name="claudedroid_idea_project_next">What could I improve in this project?</string>
     <string name="claudedroid_news_title">New in Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Got it</string>
-    <string name="claudedroid_news_text">- **New widget**: animated, and it works without opening the app. It shows what Claude is doing, its reply and suggestions that change by themselves; ask it, talk to it, stop it and allow it from the home screen. Asking opens a floating panel.\n- **Backup**: save your chats, projects and settings in a .zip and restore them on another phone. Settings › Storage.\n- **Search the history**: it now searches the open chat too, shows the text where it appears and takes you to that message.\n- Fixes and small improvements.</string>
+    <string name="claudedroid_news_text">- **Code injection** (Settings › Appearance): change the app\'s colors, chat bubbles and background picture with a style file. Write it yourself or tap **Ask Claude** and say how you want it to look.\n- **Automatic update** (Settings › About): off until you turn it on. Then it looks for new versions on Wi-Fi, downloads and checks them, and a notification lets you install them.\n- **Clearer widget**: no gray frame around it, only its cards over your wallpaper.\n- **Fixes**: a safer backup restore, downloads that can no longer be left half done, search highlights in the right place, and more.</string>
     <string name="claudedroid_message_read">Read aloud</string>
     <string name="claudedroid_message_stop_reading">Stop reading</string>
     <string name="claudedroid_options_speak">Read answers aloud</string>
@@ -667,4 +675,29 @@
     <string name="claudedroid_pc_prompt_intro">Connect to my Android phone (Claudedroid app) through its MCP server, so you can control it: terminal, files and screen. Server address (Streamable HTTP; the key is in the address):</string>
     <string name="claudedroid_pc_prompt_local">On the same Wi-Fi it is also at: %1$s</string>
     <string name="claudedroid_pc_prompt_steps">Connect by yourself, depending on what you are:\n\n1. Claude Code (or another AI that can run commands): run this command, then tell me to restart the session or use /mcp:\n%1$s\n\n2. Claude Desktop or another app with an MCP config file: add this server to its config (Claude Desktop: claude_desktop_config.json, in %%APPDATA%%\\Claude on Windows or ~/Library/Application Support/Claude on Mac; it needs Node.js), then tell me to restart the app:\n%2$s\n\n3. If you cannot add MCP servers but can run commands, talk to the address directly over HTTP: POST JSON-RPC 2.0 (initialize, tools/list, tools/call), for example:\n%3$s\n\nWhen you are connected, list the tools and tell me what you can do on the phone. Ask me before sending messages, buying, deleting or changing settings. Do not show or share the address: it has the key.</string>
+    <!-- Code injection: the style file (ClaudedroidStyle). -->
+    <string name="claudedroid_style_title">Code injection</string>
+    <string name="claudedroid_style_none">Change how the app looks with a style file, by hand or with Claude</string>
+    <string name="claudedroid_style_on">On: your style file is applied</string>
+    <string name="claudedroid_style_off">Off: the theme as it is</string>
+    <string name="claudedroid_style_error">Error in the style file: %1$s</string>
+    <string name="claudedroid_style_text">Your colors, bubbles and background picture go in %1$s, on top of the theme. The app only reads values from it (colors, a picture): it never runs code from it.</string>
+    <string name="claudedroid_style_ask">Ask Claude</string>
+    <string name="claudedroid_style_ask_text">Opens a new chat: write how you want the app to look</string>
+    <string name="claudedroid_style_edit">Edit the file</string>
+    <string name="claudedroid_style_edit_text">Write the JSON yourself</string>
+    <string name="claudedroid_style_turn_off">Turn off</string>
+    <string name="claudedroid_style_turn_on">Turn on</string>
+    <string name="claudedroid_style_delete">Delete the style</string>
+    <string name="claudedroid_style_delete_confirm">Delete your style file? The app goes back to the theme\'s colors.</string>
+    <string name="claudedroid_style_save">Save</string>
+    <string name="claudedroid_style_invalid">This is not valid JSON</string>
+    <string name="claudedroid_style_prompt">Change how the Claudedroid app looks by writing the JSON file %1$s (create it, or edit it if it exists). The app reads it on top of its theme. Allowed keys, all optional, colors as \"#RRGGBB\" or \"#AARRGGBB\": background, backgroundEnd (with background, a vertical gradient), surface (cards and panels), track (lines, fields and chips), text, textSecondary, accent (instead of the orange), error, userBubble, claudeBubble, backgroundImage (absolute path of a picture, for example one I attach, which is saved in ~/.claudedroid/attachments) and backgroundDim (0 to 90, how much the picture is darkened). Keys starting with _ are notes. No other keys and no code: only these values. Keep the text readable against its background. When you finish, tell me in one line what you changed; the app shows it when your answer ends.\n\nWhat I want:\u0020</string>
+    <!-- Automatic update (ClaudedroidUpdater, ClaudedroidUpdateJob). -->
+    <string name="claudedroid_update_auto">Automatic update</string>
+    <string name="claudedroid_update_auto_text">Looks for new versions every 12 hours on Wi-Fi, downloads and checks them; you confirm the install</string>
+    <string name="claudedroid_update_auto_on">Automatic update on. When a new version is downloaded, a notification lets you install it.</string>
+    <string name="claudedroid_update_ready_title">Claudedroid %1$s is ready</string>
+    <string name="claudedroid_update_ready_text">Downloaded and checked. Tap to install it.</string>
+    <string name="claudedroid_channel_updates">Updates</string>
 </resources>

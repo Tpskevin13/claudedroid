@@ -136,7 +136,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         ClaudedroidPc.resume(this); // "Use from computer" was on when Android closed the app
 
         mChat = ClaudedroidChat.get(this);
-        int orange = androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange);
+        int orange = ClaudedroidTheme.accent(this);
         int text = ClaudedroidTheme.color(this, R.attr.cdText);
         int surface = ClaudedroidTheme.color(this, R.attr.cdSurface);
         int track = ClaudedroidTheme.color(this, R.attr.cdTrack);
@@ -216,7 +216,10 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         setUpDrawer();
         setUpPanel();
         // Settings opens with everything already found out (account, versions).
-        mInput.postDelayed(() -> ClaudedroidSettingsActivity.prefetch(this), 4000);
+        mInput.postDelayed(() -> {
+            ClaudedroidSettingsActivity.prefetch(this);
+            ClaudedroidUpdater.schedule(this); // the automatic update, if on (after an app update or a restore)
+        }, 4000);
 
         if (savedInstanceState != null) {
             ArrayList<String> pending = savedInstanceState.getStringArrayList(STATE_PENDING);
@@ -247,6 +250,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     @Override
     protected void onResume() {
         super.onResume();
+        if (ClaudedroidTheme.recreateIfStyleChanged(this)) return;
         ClaudedroidSecurity.onResume(this);
         if (!mTheme.equals(ClaudedroidTheme.get(this)) || !mLanguage.equals(ClaudedroidLocale.current(this))
             || !mOptions.equals(ClaudedroidOptions.layoutStamp(this))) {
@@ -277,7 +281,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     protected void onPause() {
         super.onPause();
         ClaudedroidSecurity.onPause(this);
-        mChat.setListener(null);
+        mChat.removeListener(this);
         ClaudedroidRemote.setListener(null);
         ClaudedroidRemote.setMessageListener(null);
         ClaudedroidWebLink.setListener(null);
@@ -944,7 +948,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 else confirmRemote();
             });
         if (remote == ClaudedroidRemote.State.FAILED)
-            ((TextView) remoteRow.findViewWithTag("text")).setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+            ((TextView) remoteRow.findViewWithTag("text")).setTextColor(ClaudedroidTheme.accent(this));
         mPanel.addView(remoteRow);
 
         // Web link: this same chat from any browser.
@@ -961,7 +965,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 else confirmWebLink();
             });
         if (web == ClaudedroidWebLink.State.FAILED || web == ClaudedroidWebLink.State.ON)
-            ((TextView) webRow.findViewWithTag("text")).setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+            ((TextView) webRow.findViewWithTag("text")).setTextColor(ClaudedroidTheme.accent(this));
         mPanel.addView(webRow);
 
         // Phone control.
@@ -980,7 +984,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 }
             });
         if (enabled && !service)
-            ((TextView) phone.findViewWithTag("text")).setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+            ((TextView) phone.findViewWithTag("text")).setTextColor(ClaudedroidTheme.accent(this));
         mPanel.addView(phone);
         if (enabled) {
             boolean ask = ClaudedroidPhone.isAsk(this);
@@ -1168,7 +1172,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         swtch.setClickable(false); // the whole row toggles it
         swtch.setFocusable(false);
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            int orange = androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange);
+            int orange = ClaudedroidTheme.accent(this);
             int[][] states = {{android.R.attr.state_checked}, {}};
             swtch.setThumbTintList(new android.content.res.ColorStateList(states, new int[]{orange, ClaudedroidTheme.color(this, R.attr.cdTextSecondary)}));
             swtch.setTrackTintList(new android.content.res.ColorStateList(states, new int[]{orange, ClaudedroidTheme.color(this, R.attr.cdTrack)}));
@@ -1255,7 +1259,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             avatar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             avatar.setGravity(Gravity.CENTER);
             avatar.setBackgroundResource(R.drawable.claudedroid_icon_circle);
-            avatar.getBackground().mutate().setTint(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+            avatar.getBackground().mutate().setTint(ClaudedroidTheme.accent(this));
             LinearLayout row = (LinearLayout) settings;
             View icon = row.getChildAt(0);
             row.removeViewAt(0);
@@ -1337,7 +1341,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                     if (!mExpandedProjects.remove(project.id)) mExpandedProjects.add(project.id);
                     fillChats();
                 });
-                ((TextView) more.findViewWithTag("title")).setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+                ((TextView) more.findViewWithTag("title")).setTextColor(ClaudedroidTheme.accent(this));
                 mDrawerChats.addView(more);
             }
         }
@@ -1369,8 +1373,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private CharSequence excerpt(String written, String query) {
         if (query.isEmpty()) return null;
         String text = written.replaceAll("\\s+", " ");
-        int at = text.toLowerCase().indexOf(query);
-        if (at < 0 || at + query.length() > text.length()) return null; // only in the title
+        int at = indexOfIgnoreCase(text, query);
+        if (at < 0) return null; // only in the title
         int start = Math.max(0, at - 24);
         int space = text.indexOf(' ', start);
         if (start > 0 && space >= 0 && space < at) start = space + 1; // from a whole word
@@ -1380,10 +1384,20 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         int matchStart = excerpt.length() + at - start;
         excerpt.append(text, start, end);
         int matchEnd = matchStart + query.length();
-        excerpt.setSpan(new android.text.style.ForegroundColorSpan(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange)),
+        excerpt.setSpan(new android.text.style.ForegroundColorSpan(ClaudedroidTheme.accent(this)),
             matchStart, matchEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         excerpt.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), matchStart, matchEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return excerpt;
+    }
+
+    /**
+     * Where query is in text, ignoring case, as an index of text itself. (Searching a lowercased
+     * copy can give another index: lowercasing changes the length of a few letters.)
+     */
+    static int indexOfIgnoreCase(String text, String query) {
+        for (int i = 0; i + query.length() <= text.length(); i++)
+            if (text.regionMatches(true, i, query, 0, query.length())) return i;
+        return -1;
     }
 
     /** Scrolls to the first message with the searched words and makes it glow for a moment. */
@@ -1405,7 +1419,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 top += v.getTop();
             mScroll.smoothScrollTo(0, Math.max(0, top - dp(72)));
             android.graphics.drawable.GradientDrawable glow = new android.graphics.drawable.GradientDrawable();
-            glow.setColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+            glow.setColor(ClaudedroidTheme.accent(this));
             glow.setCornerRadius(dp(16));
             glow.setBounds(0, 0, view.getWidth(), view.getHeight());
             glow.setAlpha(0);
@@ -1675,6 +1689,11 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             updateUsage(); // the turn's tokens and cost arrived with its end
             if (ClaudedroidOptions.isVibrate(this)) vibrate();
             if (ClaudedroidOptions.isSpeak(this)) speakLastAnswer();
+            // Claude may have just changed the style file: show it now (not while reading aloud,
+            // the new screen would cut the voice; then it shows on the next visit).
+            else if (hasWindowFocus()) mInput.postDelayed(() -> {
+                if (!isFinishing() && hasWindowFocus()) ClaudedroidTheme.recreateIfStyleChanged(this);
+            }, 400);
         }
         // Tools without a result stop showing "working" when the answer ends.
         if (!busy)
@@ -1739,6 +1758,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         LinearLayout bubble = new LinearLayout(this);
         bubble.setGravity(Gravity.CENTER_VERTICAL);
         bubble.setBackgroundResource(R.drawable.claudedroid_bubble_assistant);
+        ClaudedroidStyle.bubble(bubble, false);
         bubble.setPadding(dp(16), dp(15), dp(16), dp(15));
         for (int i = 0; i < 3; i++) {
             View dot = new View(this);
@@ -1888,6 +1908,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                     TextView text = newText(mTextSize, R.attr.cdText);
                     text.setText(item.text);
                     text.setBackgroundResource(R.drawable.claudedroid_bubble_user);
+                    ClaudedroidStyle.bubble(text, true);
                     text.setPadding(dp(14), dp(10), dp(14), dp(10));
                     text.setMaxWidth(getResources().getDisplayMetrics().widthPixels * 4 / 5);
                     text.setOnLongClickListener(v -> {
@@ -1902,6 +1923,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 // In a bubble at the left, the size of its text (the "typing" bubble grows into it).
                 TextView text = newText(mTextSize, R.attr.cdText);
                 text.setBackgroundResource(R.drawable.claudedroid_bubble_assistant);
+                ClaudedroidStyle.bubble(text, false);
                 text.setPadding(dp(14), dp(10), dp(14), dp(10));
                 text.setMaxWidth(getResources().getDisplayMetrics().widthPixels * 9 / 10);
                 text.setLineSpacing(0, 1.15f);
@@ -1910,7 +1932,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                     showMessageMenu(item);
                     return true;
                 });
-                text.setLinkTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+                text.setLinkTextColor(ClaudedroidTheme.accent(this));
                 LinearLayout.LayoutParams params = wrap();
                 params.topMargin = dp(8);
                 params.bottomMargin = dp(4);
@@ -1962,7 +1984,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         View state;
         if (running) {
             android.widget.ProgressBar spinner = new android.widget.ProgressBar(this);
-            spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange)));
+            spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(ClaudedroidTheme.accent(this)));
             state = spinner;
         } else {
             ImageView icon = new ImageView(this);

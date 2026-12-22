@@ -379,11 +379,19 @@
     <string name="claudedroid_backup_projects">También los archivos de los proyectos (sin node_modules)</string>
     <string name="claudedroid_backup_save">Elegir dónde guardar</string>
     <string name="claudedroid_backup_saving">Guardando la copia…</string>
-    <string name="claudedroid_backup_done">Copia guardada: %1$d chats, %2$s</string>
+    <string name="claudedroid_backup_done">Copia guardada: %1$s, %2$s</string>
+    <plurals name="claudedroid_count_chats">
+        <item quantity="one">%d chat</item>
+        <item quantity="other">%d chats</item>
+    </plurals>
+    <plurals name="claudedroid_count_projects">
+        <item quantity="one">%d proyecto</item>
+        <item quantity="other">%d proyectos</item>
+    </plurals>
     <string name="claudedroid_backup_failed">No se pudo guardar la copia</string>
     <string name="claudedroid_restore_title">Restaurar una copia</string>
     <string name="claudedroid_restore_text">Desde un .zip de Claudedroid</string>
-    <string name="claudedroid_restore_confirm">Copia del %1$s (Claudedroid %2$s): %3$d chats y %4$d proyectos.\n\nEl chat abierto, la lista de proyectos y los ajustes se reemplazan por los de la copia; tus chats anteriores se mantienen. Tu sesión de Claude no cambia.</string>
+    <string name="claudedroid_restore_confirm">Copia del %1$s (Claudedroid %2$s): %3$s y %4$s.\n\nEl chat abierto, la lista de proyectos y los ajustes se reemplazan por los de la copia; tus chats anteriores se mantienen. Tu sesión de Claude no cambia.</string>
     <string name="claudedroid_restore_with_files">También trae los archivos de los proyectos: los que tengan el mismo nombre se reemplazan.</string>
     <string name="claudedroid_restore_button">Restaurar</string>
     <string name="claudedroid_restore_working">Restaurando…</string>
@@ -488,7 +496,7 @@
     <string name="claudedroid_idea_project_next">¿Qué podría mejorar de este proyecto?</string>
     <string name="claudedroid_news_title">Novedades de Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Entendido</string>
-    <string name="claudedroid_news_text">- **Widget nuevo**: con animaciones y sin abrir la app. Muestra lo que Claude está haciendo, su respuesta y sugerencias que van cambiando; podés preguntarle, hablarle, detenerlo y darle permiso desde el inicio. Al preguntar se abre un panel flotante.\n- **Copia de seguridad**: guardá tus chats, proyectos y ajustes en un .zip y restauralos en otro celular. En Configuración › Almacenamiento.\n- **Buscar en el historial**: ahora busca también en el chat abierto, muestra el texto donde aparece y te lleva hasta ese mensaje.\n- Arreglos y mejoras chicas.</string>
+    <string name="claudedroid_news_text">- **Inyección de código** (Ajustes › Apariencia): cambiá los colores, las burbujas del chat y la imagen de fondo de la app con un archivo de estilo. Escribilo vos o tocá **Pedirle a Claude** y decile cómo la querés.\n- **Actualización automática** (Ajustes › Acerca de): apagada hasta que la actives. Después busca versiones nuevas con Wi-Fi, las descarga y las verifica, y una notificación te deja instalarlas.\n- **Widget más limpio**: sin el marco gris alrededor, solo sus tarjetas sobre tu fondo de pantalla.\n- **Arreglos**: restaurar copias es más seguro, las descargas ya no pueden quedar a medias, la búsqueda resalta en el lugar correcto, y más.</string>
     <string name="claudedroid_message_read">Leer en voz alta</string>
     <string name="claudedroid_message_stop_reading">Dejar de leer</string>
     <string name="claudedroid_options_speak">Leer las respuestas en voz alta</string>
@@ -664,4 +672,29 @@
     <string name="claudedroid_pc_prompt_intro">Conectate a mi celular Android (app Claudedroid) con su servidor MCP, para controlarlo: terminal, archivos y pantalla. Dirección del servidor (Streamable HTTP; la clave va en la dirección):</string>
     <string name="claudedroid_pc_prompt_local">En la misma Wi-Fi también está en: %1$s</string>
     <string name="claudedroid_pc_prompt_steps">Conectate solo, según lo que seas:\n\n1. Claude Code (u otra IA que pueda ejecutar comandos): ejecutá este comando y después decime que reinicie la sesión o usá /mcp:\n%1$s\n\n2. Claude Desktop u otra app con archivo de configuración MCP: agregá este servidor a su configuración (Claude Desktop: claude_desktop_config.json, en %%APPDATA%%\\Claude en Windows o ~/Library/Application Support/Claude en Mac; necesita Node.js) y después decime que reinicie la app:\n%2$s\n\n3. Si no podés agregar servidores MCP pero sí ejecutar comandos, hablá directo con la dirección por HTTP: POST con JSON-RPC 2.0 (initialize, tools/list, tools/call), por ejemplo:\n%3$s\n\nCuando estés conectado, listá las herramientas y contame qué podés hacer en el celular. Preguntame antes de mandar mensajes, comprar, borrar o cambiar ajustes. No muestres ni compartas la dirección: tiene la clave. Respondeme en español.</string>
+    <!-- Inyección de código: el archivo de estilo (ClaudedroidStyle). -->
+    <string name="claudedroid_style_title">Inyección de código</string>
+    <string name="claudedroid_style_none">Cambiá cómo se ve la app con un archivo de estilo, a mano o con Claude</string>
+    <string name="claudedroid_style_on">Activada: se aplica tu archivo de estilo</string>
+    <string name="claudedroid_style_off">Desactivada: el tema tal cual</string>
+    <string name="claudedroid_style_error">Error en el archivo de estilo: %1$s</string>
+    <string name="claudedroid_style_text">Tus colores, burbujas e imagen de fondo van en %1$s, encima del tema. La app solo lee valores de ahí (colores, una imagen): nunca ejecuta código de ese archivo.</string>
+    <string name="claudedroid_style_ask">Pedirle a Claude</string>
+    <string name="claudedroid_style_ask_text">Abre un chat nuevo: escribí cómo querés que se vea la app</string>
+    <string name="claudedroid_style_edit">Editar el archivo</string>
+    <string name="claudedroid_style_edit_text">Escribí el JSON vos</string>
+    <string name="claudedroid_style_turn_off">Desactivar</string>
+    <string name="claudedroid_style_turn_on">Activar</string>
+    <string name="claudedroid_style_delete">Borrar el estilo</string>
+    <string name="claudedroid_style_delete_confirm">¿Borrar tu archivo de estilo? La app vuelve a los colores del tema.</string>
+    <string name="claudedroid_style_save">Guardar</string>
+    <string name="claudedroid_style_invalid">No es un JSON válido</string>
+    <string name="claudedroid_style_prompt">Cambiá cómo se ve la app Claudedroid escribiendo el archivo JSON %1$s (crealo, o editalo si ya existe). La app lo lee encima de su tema. Claves permitidas, todas opcionales, colores como \"#RRGGBB\" o \"#AARRGGBB\": background, backgroundEnd (con background, un degradado vertical), surface (tarjetas y paneles), track (líneas, campos y chips), text, textSecondary, accent (en lugar del naranja), error, userBubble, claudeBubble, backgroundImage (ruta absoluta de una imagen, por ejemplo una que adjunte, que se guarda en ~/.claudedroid/attachments) y backgroundDim (de 0 a 90, cuánto se oscurece la imagen). Las claves que empiezan con _ son notas. Ninguna otra clave y nada de código: solo estos valores. Que el texto se lea bien sobre su fondo. Cuando termines, decime en una línea qué cambiaste; la app lo muestra cuando termina tu respuesta.\n\nLo que quiero:\u0020</string>
+    <!-- Actualización automática (ClaudedroidUpdater, ClaudedroidUpdateJob). -->
+    <string name="claudedroid_update_auto">Actualización automática</string>
+    <string name="claudedroid_update_auto_text">Busca versiones nuevas cada 12 horas con Wi-Fi, las descarga y las verifica; vos confirmás la instalación</string>
+    <string name="claudedroid_update_auto_on">Actualización automática activada. Cuando se descargue una versión nueva, una notificación te deja instalarla.</string>
+    <string name="claudedroid_update_ready_title">Claudedroid %1$s está lista</string>
+    <string name="claudedroid_update_ready_text">Descargada y verificada. Tocá para instalarla.</string>
+    <string name="claudedroid_channel_updates">Actualizaciones</string>
 </resources>

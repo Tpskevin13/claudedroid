@@ -26,8 +26,6 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -35,6 +33,9 @@ import java.nio.charset.StandardCharsets;
  * tools, terminal and about. Theme, account and tools reuse the setup screen's steps.
  */
 public class ClaudedroidSettingsActivity extends Activity {
+
+    /** From the "update ready" notification: opens the installer. */
+    static final String EXTRA_INSTALL_UPDATE = "install_update";
 
     static final String REPO_URL = "https://github.com/Tpskevin13/claudedroid";
     private static final String GUIDE_URL = "https://tpskevin13.github.io/claudedroid/";
@@ -73,6 +74,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (ClaudedroidTheme.recreateIfStyleChanged(this)) return;
         ClaudedroidSecurity.onResume(this);
         if (!mTheme.equals(ClaudedroidTheme.get(this)) || !mLanguage.equals(ClaudedroidLocale.current(this))) {
             recreate();
@@ -236,6 +238,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         View usage = row(R.drawable.claudedroid_ic_usage, getString(R.string.claudedroid_options_usage),
             usageName(ClaudedroidOptions.getUsage(this)), null);
         setClick(usage, v -> chooseUsage(usage.findViewWithTag("text")));
+        row(R.drawable.claudedroid_ic_code, getString(R.string.claudedroid_style_title), styleStatus(), v -> chooseStyle());
 
         section(R.string.claudedroid_settings_chat);
         toggle(R.drawable.claudedroid_ic_enter, getString(R.string.claudedroid_options_enter),
@@ -289,9 +292,25 @@ public class ClaudedroidSettingsActivity extends Activity {
             null);
         mAppStatus = app.findViewWithTag("text");
         setClick(app, v -> onAppUpdateClicked());
+        // A download from an earlier visit or from the automatic update.
+        if (!sDownloading && (sDownloadedApk == null || !sDownloadedApk.isFile())) sDownloadedApk = ClaudedroidUpdater.downloaded(this);
         if (sDownloading) mAppStatus.setText(R.string.claudedroid_update_downloading_start);
         else if (sDownloadedApk != null && sDownloadedApk.isFile()) mAppStatus.setText(R.string.claudedroid_update_downloaded);
         else checkAppUpdate(mAppStatus);
+        toggle(R.drawable.claudedroid_ic_timer, getString(R.string.claudedroid_update_auto),
+            getString(R.string.claudedroid_update_auto_text), ClaudedroidUpdater.isAuto(this), on -> {
+                ClaudedroidUpdater.setAuto(this, on);
+                if (on) Toast.makeText(this, R.string.claudedroid_update_auto_on, Toast.LENGTH_LONG).show();
+                return true;
+            });
+        // Tapped the "update ready" notification.
+        if (getIntent().getBooleanExtra(EXTRA_INSTALL_UPDATE, false)) {
+            getIntent().removeExtra(EXTRA_INSTALL_UPDATE);
+            if (sDownloadedApk != null && sDownloadedApk.isFile()) {
+                mAppStatus.setText(R.string.claudedroid_update_ready);
+                installUpdate(sDownloadedApk);
+            }
+        }
         View version = row(R.drawable.claudedroid_ic_update, getString(R.string.claudedroid_settings_claude_version), "…", v -> confirmClaudeUpdate());
         mClaudeVersion = version.findViewWithTag("text");
         if (sUpdatingClaude) mClaudeVersion.setText(R.string.claudedroid_settings_claude_updating);
@@ -488,7 +507,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     private void downloadUpdate(ClaudedroidUpdater.Release release) {
         sDownloading = true;
         mAppStatus.setText(R.string.claudedroid_update_downloading_start);
-        mAppStatus.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+        mAppStatus.setTextColor(ClaudedroidTheme.accent(this));
         ClaudedroidUpdater.download(this, release,
             percent -> {
                 ClaudedroidSettingsActivity shown = shown();
@@ -690,9 +709,9 @@ public class ClaudedroidSettingsActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
             int[][] states = {{android.R.attr.state_checked}, {}};
             swtch.setThumbTintList(new android.content.res.ColorStateList(states,
-                new int[]{androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange), ClaudedroidTheme.color(this, R.attr.cdTextSecondary)}));
+                new int[]{ClaudedroidTheme.accent(this), ClaudedroidTheme.color(this, R.attr.cdTextSecondary)}));
             swtch.setTrackTintList(new android.content.res.ColorStateList(states,
-                new int[]{androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange), ClaudedroidTheme.color(this, R.attr.cdTrack)}));
+                new int[]{ClaudedroidTheme.accent(this), ClaudedroidTheme.color(this, R.attr.cdTrack)}));
         }
         View outer = row(icon, title, text, v -> {
             boolean on = !swtch.isChecked();
@@ -720,6 +739,91 @@ public class ClaudedroidSettingsActivity extends Activity {
         recreate();
     }
 
+    // ---------------------------------------------------------------- code injection (style file)
+
+    private String styleStatus() {
+        if (!ClaudedroidStyle.file().isFile()) return getString(R.string.claudedroid_style_none);
+        if (!ClaudedroidStyle.isEnabled(this)) return getString(R.string.claudedroid_style_off);
+        String error = ClaudedroidStyle.error(this);
+        if (error != null) return getString(R.string.claudedroid_style_error, error);
+        return getString(R.string.claudedroid_style_on);
+    }
+
+    private void chooseStyle() {
+        boolean exists = ClaudedroidStyle.file().isFile();
+        ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_style_title))
+            .note(getString(R.string.claudedroid_style_text, "~/" + ClaudedroidStyle.FILE))
+            .option(getString(R.string.claudedroid_style_ask), getString(R.string.claudedroid_style_ask_text), false, this::askStyle)
+            .option(getString(R.string.claudedroid_style_edit), getString(R.string.claudedroid_style_edit_text), false, this::editStyle);
+        if (exists) {
+            boolean on = ClaudedroidStyle.isEnabled(this);
+            sheet.option(getString(on ? R.string.claudedroid_style_turn_off : R.string.claudedroid_style_turn_on), null, false, () -> {
+                ClaudedroidStyle.setEnabled(this, !on);
+                recreate();
+            });
+            sheet.option(getString(R.string.claudedroid_style_delete), null, false, () -> new AlertDialog.Builder(this)
+                .setMessage(R.string.claudedroid_style_delete_confirm)
+                .setPositiveButton(R.string.claudedroid_style_delete, (d, w) -> {
+                    //noinspection ResultOfMethodCallIgnored
+                    ClaudedroidStyle.file().delete();
+                    recreate();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show());
+        }
+        sheet.show();
+    }
+
+    /** A new chat with the request already written: the user only adds what they want. */
+    private void askStyle() {
+        ClaudedroidStyle.setEnabled(this, true);
+        startActivity(new Intent(this, ClaudedroidChatActivity.class)
+            .putExtra(ClaudedroidChatActivity.EXTRA_NEW_CHAT, true)
+            .putExtra(ClaudedroidChatActivity.EXTRA_SHARED_TEXT, ClaudedroidStyle.prompt(this)));
+    }
+
+    /** The file in a text box; saved only when it is valid JSON. */
+    private void editStyle() {
+        java.io.File file = ClaudedroidStyle.file();
+        String current = file.isFile() ? ClaudedroidTheme.readFile(file) : ClaudedroidStyle.example();
+        android.widget.EditText editor = new android.widget.EditText(this);
+        editor.setText(current);
+        editor.setTypeface(android.graphics.Typeface.MONOSPACE);
+        editor.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        editor.setTextColor(ClaudedroidTheme.color(this, R.attr.cdText));
+        editor.setGravity(Gravity.TOP | Gravity.START);
+        editor.setHorizontallyScrolling(true);
+        editor.setMinLines(8);
+        editor.setMaxLines(16);
+        editor.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        box.addView(editor);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_style_edit)
+            .setView(box)
+            .setPositiveButton(R.string.claudedroid_style_save, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String text = editor.getText().toString().trim();
+            try {
+                new org.json.JSONObject(text);
+            } catch (org.json.JSONException e) {
+                editor.setError(getString(R.string.claudedroid_style_invalid));
+                return;
+            }
+            ClaudedroidTheme.writeFile(file, text + "\n");
+            ClaudedroidStyle.setEnabled(this, true);
+            dialog.dismiss();
+            String error = ClaudedroidStyle.error(this);
+            if (error != null) Toast.makeText(this, getString(R.string.claudedroid_style_error, error), Toast.LENGTH_LONG).show();
+            recreate();
+        }));
+        dialog.show();
+    }
+
     // ---------------------------------------------------------------- about
 
     /** Asks GitHub for the latest release and says whether it is newer than this one (the last answer at once). */
@@ -742,45 +846,19 @@ public class ClaudedroidSettingsActivity extends Activity {
         if (tag == null) status.setText(R.string.claudedroid_settings_update_unknown);
         else if (isNewer(tag, BuildConfig.VERSION_NAME)) {
             status.setText(getString(R.string.claudedroid_settings_update_available, tag));
-            status.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+            status.setTextColor(ClaudedroidTheme.accent(this));
         } else status.setText(R.string.claudedroid_settings_update_none);
     }
 
     /** The tag of the latest Claudedroid release on GitHub, or null. Not on the main thread. */
     @Nullable
     static String fetchLatestTag() {
-        {
-            String latest = null;
-            try {
-                HttpURLConnection connection = (HttpURLConnection) new URL(
-                    "https://api.github.com/repos/Tpskevin13/claudedroid/releases/latest").openConnection();
-                connection.setConnectTimeout(10_000);
-                connection.setReadTimeout(10_000);
-                connection.setRequestProperty("Accept", "application/vnd.github+json");
-                try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
-                    StringBuilder body = new StringBuilder();
-                    String line;
-                    while ((line = reader.readLine()) != null) body.append(line);
-                    latest = new JSONObject(body.toString()).optString("tag_name", null);
-                } finally {
-                    connection.disconnect();
-                }
-            } catch (Exception ignored) {}
-            return latest;
-        }
+        ClaudedroidUpdater.Release release = ClaudedroidUpdater.fetchLatest();
+        return release == null || release.tag.isEmpty() ? null : release.tag;
     }
 
-    /** "v1.1" vs "1.0": compares the numbers one by one. */
     static boolean isNewer(String tag, String current) {
-        String[] a = tag.replaceAll("[^0-9.]", "").split("\\.");
-        String[] b = current.replaceAll("[^0-9.]", "").split("\\.");
-        for (int i = 0; i < Math.max(a.length, b.length); i++) {
-            int x = i < a.length && !a[i].isEmpty() ? Integer.parseInt(a[i]) : 0;
-            int y = i < b.length && !b[i].isEmpty() ? Integer.parseInt(b[i]) : 0;
-            if (x != y) return x > y;
-        }
-        return false;
+        return ClaudedroidUpdater.isNewer(tag, current);
     }
 
     /** True while "claude --update-now" runs (also if this screen is closed and opened again). */
@@ -1002,7 +1080,8 @@ public class ClaudedroidSettingsActivity extends Activity {
             try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
                 if (out == null) throw new java.io.IOException("No stream");
                 ClaudedroidBackup.Saved saved = ClaudedroidBackup.write(app, new java.io.BufferedOutputStream(out), projects);
-                message = getString(R.string.claudedroid_backup_done, saved.chats,
+                message = getString(R.string.claudedroid_backup_done,
+                    getResources().getQuantityString(R.plurals.claudedroid_count_chats, saved.chats, saved.chats),
                     android.text.format.Formatter.formatShortFileSize(app, saved.bytes));
             } catch (Exception e) {
                 com.termux.shared.logger.Logger.logStackTraceWithMessage("ClaudedroidSettings", "Backup failed", e);
@@ -1034,7 +1113,9 @@ public class ClaudedroidSettingsActivity extends Activity {
                     .format(new java.util.Date(found.date));
                 new AlertDialog.Builder(this)
                     .setTitle(R.string.claudedroid_restore_title)
-                    .setMessage(getString(R.string.claudedroid_restore_confirm, date, found.version, found.chats, found.projects)
+                    .setMessage(getString(R.string.claudedroid_restore_confirm, date, found.version,
+                        getResources().getQuantityString(R.plurals.claudedroid_count_chats, found.chats, found.chats),
+                        getResources().getQuantityString(R.plurals.claudedroid_count_projects, found.projects, found.projects))
                         + (found.projectFiles ? "\n\n" + getString(R.string.claudedroid_restore_with_files) : ""))
                     .setPositiveButton(R.string.claudedroid_restore_button, (d, w) -> restoreBackup(uri))
                     .setNegativeButton(android.R.string.cancel, null)
@@ -1140,7 +1221,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             image.setPadding(dp(8), dp(8), dp(8), dp(8));
             row.addView(image, new LinearLayout.LayoutParams(dp(38), dp(38)));
         } else {
-            TextView avatar = text(17, androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+            TextView avatar = text(17, ClaudedroidTheme.accent(this));
             avatar.setTypeface(Typeface.DEFAULT_BOLD);
             avatar.setGravity(Gravity.CENTER);
             avatar.setBackgroundResource(R.drawable.claudedroid_icon_circle);

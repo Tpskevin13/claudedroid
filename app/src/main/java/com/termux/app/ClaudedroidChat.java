@@ -445,6 +445,14 @@ final class ClaudedroidChat {
         if (listener != null) ClaudedroidNotifications.cancelChat(mContext);
     }
 
+    /**
+     * Stops telling this screen, unless another one took its place already (the floating panel
+     * and the chat screen can hand over in either order).
+     */
+    void removeListener(Listener listener) {
+        if (mListener == listener) mListener = null;
+    }
+
     // ---------------------------------------------------------------- actions from the screen
 
     /**
@@ -981,7 +989,7 @@ final class ClaudedroidChat {
                 JSONArray errors = message.optJSONArray("errors");
                 text = errors != null && errors.length() > 0 ? errors.optString(0) : message.optString("subtype");
             }
-            String lower = text.toLowerCase();
+            String lower = text.toLowerCase(java.util.Locale.ROOT);
             if (lower.contains("login") || lower.contains("log in") || lower.contains("api key") || lower.contains("auth"))
                 text += "\n\n" + ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_chat_login_hint);
             addItem(new Item(Type.ERROR, text));

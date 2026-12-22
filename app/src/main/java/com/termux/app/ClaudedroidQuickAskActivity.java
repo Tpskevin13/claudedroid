@@ -168,7 +168,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
         super.onPause();
         if (mChat == null) return;
         ClaudedroidSecurity.onPause(this);
-        mChat.setListener(null);
+        mChat.removeListener(this);
         mVoice.cancel();
         mHandler.removeCallbacks(mRender);
     }

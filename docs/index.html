@@ -219,7 +219,7 @@
       <a class="btn" href="https://github.com/Tpskevin13/claudedroid">Source code</a>
     </div>
     <p class="release-info" id="release-info">Latest release on GitHub</p>
-    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v2.6: Windows Defender found no threats. <a href="#security">Details</a></p>
+    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v2.7: Windows Defender found no threats. <a href="#security">Details</a></p>
   </header>
 
   <!-- What it is -->
@@ -331,7 +331,7 @@
       <div class="card"><h3>Pictures and files</h3><p>Tap <strong>+</strong> in the message box to send a photo from the camera or the gallery, or a file (PDF, text, code). The ✕ removes it before sending.</p></div>
       <div class="card"><h3>Quick commands</h3><p><strong>+</strong> → <strong>Quick commands</strong>, or type <code>/</code> in the empty box: Claude Code's commands (<code>/compact</code>, <code>/usage</code>...) and texts you saved.</p></div>
       <div class="card"><h3>Project files</h3><p>Tap the title → <strong>Project files</strong> to browse the project's folder and open or share a file.</p></div>
-      <div class="card"><h3>Widget and tile</h3><p>An animated home screen widget that follows the chat: suggestions that change by themselves, a turning ring and what Claude is doing, <strong>Allow</strong> / <strong>Deny</strong>, <strong>Stop</strong> and the last reply. <strong>Ask</strong> opens a floating panel over the home screen, without opening the app. Also the <strong>New chat with Claude</strong> tile for quick settings.</p></div>
+      <div class="card"><h3>Widget and tile</h3><p>An animated home screen widget with a transparent frame that follows the chat: suggestions that change by themselves, a turning ring and what Claude is doing, <strong>Allow</strong> / <strong>Deny</strong>, <strong>Stop</strong> and the last reply. <strong>Ask</strong> opens a floating panel over the home screen, without opening the app. Also the <strong>New chat with Claude</strong> tile for quick settings.</p></div>
       <div class="card"><h3>Side menu</h3><p>Tap the menu button at the top left, or swipe from the left edge: search your chats (each result shows the text where your words appear and takes you to that message), grouped under General and each project (long-press to rename or delete), switch project, open the project's files, export the chat as Markdown, and reach the terminal and Settings.</p></div>
       <div class="card"><h3>New chat</h3><p>Tap the pencil at the top right; the old chat is kept in the side menu.</p></div>
       <div class="card"><h3>What a tool did</h3><p>Tap a tool line to see the change it made (in red and green) or a command's output.</p></div>
@@ -347,6 +347,7 @@
       <div class="card"><h3>MCP servers and instructions</h3><p>Add MCP servers (address and token) so Claude can use their tools, and write the project's <code>CLAUDE.md</code> from the session panel.</p></div>
       <div class="card"><h3>GitHub and quick replies</h3><p>Connect GitHub in Settings → Account so Claude can clone and push. Reply from the notification when Claude answers, and keep messages you send often.</p></div>
       <div class="card"><h3>Use from computer (MCP)</h3><p>Control the phone from Claude on your computer (Claude Desktop, claude.ai, Claude Code...) with no Claude account on the phone: terminal, files and screen, over the same Wi-Fi or an https link. <strong>Prompt for your AI</strong> copies a message that makes your AI connect by itself.</p></div>
+      <div class="card"><h3>Code injection</h3><p>Settings → Appearance → <strong>Code injection</strong>: change the app's colors, gradient, chat bubbles and background picture with a style file, <code>~/.claudedroid/style.json</code>. <strong>Ask Claude</strong> writes it from what you describe, or edit it yourself. The app only reads colors from it, it never runs code.</p></div>
       <div class="card"><h3>Backup</h3><p>Settings → Storage: save your chats, projects list, profile and settings in a .zip (optionally with the projects' files) and restore it on this or another phone. Sign-ins, keys and the lock are never in it.</p></div>
       <div class="card"><h3>Claudedroid folder</h3><p>New projects, exported chats and attachments go to <code>Claudedroid</code> in the phone's storage, so any file manager finds them.</p></div>
       <div class="card"><h3>RAM and CPU limit</h3><p>Settings → Work: <strong>Recommended</strong> gives Claude Code half the RAM and a lower priority so the phone stays smooth; <strong>Saver</strong> uses less; or <strong>No limit</strong>.</p></div>
@@ -374,7 +375,7 @@
     <p class="lead">Two separate things get updated.</p>
     <div class="grid">
       <div class="card"><h3>Claude Code</h3><p>Updates itself: the launcher checks once a day. To update right now, tap <strong>Claude Code version</strong> in Settings (or run <code>claude --update-now</code>).</p></div>
-      <div class="card"><h3>The Claudedroid app</h3><p>Settings tells you when there is a new version: tap it, then <strong>Update</strong>. Claudedroid downloads the APK, checks it against GitHub's SHA-256 and opens Android's installer (from v1.5; before, download it from <a href="https://github.com/Tpskevin13/claudedroid/releases">Releases</a>). Your login, chats and files are kept.</p></div>
+      <div class="card"><h3>The Claudedroid app</h3><p>Settings tells you when there is a new version: tap it, then <strong>Update</strong>. Claudedroid downloads the APK, checks it against GitHub's SHA-256 and opens Android's installer (from v1.5; before, download it from <a href="https://github.com/Tpskevin13/claudedroid/releases">Releases</a>). Your login, chats and files are kept. Or turn on <strong>Automatic update</strong> in Settings → About (off by default): it checks every 12 hours on Wi-Fi, downloads the new version and notifies you; Android still asks you to confirm the install.</p></div>
     </div>
   </section>
 
@@ -461,8 +462,8 @@ cd claudedroid
     <ul style="color:var(--muted)">
       <li>It asks before running commands or editing files unless you change its permission settings. Read what it wants to do before approving.</li>
       <li>With the storage permission it can reach your shared files (photos, downloads…). Do not grant it if you do not need it.</li>
-      <li><strong>Virus scan:</strong> every APK is checked before release. v2.6 (SHA-256 <code style="word-break:break-all">7a3d8be6f212547d31b0aa08bf4ca3b34b08cd5edb8d02d85607054de6a68ec1</code>): Windows Defender found no threats. On <a href="https://www.virustotal.com/gui/file/7a3d8be6f212547d31b0aa08bf4ca3b34b08cd5edb8d02d85607054de6a68ec1">VirusTotal</a>, 1 of 62 antivirus engines flag it.</li>
-      <li><strong>About that one detection:</strong> Dr.Web names it <code>Tool.Linux.Proot.1</code>, a "tool" (hacktool) label, not a virus or malware. It is <a href="https://github.com/termux/proot">proot</a>, the open-source program from Termux that Claudedroid includes to run Claude Code in a Linux environment without root. Some engines list it as a tool that could be misused, because it lets programs act as if they were root inside their own folder; it does not give real root access, change the phone's system or reach other apps' data. The other 61 engines find nothing.</li>
+      <li><strong>Virus scan:</strong> every APK is checked before release. v2.7 (SHA-256 <code style="word-break:break-all">bd956a82be1056d564c3d5be1350022a895801d7c1a0271b454122639934fb04</code>): Windows Defender found no threats. On <a href="https://www.virustotal.com/gui/file/bd956a82be1056d564c3d5be1350022a895801d7c1a0271b454122639934fb04">VirusTotal</a>, 1 of 61 antivirus engines flag it.</li>
+      <li><strong>About that one detection:</strong> Dr.Web names it <code>Tool.Linux.Proot.1</code>, a "tool" (hacktool) label, not a virus or malware. It is <a href="https://github.com/termux/proot">proot</a>, the open-source program from Termux that Claudedroid includes to run Claude Code in a Linux environment without root. Some engines list it as a tool that could be misused, because it lets programs act as if they were root inside their own folder; it does not give real root access, change the phone's system or reach other apps' data. The other 60 engines find nothing.</li>
       <li><strong>Signing:</strong> from v2.2 every APK is signed with Claudedroid's own key and is not debuggable, so other apps cannot pose as an update and a computer with debugging on cannot read the app's files. Certificate SHA-256: <code style="word-break:break-all">52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be</code>.</li>
       <li>Extra access (Termux:API, ADB) gives it control over more of your phone. Read the <a href="https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone">security notes of claude-code-android</a> first.</li>
     </ul>
@@ -479,7 +480,7 @@ cd claudedroid
     <h2>FAQ</h2>
     <details>
       <summary>Why does one antivirus flag Claudedroid?</summary>
-      <div class="body"><p>On <a href="https://www.virustotal.com/gui/file/7a3d8be6f212547d31b0aa08bf4ca3b34b08cd5edb8d02d85607054de6a68ec1">VirusTotal</a>, 1 of 62 engines (Dr.Web) flags v2.6 as <code>Tool.Linux.Proot.1</code>. That is <a href="https://github.com/termux/proot">proot</a>, the open-source program Claudedroid uses to run Claude Code in a Linux environment without root. Dr.Web lists it as a tool that could be misused, not as a virus; it cannot give real root access or reach other apps. See <a href="#security">Security</a>.</p></div>
+      <div class="body"><p>On <a href="https://www.virustotal.com/gui/file/bd956a82be1056d564c3d5be1350022a895801d7c1a0271b454122639934fb04">VirusTotal</a>, 1 of 61 engines (Dr.Web) flags v2.7 as <code>Tool.Linux.Proot.1</code>. That is <a href="https://github.com/termux/proot">proot</a>, the open-source program Claudedroid uses to run Claude Code in a Linux environment without root. Dr.Web lists it as a tool that could be misused, not as a virus; it cannot give real root access or reach other apps. See <a href="#security">Security</a>.</p></div>
     </details>
     <details>
       <summary>Is this an official Anthropic app?</summary>

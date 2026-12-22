@@ -283,7 +283,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         int text = ClaudedroidTheme.color(this, theme, R.attr.cdText);
         int secondary = ClaudedroidTheme.color(this, theme, R.attr.cdTextSecondary);
         int track = ClaudedroidTheme.color(this, theme, R.attr.cdTrack);
-        int orange = androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange);
+        int orange = ClaudedroidTheme.accent(this);
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
@@ -539,7 +539,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
             box.setText(installed ? getString(R.string.claudedroid_tool_installed, tool.name) : tool.name);
             box.setTextColor(ClaudedroidTheme.color(this, R.attr.cdText));
             box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-            box.setButtonTintList(android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange)));
+            box.setButtonTintList(android.content.res.ColorStateList.valueOf(ClaudedroidTheme.accent(this)));
             box.setChecked(installed || (firstTime && tool.recommended));
             box.setEnabled(!installed);
             box.setOnCheckedChangeListener((button, checked) -> updateToolsButton());
@@ -677,7 +677,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         Button button = new Button(this, null, android.R.attr.borderlessButtonStyle);
         button.setText(textRes);
         button.setAllCaps(false);
-        button.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+        button.setTextColor(ClaudedroidTheme.accent(this));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.gravity = Gravity.END;

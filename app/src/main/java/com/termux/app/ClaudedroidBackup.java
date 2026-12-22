@@ -52,7 +52,8 @@ final class ClaudedroidBackup {
 
     /** Files and folders of the home folder that are saved. */
     private static final String[] HOME_FILES = {
-        ".claudedroid/chat.json", ".claudedroid/projects.json", ".claudedroid/profile.md", ".claude/CLAUDE.md"};
+        ".claudedroid/chat.json", ".claudedroid/projects.json", ".claudedroid/profile.md", ".claude/CLAUDE.md",
+        ClaudedroidStyle.FILE};
     private static final String[] HOME_FOLDERS = {
         ".claudedroid/chats/", ".claudedroid/history/", ".claudedroid/attachments/"};
     private static final String CLAUDE_SETTINGS = ".claude/settings.json";
@@ -271,8 +272,9 @@ final class ClaudedroidBackup {
                 JSONObject project = projectList.getJSONObject(i);
                 String path = project.optString("path");
                 if (!path.startsWith("~/")) continue; // only folders in the home or shared storage
-                projectDirs.put(project.getString("id"),
-                    new ClaudedroidProjects.Project(project.getString("id"), "", path).getDirectory().getPath());
+                File dir = new ClaudedroidProjects.Project(project.getString("id"), "", path).getDirectory().getCanonicalFile();
+                if (isSafeProjectDir(home, dir)) projectDirs.put(project.getString("id"), dir.getPath());
+                else Logger.logError(LOG_TAG, "Skipped the files of a project in " + path);
             }
 
             ZipEntry entry;
@@ -300,6 +302,28 @@ final class ClaudedroidBackup {
             restorePrefs(context, manifest.optJSONObject("prefs"));
             return true;
         }
+    }
+
+    /**
+     * A project folder files may be restored into: strictly inside the home or the shared
+     * storage, and with no hidden folder on the way. A crafted backup could otherwise name the
+     * home itself, ~/.claude or ~/.termux as a "project" and drop a .bashrc, hooks or settings
+     * there, which would then run.
+     */
+    static boolean isSafeProjectDir(File home, File dir) {
+        String path = dir.getPath();
+        String base = null;
+        if (path.startsWith(home.getPath() + File.separator)) base = home.getPath();
+        else {
+            try {
+                String shared = android.os.Environment.getExternalStorageDirectory().getCanonicalPath();
+                if (path.startsWith(shared + File.separator)) base = shared;
+            } catch (IOException ignored) {}
+        }
+        if (base == null) return false;
+        for (String part : path.substring(base.length() + 1).split("/"))
+            if (part.isEmpty() || part.startsWith(".")) return false;
+        return true;
     }
 
     private static boolean allowedHomeFile(String path) {

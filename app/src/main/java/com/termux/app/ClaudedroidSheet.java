@@ -223,7 +223,7 @@ final class ClaudedroidSheet {
     private TextView text(int sp, int color) {
         TextView view = new TextView(mDialog.getContext());
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        view.setTextColor(color == 0 ? androidx.core.content.ContextCompat.getColor(mActivity, R.color.claudedroid_orange) : ClaudedroidTheme.color(mDialog.getContext(), color));
+        view.setTextColor(color == 0 ? ClaudedroidTheme.accent(mActivity) : ClaudedroidTheme.color(mDialog.getContext(), color));
         return view;
     }
 

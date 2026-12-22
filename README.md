@@ -79,6 +79,8 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 | `ClaudedroidProcess.java` | Starts Termux programs without a terminal, inside proot |
 | `ClaudedroidSetupActivity.java` | First-run setup: theme, login, tools (also from the chat menu) |
 | `ClaudedroidTheme.java`, `res/values/claudedroid_styles.xml` | The eight themes (four with a gradient background), also applied to the terminal and Claude Code |
+| `ClaudedroidStyle.java` | Code injection: reads `~/.claudedroid/style.json` and recolors the app's screens |
+| `ClaudedroidUpdater.java`, `ClaudedroidUpdateJob.java` | App updates: download checked with SHA-256, optional automatic check on Wi-Fi |
 | `ClaudedroidLogin.java` | Login with `claude auth login` in the background, or an API key (`apiKeyHelper`) |
 | `ClaudedroidTools.java` | Optional tools installed with `apt-get` |
 | `ClaudedroidSettingsActivity.java` | Settings screen |
@@ -118,7 +120,7 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 - **Quick commands:** **+** → **Quick commands**, or type `/` in the empty box: Claude Code's commands and your saved texts.
 - **Edit and resend:** long-press one of your messages.
 - **Project files:** tap the chat title → **Project files** to open or share a file of the project.
-- **Widget and tile:** an animated home screen widget that follows the chat: suggestions that change by themselves,
+- **Widget and tile:** an animated home screen widget with a transparent frame that follows the chat: suggestions that change by themselves,
   a turning ring and what Claude is doing while it works, **Allow** / **Deny** when it asks, **Stop**, and its last reply.
   **Ask** and the microphone open a floating panel over the home screen, without opening the whole app. It also comes
   in a one-row size. Plus a quick settings tile for a new chat.
@@ -131,7 +133,13 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 - **Copy and share:** long-press a message. From other apps, **Share → Claudedroid** sends text or a picture to the chat.
 - **Terminal:** opens in the current project's folder.
 - **Updates:** Settings says when there is a new Claudedroid and installs it from the app (the download is
-  checked against GitHub's SHA-256), and updates Claude Code with one tap.
+  checked against GitHub's SHA-256), and updates Claude Code with one tap. **Automatic update** (Settings → About,
+  off until you turn it on) checks every 12 hours on Wi-Fi, downloads the new version and notifies you to install it;
+  Android still asks you to confirm the install.
+- **Code injection:** Settings → Appearance → **Code injection** changes how the app looks with a style file,
+  `~/.claudedroid/style.json` (background, gradient, cards, text, accent color, chat bubbles, a background picture).
+  **Ask Claude** opens a chat that writes it for you from what you describe, or edit it yourself. The app only reads
+  colors and a picture path from it; it never runs code from the file.
 - **Chat usage:** Settings → Appearance can show the chat's tokens and cost under the project name.
 - **Tour and ideas:** the first time, a short guide shows what each button of the chat does (see it again in
   Settings → About), and an empty chat suggests messages to send with one tap.
@@ -182,17 +190,17 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. Latest, v2.6
-(`claudedroid-v2.6-arm64.apk`, SHA-256 `7a3d8be6f212547d31b0aa08bf4ca3b34b08cd5edb8d02d85607054de6a68ec1`):
+**Virus scan.** Every APK is checked before release. Latest, v2.7
+(`claudedroid-v2.7-arm64.apk`, SHA-256 `bd956a82be1056d564c3d5be1350022a895801d7c1a0271b454122639934fb04`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 62 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/7a3d8be6f212547d31b0aa08bf4ca3b34b08cd5edb8d02d85607054de6a68ec1)).
+- **VirusTotal:** 1 of 61 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/bd956a82be1056d564c3d5be1350022a895801d7c1a0271b454122639934fb04)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
 (`assets/proot/` in the APK) to run Claude Code in a Linux environment without root. Some antivirus engines list
 proot as a tool that could be misused, because it lets programs act as if they were root inside their own folder;
-it does not give real root access, change the phone's system or reach other apps' data. The other 61 engines
+it does not give real root access, change the phone's system or reach other apps' data. The other 60 engines
 find nothing, and neither does Windows Defender. You can check that the file is the same one by comparing its SHA-256.
 
 ## Support

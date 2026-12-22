@@ -109,7 +109,7 @@ final class ClaudedroidFiles {
     private static String mimeType(File file) {
         String name = file.getName();
         int dot = name.lastIndexOf('.');
-        String extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase();
+        String extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
         String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
         if (type != null) return type;
         List<String> text = Arrays.asList("md", "py", "js", "ts", "kt", "java", "sh", "json", "yml", "yaml", "toml", "log", "csv", "c", "cpp", "h", "rs", "go", "txt", "");

@@ -52,7 +52,7 @@ final class ClaudedroidPermissions {
                     missing.add(permission);
         }
         if (missing.isEmpty()) onRuntimePermissionsResult(activity);
-        else activity.requestPermissions(missing.toArray(new String[0]), REQUEST_CODE);
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) activity.requestPermissions(missing.toArray(new String[0]), REQUEST_CODE);
     }
 
     /** After the dialogs: creates ~/storage if allowed and asks (only once) to disable battery optimization. */

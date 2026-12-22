@@ -8,7 +8,7 @@
     android:id="@+id/claudedroid_widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/claudedroid_widget_background"
+    android:background="@android:color/transparent"
     android:orientation="vertical"
     android:padding="12dp">
 
@@ -56,7 +56,10 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/claudedroid_widget_label"
-                android:textColor="#F2EFE9"
+                android:shadowColor="#B3000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="#FFFFFF"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -80,7 +83,10 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="#A8A49C"
+                    android:shadowColor="#B3000000"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:textColor="#ECE8E0"
                     android:textSize="12sp" />
 
                 <!-- Three dots that light up one after the other while Claude works. -->
