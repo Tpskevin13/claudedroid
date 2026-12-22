@@ -19,9 +19,7 @@
 
 <p align="center">
   <a href="https://github.com/Tpskevin13/claudedroid/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80"></a>
-  <a href="https://f-droid.org/packages/com.claudedroid/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80"></a>
 </p>
-<p align="center"><sub>F-Droid: submitted, waiting for review. The link works once it is accepted.</sub></p>
 
 > **Coming from v2.1 or older?** Uninstall it first. From v2.2 the app is signed with its own key, and Android
 > does not install it over the old one. Uninstalling deletes your chats, your login and the files in Claudedroid's
@@ -59,9 +57,6 @@ Follow the [installation guide](https://tpskevin13.github.io/claudedroid/) (requ
 
 - **From GitHub:** download `claudedroid-vX.Y-arm64.apk` from [Releases](../../releases/latest). The app can update
   itself from GitHub (Settings > About).
-- **From F-Droid:** submitted, waiting for F-Droid's review. If it is accepted, Claudedroid will be on F-Droid and
-  get its updates there. F-Droid builds are signed by F-Droid, so you cannot switch between a GitHub and an
-  F-Droid install without uninstalling first.
 
 Or build it yourself:
 
