@@ -3,7 +3,7 @@ Claudedroid es un fork de Termux que abre directamente <b>Claude Code</b>, el ag
 <b>Qué hace</b>
 <ul>
 <li>Una configuración inicial corta: idioma, tema, inicio de sesión (suscripción de Claude, Anthropic Console o clave de API) y herramientas opcionales (Git, ripgrep, GitHub CLI, Python, Node.js).</li>
-<li>Instala Claude Code en segundo plano, con una barra de progreso y una notificación cuando termina.</li>
+<li>Pregunta antes de instalar Claude Code y después lo instala en segundo plano, con una barra de progreso y una notificación cuando termina.</li>
 <li>Una pantalla de chat con burbujas, un cuadro de texto normal (autocorrector, dictado, pegar) y botones Permitir / Denegar cuando Claude quiere ejecutar un comando o editar un archivo.</li>
 <li>Modos de permiso (Preguntar primero, Auto-editar, Plan), lista de tareas en vivo, medidor de contexto, tareas programadas, un widget y "Preguntar a Claude" desde el texto seleccionado.</li>
 <li>La terminal completa está a un toque, con apt y los paquetes de Termux.</li>
@@ -12,7 +12,7 @@ Claudedroid es un fork de Termux que abre directamente <b>Claude Code</b>, el ag
 <b>Para tener en cuenta</b>
 <ul>
 <li>Claudedroid es una app no oficial, no hecha por Anthropic ni asociada a Anthropic.</li>
-<li>Claude Code no es software libre: se descarga de internet en el primer inicio y necesita una cuenta de Claude y el servicio en línea de Anthropic.</li>
+<li>Claude Code no es software libre: se descarga de internet solo cuando elegís instalarlo en la configuración inicial y necesita una cuenta de Claude y el servicio en línea de Anthropic.</li>
 <li>Solo para teléfonos ARM de 64 bits (aarch64).</li>
 <li>Tiene su propio id (com.claudedroid), así que puede convivir con Termux.</li>
 </ul>

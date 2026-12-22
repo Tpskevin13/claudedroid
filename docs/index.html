@@ -219,7 +219,7 @@
       <a class="btn" href="https://github.com/Tpskevin13/claudedroid">Source code</a>
     </div>
     <p class="release-info" id="release-info">Latest release on GitHub</p>
-    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v2.9: Windows Defender found no threats. <a href="#security">Details</a></p>
+    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v3.0: Windows Defender found no threats. <a href="#security">Details</a></p>
   </header>
 
   <!-- What it is -->
@@ -228,7 +228,7 @@
     <p class="lead">Claudedroid is a fork of Termux that sets everything up for you and launches Claude Code.</p>
     <div class="grid">
       <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-zap"/></svg></div><h3>One tap to Claude</h3><p>Every time you open the app you land in a chat with Claude Code. The terminal is one tap away.</p></div>
-      <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-package"/></svg></div><h3>Automatic install</h3><p>The first launch installs Claude Code with a progress bar. Only what is needed, nothing extra.</p></div>
+      <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-package"/></svg></div><h3>One-tap install</h3><p>The first setup asks before installing Claude Code, then installs it with a progress bar. Only what is needed, nothing extra.</p></div>
       <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-bell"/></svg></div><h3>Background install</h3><p>Leave the app while it installs. A notification tells you when Claude Code is ready.</p></div>
       <div class="card"><div class="icon"><svg aria-hidden="true"><use href="#i-link"/></svg></div><h3>Works next to Termux</h3><p>Its own app id: keep Termux installed, both apps stay independent.</p></div>
     </div>
@@ -469,7 +469,7 @@ cd claudedroid
     <ul style="color:var(--muted)">
       <li>It asks before running commands or editing files unless you change its permission settings. Read what it wants to do before approving.</li>
       <li>With the storage permission it can reach your shared files (photos, downloads…). Do not grant it if you do not need it.</li>
-      <li><strong>Virus scan:</strong> every APK is checked before release. v2.9 (SHA-256 <code style="word-break:break-all">80b5a57116faa5c2980cefc748fecd4e3840e7fa6222eb11ce0ffb2a469e6390</code>): Windows Defender found no threats. On <a href="https://www.virustotal.com/gui/file/80b5a57116faa5c2980cefc748fecd4e3840e7fa6222eb11ce0ffb2a469e6390">VirusTotal</a>, 1 of 66 antivirus engines flag it.</li>
+      <li><strong>Virus scan:</strong> every APK is checked before release. v3.0 (SHA-256 <code style="word-break:break-all">a62cca1f6a477f21dd52033346456c99b1e26e6b955782a099d53ee1e6cfdc21</code>): Windows Defender found no threats. On <a href="https://www.virustotal.com/gui/file/a62cca1f6a477f21dd52033346456c99b1e26e6b955782a099d53ee1e6cfdc21">VirusTotal</a>, 1 of 66 antivirus engines flag it.</li>
       <li><strong>About that one detection:</strong> Dr.Web names it <code>Tool.Linux.Proot.1</code>, a "tool" (hacktool) label, not a virus or malware. It is <a href="https://github.com/termux/proot">proot</a>, the open-source program from Termux that Claudedroid includes to run Claude Code in a Linux environment without root. Some engines list it as a tool that could be misused, because it lets programs act as if they were root inside their own folder; it does not give real root access, change the phone's system or reach other apps' data. The other 65 engines find nothing.</li>
       <li><strong>Signing:</strong> from v2.2 every APK is signed with Claudedroid's own key and is not debuggable, so other apps cannot pose as an update and a computer with debugging on cannot read the app's files. Certificate SHA-256: <code style="word-break:break-all">52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be</code>.</li>
       <li>Extra access (Termux:API, ADB) gives it control over more of your phone. Read the <a href="https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone">security notes of claude-code-android</a> first.</li>
@@ -487,7 +487,7 @@ cd claudedroid
     <h2>FAQ</h2>
     <details>
       <summary>Why does one antivirus flag Claudedroid?</summary>
-      <div class="body"><p>On <a href="https://www.virustotal.com/gui/file/80b5a57116faa5c2980cefc748fecd4e3840e7fa6222eb11ce0ffb2a469e6390">VirusTotal</a>, 1 of 66 engines (Dr.Web) flags v2.9 as <code>Tool.Linux.Proot.1</code>. That is <a href="https://github.com/termux/proot">proot</a>, the open-source program Claudedroid uses to run Claude Code in a Linux environment without root. Dr.Web lists it as a tool that could be misused, not as a virus; it cannot give real root access or reach other apps. See <a href="#security">Security</a>.</p></div>
+      <div class="body"><p>On <a href="https://www.virustotal.com/gui/file/a62cca1f6a477f21dd52033346456c99b1e26e6b955782a099d53ee1e6cfdc21">VirusTotal</a>, 1 of 66 engines (Dr.Web) flags v3.0 as <code>Tool.Linux.Proot.1</code>. That is <a href="https://github.com/termux/proot">proot</a>, the open-source program Claudedroid uses to run Claude Code in a Linux environment without root. Dr.Web lists it as a tool that could be misused, not as a virus; it cannot give real root access or reach other apps. See <a href="#security">Security</a>.</p></div>
     </details>
     <details>
       <summary>Is this an official Anthropic app?</summary>

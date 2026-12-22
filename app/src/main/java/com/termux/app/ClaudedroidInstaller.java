@@ -93,6 +93,21 @@ final class ClaudedroidInstaller {
             || new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, "claude").exists();
     }
 
+    private static final String PREFS = "claudedroid_install";
+    private static final String KEY_ACCEPTED = "accepted";
+
+    /**
+     * The user chose to install Claude Code in the setup (it is downloaded from the internet and is
+     * not free software, so nothing is downloaded before that choice). True once it is installed.
+     */
+    static boolean isAccepted(Context context) {
+        return isInstalled() || context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ACCEPTED, false);
+    }
+
+    static void setAccepted(Context context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ACCEPTED, true).apply();
+    }
+
     static File getLogFile() {
         return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/install.log");
     }
@@ -116,6 +131,7 @@ final class ClaudedroidInstaller {
     /** Starts the installation unless it is already running. Call on the main thread. */
     void start(Activity activity) {
         if (mState == State.RUNNING) return;
+        if (!isAccepted(activity)) return; // only after the user chose it in the setup
         mContext = activity.getApplicationContext();
         mState = State.RUNNING;
         mPercent = 0;

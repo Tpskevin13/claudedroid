@@ -36,11 +36,20 @@ public class ClaudedroidSettingsActivity extends Activity {
 
     /** From the "update ready" notification: opens the installer. */
     static final String EXTRA_INSTALL_UPDATE = "install_update";
+    /** The page to show (SECTION_*); none: the list of pages. */
+    static final String EXTRA_SECTION = "section";
+    static final String SECTION_ACCOUNT = "account", SECTION_SECURITY = "security", SECTION_APPEARANCE = "appearance",
+        SECTION_CHAT = "chat", SECTION_WORK = "work", SECTION_STORAGE = "storage", SECTION_ABOUT = "about";
+    private static final int REQUEST_SECTION = 1813;
+    /** A page asks the list under it to close too (back to the chat). */
+    private static final int RESULT_CLOSE = RESULT_FIRST_USER;
 
     static final String REPO_URL = "https://github.com/Tpskevin13/claudedroid";
     private static final String GUIDE_URL = "https://tpskevin13.github.io/claudedroid/";
 
     private LinearLayout mList;
+    /** The page on view (SECTION_*), or null for the list of pages. */
+    @Nullable private String mSection;
     private TextView mAccountTitle;
     private TextView mAccountAvatar;
     /** The card the next rows go into (see section()). */
@@ -68,6 +77,10 @@ public class ClaudedroidSettingsActivity extends Activity {
         ClaudedroidTheme.paintContent(this);
         findViewById(R.id.claudedroid_settings_back).setOnClickListener(v -> finish());
         mList = findViewById(R.id.claudedroid_settings_list);
+        mSection = getIntent().getStringExtra(EXTRA_SECTION);
+        // The "update ready" notification opens About, where the update is.
+        if (mSection == null && getIntent().getBooleanExtra(EXTRA_INSTALL_UPDATE, false)) mSection = SECTION_ABOUT;
+        if (mSection != null) ((TextView) findViewById(R.id.claudedroid_settings_header)).setText(pageTitle(mSection));
         build();
     }
 
@@ -80,9 +93,9 @@ public class ClaudedroidSettingsActivity extends Activity {
             recreate();
             return;
         }
-        refreshAccount();
+        if (mAccountTitle != null) refreshAccount();
         sShown = new java.lang.ref.WeakReference<>(this);
-        if (sWaitingPermission && sDownloadedApk != null && sDownloadedApk.isFile() && ClaudedroidUpdater.canInstall(this)) {
+        if (mAppStatus != null && sWaitingPermission && sDownloadedApk != null && sDownloadedApk.isFile() && ClaudedroidUpdater.canInstall(this)) {
             mAppStatus.setText(R.string.claudedroid_update_ready);
             installUpdate(sDownloadedApk);
         }
@@ -211,7 +224,69 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     private void build() {
-        section(R.string.claudedroid_settings_account);
+        if (mSection == null) {
+            buildMenu();
+            return;
+        }
+        switch (mSection) {
+            case SECTION_ACCOUNT: buildAccount(); break;
+            case SECTION_SECURITY: buildSecurity(); break;
+            case SECTION_APPEARANCE: buildAppearance(); break;
+            case SECTION_CHAT: buildChat(); break;
+            case SECTION_WORK: buildWork(); break;
+            case SECTION_STORAGE: buildStorage(); break;
+            default: buildAbout(); break;
+        }
+    }
+
+    // ---------------------------------------------------------------- the list of pages
+
+    /** The first screen: the account, then one row per page; each opens its own screen. */
+    private void buildMenu() {
+        section(0);
+        View account = row(0, getString(R.string.claudedroid_setup_login_checking), "…", v -> openSection(SECTION_ACCOUNT));
+        mAccountTitle = account.findViewWithTag("title");
+        mAccountText = account.findViewWithTag("text");
+        mAccountAvatar = account.findViewWithTag("avatar");
+        mAccountTitle.setSingleLine(true);
+        mAccountTitle.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+
+        section(0);
+        menuRow(R.drawable.claudedroid_ic_lock, SECTION_SECURITY, getString(R.string.claudedroid_page_security_text));
+        menuRow(R.drawable.claudedroid_ic_theme, SECTION_APPEARANCE, getString(R.string.claudedroid_page_appearance_text));
+        menuRow(R.drawable.claudedroid_ic_text, SECTION_CHAT, getString(R.string.claudedroid_page_chat_text));
+        menuRow(R.drawable.claudedroid_ic_folder, SECTION_WORK, getString(R.string.claudedroid_page_work_text));
+        menuRow(R.drawable.claudedroid_ic_storage, SECTION_STORAGE, getString(R.string.claudedroid_page_storage_text));
+
+        section(0);
+        menuRow(R.drawable.claudedroid_ic_info, SECTION_ABOUT, getString(R.string.claudedroid_page_about_text, BuildConfig.VERSION_NAME));
+    }
+
+    private void menuRow(int icon, String section, String text) {
+        row(icon, getString(pageTitle(section)), text, v -> openSection(section));
+    }
+
+    private int pageTitle(String section) {
+        switch (section) {
+            case SECTION_ACCOUNT: return R.string.claudedroid_page_account;
+            case SECTION_SECURITY: return R.string.claudedroid_page_security;
+            case SECTION_APPEARANCE: return R.string.claudedroid_page_appearance;
+            case SECTION_CHAT: return R.string.claudedroid_page_chat;
+            case SECTION_WORK: return R.string.claudedroid_page_work;
+            case SECTION_STORAGE: return R.string.claudedroid_page_storage;
+            default: return R.string.claudedroid_page_about;
+        }
+    }
+
+    private void openSection(String section) {
+        startActivityForResult(new Intent(this, ClaudedroidSettingsActivity.class).putExtra(EXTRA_SECTION, section), REQUEST_SECTION);
+    }
+
+    // ---------------------------------------------------------------- pages
+
+    /** Account: who is logged in, log out, GitHub, then Claude (model, mode, profile, settings.json, use from computer). */
+    private void buildAccount() {
+        section(0);
         View account = row(0, getString(R.string.claudedroid_setup_login_checking), "…", v -> openStep(ClaudedroidSetupActivity.STEP_LOGIN));
         mAccountTitle = account.findViewWithTag("title");
         mAccountText = account.findViewWithTag("text");
@@ -223,11 +298,12 @@ public class ClaudedroidSettingsActivity extends Activity {
         mLogout.<TextView>findViewWithTag("title").setTextColor(ClaudedroidTheme.color(this, R.attr.cdError));
         mLogout.setVisibility(View.GONE);
         buildGitHub();
+        section(R.string.claudedroid_settings_claude);
         buildClaude();
+    }
 
-        buildSecurity();
-
-        section(R.string.claudedroid_settings_appearance);
+    private void buildAppearance() {
+        section(0);
         row(R.drawable.claudedroid_ic_theme, getString(R.string.claudedroid_menu_theme), getString(ClaudedroidTheme.nameOf(mTheme)),
             v -> openStep(ClaudedroidSetupActivity.STEP_THEME));
         row(R.drawable.claudedroid_ic_language, getString(R.string.claudedroid_settings_language), getString(ClaudedroidLocale.nameOf(mLanguage)),
@@ -239,8 +315,10 @@ public class ClaudedroidSettingsActivity extends Activity {
             usageName(ClaudedroidOptions.getUsage(this)), null);
         setClick(usage, v -> chooseUsage(usage.findViewWithTag("text")));
         row(R.drawable.claudedroid_ic_code, getString(R.string.claudedroid_style_title), styleStatus(), v -> chooseStyle());
+    }
 
-        section(R.string.claudedroid_settings_chat);
+    private void buildChat() {
+        section(0);
         toggle(R.drawable.claudedroid_ic_enter, getString(R.string.claudedroid_options_enter),
             getString(R.string.claudedroid_options_enter_text), ClaudedroidOptions.isEnterSends(this), on -> {
                 ClaudedroidOptions.setEnterSends(this, on);
@@ -264,8 +342,10 @@ public class ClaudedroidSettingsActivity extends Activity {
 
         row(R.drawable.claudedroid_ic_assistant, getString(R.string.claudedroid_assistant_title),
             getString(R.string.claudedroid_assistant_text), v -> openAssistantSettings());
+    }
 
-        section(R.string.claudedroid_settings_work);
+    private void buildWork() {
+        section(0);
         ClaudedroidProjects.Project project = ClaudedroidProjects.current(this);
         row(R.drawable.claudedroid_ic_folder, getString(R.string.claudedroid_project_title), project.name + "  ·  " + ClaudedroidChat.shortenPath(project.path),
             v -> ClaudedroidProjects.showPicker(this, chosen -> {
@@ -281,8 +361,10 @@ public class ClaudedroidSettingsActivity extends Activity {
             v -> openStep(ClaudedroidSetupActivity.STEP_TOOLS));
         row(R.drawable.claudedroid_ic_terminal, getString(R.string.claudedroid_menu_terminal), getString(R.string.claudedroid_settings_terminal_text),
             v -> startActivity(new Intent(this, TermuxActivity.class)));
+    }
 
-        section(R.string.claudedroid_settings_storage);
+    private void buildStorage() {
+        section(0);
         View storage = row(R.drawable.claudedroid_ic_storage, getString(R.string.claudedroid_storage_files),
             getString(R.string.claudedroid_storage_measuring), null);
         setClick(storage, v -> confirmClearFiles(storage.findViewWithTag("text")));
@@ -291,8 +373,10 @@ public class ClaudedroidSettingsActivity extends Activity {
             getString(R.string.claudedroid_backup_text), v -> askBackup());
         row(R.drawable.claudedroid_ic_update, getString(R.string.claudedroid_restore_title),
             getString(R.string.claudedroid_restore_text), v -> pickBackup());
+    }
 
-        section(R.string.claudedroid_settings_about);
+    private void buildAbout() {
+        section(0);
         if (BuildConfig.SELF_UPDATE) addAppUpdateRows();
         // F-Droid build: F-Droid updates the app (its APKs have F-Droid's signature, not ours).
         else row(R.drawable.claudedroid_ic_info, "Claudedroid " + BuildConfig.VERSION_NAME,
@@ -303,7 +387,8 @@ public class ClaudedroidSettingsActivity extends Activity {
         else loadClaudeVersion();
         row(R.drawable.claudedroid_ic_tour, getString(R.string.claudedroid_tutorial_again), getString(R.string.claudedroid_tutorial_again_text), v -> {
             ClaudedroidTutorial.setDone(this, false);
-            finish(); // the chat, under this screen, shows it
+            setResult(RESULT_CLOSE); // the list closes too: the chat, under it, shows the tour
+            finish();
         });
         row(R.drawable.claudedroid_ic_book, getString(R.string.claudedroid_settings_guide), GUIDE_URL.replace("https://", ""), v -> openUrl(GUIDE_URL));
         row(R.drawable.claudedroid_ic_code, getString(R.string.claudedroid_settings_source), REPO_URL.replace("https://", ""), v -> openUrl(REPO_URL));
@@ -459,7 +544,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     @Nullable
     private static ClaudedroidSettingsActivity shown() {
         ClaudedroidSettingsActivity activity = sShown == null ? null : sShown.get();
-        return activity == null || activity.isFinishing() || activity.isDestroyed() ? null : activity;
+        return activity == null || activity.isFinishing() || activity.isDestroyed() || activity.mAppStatus == null ? null : activity;
     }
 
     private void onAppUpdateClicked() {
@@ -553,7 +638,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     private void showAccount(@Nullable JSONObject account) {
         {
             boolean apiKey = ClaudedroidLogin.hasApiKey();
-            mLogout.setVisibility(apiKey || account != null && account.optBoolean("loggedIn") ? View.VISIBLE : View.GONE);
+            if (mLogout != null) mLogout.setVisibility(apiKey || account != null && account.optBoolean("loggedIn") ? View.VISIBLE : View.GONE);
             if (account != null && account.optBoolean("loggedIn")) {
                 String email = account.optString("email");
                 mAccountTitle.setText(email.isEmpty() ? getString(R.string.claudedroid_setup_logged_in) : email);
@@ -585,7 +670,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         if (!plan.isEmpty()) text = "Claude " + Character.toUpperCase(plan.charAt(0)) + plan.substring(1);
         else if (method.contains("console") || method.contains("api")) text = getString(R.string.claudedroid_login_console);
         else text = getString(R.string.claudedroid_login_subscription);
-        return text + "  ·  " + getString(R.string.claudedroid_settings_change_account);
+        return mSection == null ? text : text + "  ·  " + getString(R.string.claudedroid_settings_change_account);
     }
 
     private void confirmLogout() {
@@ -612,7 +697,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     // ---------------------------------------------------------------- security
 
     private void buildSecurity() {
-        section(R.string.claudedroid_settings_security);
+        section(0);
         toggle(R.drawable.claudedroid_ic_lock, getString(R.string.claudedroid_security_lock),
             getString(R.string.claudedroid_security_lock_text), ClaudedroidSecurity.isLockOn(this), on -> {
                 if (on && !ClaudedroidSecurity.isPhoneLocked(this)) {
@@ -1078,6 +1163,10 @@ public class ClaudedroidSettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SECTION) {
+            if (resultCode == RESULT_CLOSE) finish();
+            return;
+        }
         Uri uri = data == null ? null : data.getData();
         if (resultCode != RESULT_OK || uri == null) return;
         if (requestCode == REQUEST_BACKUP) saveBackup(uri);
@@ -1182,7 +1271,6 @@ public class ClaudedroidSettingsActivity extends Activity {
         return dialog;
     }
 
-    /** A section: its title and a rounded card that the next rows go into. */
     /** "2 tasks · next at 09:00" or "None". */
     private String scheduleStatus() {
         java.util.List<ClaudedroidSchedule.Entry> entries = ClaudedroidSchedule.list();
@@ -1210,11 +1298,14 @@ public class ClaudedroidSettingsActivity extends Activity {
         }
     }
 
+    /** A section: its title (0: none, only a gap) and a rounded card that the next rows go into. */
     private void section(int titleRes) {
         TextView title = text(13, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
-        title.setText(titleRes);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setPadding(dp(32), dp(22), dp(20), dp(8));
+        if (titleRes != 0) {
+            title.setText(titleRes);
+            title.setTypeface(Typeface.DEFAULT_BOLD);
+            title.setPadding(dp(32), dp(22), dp(20), dp(8));
+        } else title.setHeight(dp(16));
         mList.addView(title);
 
         mCard = new LinearLayout(this);

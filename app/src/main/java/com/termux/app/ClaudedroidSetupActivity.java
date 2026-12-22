@@ -44,8 +44,10 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         super.attachBaseContext(ClaudedroidLocale.wrap(newBase)); // app language
     }
 
-    static final int STEP_LANGUAGE = 0, STEP_THEME = 1, STEP_LOGIN = 2, STEP_TOOLS = 3;
-    private static final int STEP_COUNT = 4;
+    static final int STEP_LANGUAGE = 0, STEP_THEME = 1, STEP_LOGIN = 2, STEP_TOOLS = 3, STEP_INSTALL = 4;
+    private static final int STEP_COUNT = 5;
+    /** The order the steps are shown in (the ids above keep their old values). */
+    private static final int[] STEP_ORDER = {STEP_LANGUAGE, STEP_INSTALL, STEP_THEME, STEP_LOGIN, STEP_TOOLS};
     static final String EXTRA_STEP = "step";
     /** Only that step, then back to where it was opened from. */
     static final String EXTRA_SINGLE = "single";
@@ -88,6 +90,8 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     static Intent nextScreen(Context context) {
         if (ClaudedroidTheme.getChosen(context) == null)
             return new Intent(context, ClaudedroidSetupActivity.class).putExtra(EXTRA_STEP, STEP_LANGUAGE);
+        if (!ClaudedroidInstaller.isAccepted(context))
+            return new Intent(context, ClaudedroidSetupActivity.class).putExtra(EXTRA_STEP, STEP_INSTALL);
         if (!ClaudedroidInstaller.isInstalled() || ClaudedroidInstaller.get().isRunning())
             return null;
         if (!isSetupDone(context))
@@ -120,8 +124,9 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
             ? savedInstanceState.getInt(EXTRA_STEP)
             : getIntent().getIntExtra(EXTRA_STEP, STEP_LANGUAGE);
 
-        // Install Claude Code while the user picks a theme.
-        if (!mSingle && isFirstSteps() && !ClaudedroidInstaller.isInstalled() && !ClaudedroidInstaller.get().isRunning())
+        // Install Claude Code while the user picks a theme (once they chose to install it).
+        if (!mSingle && isFirstSteps() && ClaudedroidInstaller.isAccepted(this)
+            && !ClaudedroidInstaller.isInstalled() && !ClaudedroidInstaller.get().isRunning())
             ClaudedroidInstaller.get().start(this);
 
         showStep(mStep);
@@ -194,7 +199,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     public void onBackPressed() {
         if (mInstallingTools) return; // wait for apt to finish
         if (!mSingle && mStep == STEP_TOOLS) showStep(STEP_LOGIN);
-        else if (!mSingle && mStep == STEP_THEME) showStep(STEP_LANGUAGE);
+        else if (!mSingle && (mStep == STEP_THEME || mStep == STEP_INSTALL)) showStep(STEP_LANGUAGE);
         else super.onBackPressed();
     }
 
@@ -208,10 +213,13 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         setStatus(null);
         mSecondary.setVisibility(View.GONE);
         mPrimary.setEnabled(true);
-        mStepText.setText(mSingle ? "" : getString(R.string.claudedroid_setup_step, step + 1, STEP_COUNT));
+        int number = 1;
+        while (number < STEP_ORDER.length && STEP_ORDER[number - 1] != step) number++;
+        mStepText.setText(mSingle ? "" : getString(R.string.claudedroid_setup_step, number, STEP_COUNT));
 
         switch (step) {
             case STEP_LANGUAGE: showLanguage(); break;
+            case STEP_INSTALL: showInstall(); break;
             case STEP_THEME: showTheme(); break;
             case STEP_LOGIN: showLogin(); break;
             default: showTools(); break;
@@ -220,7 +228,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
 
     /** Language and theme: Claude Code installs in the background meanwhile. */
     private boolean isFirstSteps() {
-        return !mSingle && (mStep == STEP_LANGUAGE || mStep == STEP_THEME);
+        return !mSingle && (mStep == STEP_LANGUAGE || mStep == STEP_INSTALL || mStep == STEP_THEME);
     }
 
     // ---------------------------------------------------------------- step 1: language
@@ -250,11 +258,39 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mPrimary.setOnClickListener(v -> {
             if (ClaudedroidLocale.getChosen(this) == null) ClaudedroidLocale.set(this, current);
             if (mSingle) finish();
-            else showStep(STEP_THEME);
+            else showStep(ClaudedroidInstaller.isAccepted(this) ? STEP_THEME : STEP_INSTALL);
         });
     }
 
-    // ---------------------------------------------------------------- step 2: theme
+    // ---------------------------------------------------------------- step 2: install Claude Code
+
+    /**
+     * Claude Code is downloaded from the internet and is not free software: it is installed only
+     * if the user chooses it here. "Not now" is as easy as installing: it opens the terminal.
+     */
+    private void showInstall() {
+        mTitle.setText(R.string.claudedroid_setup_install_title);
+        mSubtitle.setText(R.string.claudedroid_setup_install_subtitle);
+        mContent.addView(card(getString(R.string.claudedroid_setup_install_what),
+            getString(R.string.claudedroid_setup_install_what_text), null));
+        mContent.addView(card(getString(R.string.claudedroid_setup_install_nonfree),
+            getString(R.string.claudedroid_setup_install_nonfree_text), null));
+        mPrimary.setText(R.string.claudedroid_setup_install_yes);
+        mPrimary.setOnClickListener(v -> {
+            ClaudedroidInstaller.setAccepted(this);
+            if (!ClaudedroidInstaller.isInstalled() && !ClaudedroidInstaller.get().isRunning())
+                ClaudedroidInstaller.get().start(this);
+            showStep(STEP_THEME);
+        });
+        mSecondary.setVisibility(View.VISIBLE);
+        mSecondary.setText(R.string.claudedroid_setup_install_no);
+        mSecondary.setOnClickListener(v -> {
+            startActivity(new Intent(this, TermuxActivity.class));
+            finish();
+        });
+    }
+
+    // ---------------------------------------------------------------- step 3: theme
 
     private void showTheme() {
         mTitle.setText(R.string.claudedroid_setup_theme_title);
@@ -368,7 +404,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         setStatus(getString(success ? R.string.claudedroid_setup_installed : R.string.claudedroid_setup_install_failed));
     }
 
-    // ---------------------------------------------------------------- step 3: login
+    // ---------------------------------------------------------------- step 4: login
 
     private void showLogin() {
         mTitle.setText(R.string.claudedroid_setup_login_title);
@@ -526,7 +562,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         }
     }
 
-    // ---------------------------------------------------------------- step 4: tools
+    // ---------------------------------------------------------------- step 5: tools
 
     private void showTools() {
         mTitle.setText(R.string.claudedroid_setup_tools_title);

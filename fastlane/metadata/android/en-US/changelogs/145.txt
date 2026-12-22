@@ -1,0 +1,3 @@
+- The first setup asks before installing Claude Code: nothing is downloaded until you choose Install. "Not now" opens the terminal.
+- If Claude Code is already installed, nothing changes.
+- Settings is split into pages: Account, Security, Appearance, Chat, Work, Storage and About each open their own screen.

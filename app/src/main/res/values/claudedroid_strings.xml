@@ -65,6 +65,14 @@
     <string name="claudedroid_setup_finish">Finish</string>
     <string name="claudedroid_setup_skip">Skip</string>
     <string name="claudedroid_setup_later">Do it later</string>
+    <string name="claudedroid_setup_install_title">Install Claude Code?</string>
+    <string name="claudedroid_setup_install_subtitle">Nothing is downloaded until you choose.</string>
+    <string name="claudedroid_setup_install_what">What gets installed</string>
+    <string name="claudedroid_setup_install_what_text">Claude Code, Anthropic\'s coding agent: the program this app is built around. Claudedroid downloads it from the internet, with the installer from ferrumclaudepilgrim/claude-code-android, and keeps it in its own folder.</string>
+    <string name="claudedroid_setup_install_nonfree">It is not free software</string>
+    <string name="claudedroid_setup_install_nonfree_text">Claude Code is not open source, and it needs a Claude account and Anthropic\'s online service. Claudedroid is not made by Anthropic.</string>
+    <string name="claudedroid_setup_install_yes">Install Claude Code</string>
+    <string name="claudedroid_setup_install_no">Not now (open the terminal)</string>
 
     <string name="claudedroid_setup_theme_title">Choose a theme</string>
     <string name="claudedroid_setup_theme_subtitle">You can change it later in Settings.</string>
@@ -499,7 +507,7 @@
     <string name="claudedroid_idea_project_next">What could I improve in this project?</string>
     <string name="claudedroid_news_title">New in Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Got it</string>
-    <string name="claudedroid_news_text">- **Ready for F-Droid**: proot is now downloaded and checked when the app is built, instead of being kept in the source code.\n- Builds from F-Droid get their updates from F-Droid; the update from GitHub in Settings stays in the GitHub builds.</string>
+    <string name="claudedroid_news_text">- **You choose when Claude Code is installed**: the first setup now asks before downloading anything. Choose **Not now** to use only the terminal; the question comes back the next time you open the app.\n- Already installed? Nothing changes: the app opens in the chat as before.\n- **Tidier Settings**: the first screen shows your account and a short list (Security, Appearance, Chat, Work, Storage, About). Each one opens its own screen.</string>
     <string name="claudedroid_message_read">Read aloud</string>
     <string name="claudedroid_message_stop_reading">Stop reading</string>
     <string name="claudedroid_options_speak">Read answers aloud</string>
@@ -784,4 +792,19 @@
         <item quantity="one">%1$d task</item>
         <item quantity="other">%1$d tasks</item>
     </plurals>
+    <!-- Settings pages: the first screen lists them, each opens its own screen. -->
+    <string name="claudedroid_settings_claude">CLAUDE</string>
+    <string name="claudedroid_page_account">Account</string>
+    <string name="claudedroid_page_security">Security</string>
+    <string name="claudedroid_page_security_text">App lock, notifications, delete chats</string>
+    <string name="claudedroid_page_appearance">Appearance</string>
+    <string name="claudedroid_page_appearance_text">Theme, language, text size, style</string>
+    <string name="claudedroid_page_chat">Chat</string>
+    <string name="claudedroid_page_chat_text">Enter key, screen, voice, vibration, assistant</string>
+    <string name="claudedroid_page_work">Work</string>
+    <string name="claudedroid_page_work_text">Project, limits, scheduled tasks, tools, terminal</string>
+    <string name="claudedroid_page_storage">Storage</string>
+    <string name="claudedroid_page_storage_text">Files, backup and restore</string>
+    <string name="claudedroid_page_about">About</string>
+    <string name="claudedroid_page_about_text">Claudedroid %1$s, Claude Code, guide, help</string>
 </resources>

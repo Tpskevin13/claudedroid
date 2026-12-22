@@ -64,6 +64,14 @@
     <string name="claudedroid_setup_finish">Terminar</string>
     <string name="claudedroid_setup_skip">Saltar</string>
     <string name="claudedroid_setup_later">Más tarde</string>
+    <string name="claudedroid_setup_install_title">¿Instalar Claude Code?</string>
+    <string name="claudedroid_setup_install_subtitle">No se descarga nada hasta que elijas.</string>
+    <string name="claudedroid_setup_install_what">Qué se instala</string>
+    <string name="claudedroid_setup_install_what_text">Claude Code, el agente de programación de Anthropic: el programa en torno al que está hecha esta app. Claudedroid lo descarga de internet, con el instalador de ferrumclaudepilgrim/claude-code-android, y lo guarda en su propia carpeta.</string>
+    <string name="claudedroid_setup_install_nonfree">No es software libre</string>
+    <string name="claudedroid_setup_install_nonfree_text">Claude Code no es de código abierto y necesita una cuenta de Claude y el servicio en línea de Anthropic. Claudedroid no está hecha por Anthropic.</string>
+    <string name="claudedroid_setup_install_yes">Instalar Claude Code</string>
+    <string name="claudedroid_setup_install_no">Ahora no (abrir la terminal)</string>
 
     <string name="claudedroid_setup_theme_title">Elegí un tema</string>
     <string name="claudedroid_setup_theme_subtitle">Lo podés cambiar después en Configuración.</string>
@@ -496,7 +504,7 @@
     <string name="claudedroid_idea_project_next">¿Qué podría mejorar de este proyecto?</string>
     <string name="claudedroid_news_title">Novedades de Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Entendido</string>
-    <string name="claudedroid_news_text">- **Lista para F-Droid**: proot ahora se descarga y se verifica al compilar la app, en vez de guardarse en el código fuente.\n- Las versiones de F-Droid se actualizan desde F-Droid; la actualización desde GitHub en Ajustes queda en las versiones de GitHub.</string>
+    <string name="claudedroid_news_text">- **Vos elegís cuándo se instala Claude Code**: la configuración inicial ahora pregunta antes de descargar nada. Elegí **Ahora no** para usar solo la terminal; la pregunta vuelve la próxima vez que abras la app.\n- ¿Ya lo tenías instalado? No cambia nada: la app abre en el chat como antes.\n- **Configuración más ordenada**: la primera pantalla muestra tu cuenta y una lista corta (Seguridad, Apariencia, Chat, Trabajo, Almacenamiento, Acerca de). Cada una abre su propia pantalla.</string>
     <string name="claudedroid_message_read">Leer en voz alta</string>
     <string name="claudedroid_message_stop_reading">Dejar de leer</string>
     <string name="claudedroid_options_speak">Leer las respuestas en voz alta</string>
@@ -781,4 +789,19 @@
         <item quantity="one">%1$d tarea</item>
         <item quantity="other">%1$d tareas</item>
     </plurals>
+    <!-- Páginas de Configuración: la primera pantalla las lista, cada una abre su pantalla. -->
+    <string name="claudedroid_settings_claude">CLAUDE</string>
+    <string name="claudedroid_page_account">Cuenta</string>
+    <string name="claudedroid_page_security">Seguridad</string>
+    <string name="claudedroid_page_security_text">Bloqueo, notificaciones, borrar chats</string>
+    <string name="claudedroid_page_appearance">Apariencia</string>
+    <string name="claudedroid_page_appearance_text">Tema, idioma, tamaño de texto, estilo</string>
+    <string name="claudedroid_page_chat">Chat</string>
+    <string name="claudedroid_page_chat_text">Tecla Enter, pantalla, voz, vibración, asistente</string>
+    <string name="claudedroid_page_work">Trabajo</string>
+    <string name="claudedroid_page_work_text">Proyecto, límites, tareas programadas, herramientas, terminal</string>
+    <string name="claudedroid_page_storage">Almacenamiento</string>
+    <string name="claudedroid_page_storage_text">Archivos, copia de seguridad y restaurar</string>
+    <string name="claudedroid_page_about">Acerca de</string>
+    <string name="claudedroid_page_about_text">Claudedroid %1$s, Claude Code, guía, ayuda</string>
 </resources>

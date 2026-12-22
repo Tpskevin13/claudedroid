@@ -1,0 +1,3 @@
+- La configuración inicial pregunta antes de instalar Claude Code: no se descarga nada hasta que elegís Instalar. "Ahora no" abre la terminal.
+- Si Claude Code ya está instalado, no cambia nada.
+- Configuración dividida en páginas: Cuenta, Seguridad, Apariencia, Chat, Trabajo, Almacenamiento y Acerca de abren cada una su pantalla.

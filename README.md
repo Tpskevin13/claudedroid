@@ -32,10 +32,10 @@
 Claudedroid is a fork of [Termux](https://github.com/termux/termux-app) with its own name, icon and
 **its own app id (`com.claudedroid`)**, so it can be installed next to Termux. When you open it:
 
-1. **The first time**, a short setup: pick the language (English or Spanish) and a theme (Dark, Black, Light, Midnight, or the gradient themes Nebula, Aurora, Sunset and Ocean), log in
+1. **The first time**, a short setup: pick the language (English or Spanish), choose whether to install Claude Code (nothing is downloaded before you say yes; **Not now** opens the terminal), pick a theme (Dark, Black, Light, Midnight, or the gradient themes Nebula, Aurora, Sunset and Ocean), log in
    (Claude subscription, Anthropic Console or API key, without touching the terminal) and choose
    optional tools to install (Git, ripgrep, GitHub CLI, Python, Node.js…).
-2. **Meanwhile** it installs Claude Code in the background, with a progress bar,
+2. **Meanwhile**, once you chose to install it, it installs Claude Code in the background, with a progress bar,
    using the installer from [ferrumclaudepilgrim/claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android) (Path A, native).
    It installs **only what is needed**: it answers "no" to the optional developer tools and Termux:API.
    You can leave the app: the installation continues and a notification tells you when it is done.
@@ -225,11 +225,11 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. Latest, v2.9
-(`claudedroid-v2.9-arm64.apk`, SHA-256 `80b5a57116faa5c2980cefc748fecd4e3840e7fa6222eb11ce0ffb2a469e6390`):
+**Virus scan.** Every APK is checked before release. Latest, v3.0
+(`claudedroid-v3.0-arm64.apk`, SHA-256 `a62cca1f6a477f21dd52033346456c99b1e26e6b955782a099d53ee1e6cfdc21`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 66 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/80b5a57116faa5c2980cefc748fecd4e3840e7fa6222eb11ce0ffb2a469e6390)).
+- **VirusTotal:** 1 of 66 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/a62cca1f6a477f21dd52033346456c99b1e26e6b955782a099d53ee1e6cfdc21)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
