@@ -15,7 +15,7 @@
   <a href="https://ko-fi.com/kevindibella"><img src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
-<p align="center"><a href="https://tpskevin13.github.io/claudedroid/"><strong>Installation guide</strong></a> · <a href="../../releases/latest">Download</a></p>
+<p align="center"><a href="https://tpskevin13.github.io/claudedroid/"><strong>Installation guide</strong></a> · <a href="https://github.com/Tpskevin13/claudedroid/wiki">Wiki</a> · <a href="https://github.com/Tpskevin13/claudedroid/wiki/Inicio">Wiki en español</a> · <a href="../../releases/latest">Download</a></p>
 
 <p align="center">
   <a href="https://github.com/Tpskevin13/claudedroid/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80"></a>
@@ -115,102 +115,22 @@ downloads them (Gradle task `downloadProot`), checks each one against a pinned S
 
 ## Usage
 
-- **Side menu:** the menu button at the top left (or a swipe from the left edge): search and open your chats
-  (each result shows the text where your words appear, and opening it goes to that message),
-  grouped under General and each project (long-press to rename or delete), new chat, projects, project files, export, terminal and settings.
-- **Settings** (at the bottom of the side menu): account and log out, theme, language, projects, tools, terminal, about.
-- **Projects:** tap the project name at the top. Each project is a folder with its own chat; Claude works inside it.
-- **Voice:** the microphone in the message box.
-- **Shortcuts:** long-press the app icon for New chat, Settings and Terminal.
-- **Notifications:** while you are in another app, Claude notifies its replies and asks for permissions
-  with **Allow / Deny** buttons in the notification. It keeps working with the screen off.
-- **New chat and history:** the pencil button at the top; the old chat is kept in the side menu, which also
-  exports the current one as Markdown. The chat continues where you left it when you reopen the app.
-- **Model and effort:** the model button in the message box opens the same list as `/model` in Claude Code, with the exact versions (Opus 5.5, Sonnet 5.5, Haiku 5.5...) and older ones under **More models**, plus how much Claude thinks (effort).
-- **Lock:** Settings → Security locks the app with the phone's fingerprint or PIN, and has privacy options
-  (hide the screen, notification buttons, private notifications, delete all chats).
-- **Pictures and files:** the **+** in the message box sends a photo from the camera or the gallery, or a file (PDF, text, code); the ✕ removes it before sending.
-- **Quick commands:** **+** → **Quick commands**, or type `/` in the empty box: Claude Code's commands and your saved texts.
-- **Edit and resend:** long-press one of your messages.
-- **Undo changes:** long-press one of your messages → **Undo changes from here** puts the files Claude edited back
-  as they were before that message (it shows which files first). Works for messages sent from v2.8.
-- **Live task list:** the steps Claude plans appear above the message box and get checked off while it works.
-- **Thinking:** Claude's reasoning shows in a folded block you can open.
-- **Always allow:** a third button on a permission request, when Claude Code offers it, so it stops asking for that
-  command or tool.
-- **Context and limits:** a ring shows how full the chat is; tap it for the details, your plan's 5-hour and weekly
-  limits with their reset time, and **Compact**. A warning appears near the plan's limit.
-- **Agents and background:** a subagent's line shows what it is doing (tap it for every tool it used), and commands
-  left running show as "1 in background", where you can see their output or stop them.
-- **Project files:** tap the chat title → **Project files** to open or share a file of the project.
-- **Widget and tile:** an animated home screen widget that follows the chat: suggestions that change by themselves,
-  a turning ring and what Claude is doing while it works, **Allow** / **Deny** when it asks, **Stop**, and its last reply.
-  **Ask** and the microphone open a floating panel over the home screen, without opening the whole app; the rest of the screen stays clear. It also comes
-  in a one-row size. Plus a quick settings tile for a new chat.
-- **Backup:** Settings → Storage → **Make a backup**: chats (with attachments), projects list, profile, Claude's
-  instructions and settings, and the app's settings in a .zip, optionally with the projects' files; **Restore a backup**
-  on this or another phone. Sign-ins, keys, MCP servers and the lock are never in it, and the parts of `settings.json`
-  that run commands (hooks, env...) are left out.
-- **Questions and plans:** answer Claude's questions with options, and approve its plan in Plan mode, right in the chat.
-- **Tool details:** tap a tool line to see the change (red and green) or the command's output.
-- **Copy and share:** long-press a message. From other apps, **Share → Claudedroid** sends text or a picture to the chat.
-- **Terminal:** opens in the current project's folder.
-- **Updates:** Settings says when there is a new Claudedroid and installs it from the app (the download is
-  checked against GitHub's SHA-256), and updates Claude Code with one tap. **Automatic update** (Settings → About,
-  off until you turn it on) checks every 12 hours on Wi-Fi, downloads the new version and notifies you to install it;
-  Android still asks you to confirm the install.
-- **Code injection:** Settings → Appearance → **Code injection** changes how the app looks with a style file,
-  `~/.claudedroid/style.json` (background, gradient, cards, text, accent color, chat bubbles, a background picture).
-  **Ask Claude** opens a chat that writes it for you from what you describe, or edit it yourself. The app only reads
-  colors and a picture path from it; it never runs code from the file.
-- **Ask Claude from any app:** select text in any app → **Ask Claude** opens the floating panel with the text quoted.
-  Claudedroid can also be the phone's assistant (Settings → Chat → **Phone assistant**).
-- **Scheduled tasks:** Settings → Work → **Scheduled tasks**: Claude does something every day, or once, at a time you
-  pick, in the current project, and notifies you with the answer, which is also kept as a chat. Nobody is there to
-  allow tools, so it uses your default mode.
-- **View the web:** the session panel and the side menu open the page Claude made (a server it started or an
-  `index.html` in the project) inside the app, with reload and open in the browser.
-- **Chat usage:** Settings → Appearance can show the chat's tokens and cost under the project name.
-- **Tour and ideas:** the first time, a short guide shows what each button of the chat does (see it again in
-  Settings → About), and an empty chat suggests messages to send with one tap.
-- **Read aloud and share:** hold an answer to hear it with the phone's voice (or have every answer read in
-  Settings → Chat), and share a chat as a Markdown file from the session panel or the side menu.
-- **Phone control (optional):** from the chat's session panel, Claude can see the screen, tap, swipe, type and
-  open apps when you ask (Android accessibility; each action asks first, nothing while the phone is locked).
-- **Advanced access (optional):** in Settings, let Claude run system commands: as root on rooted phones (`su`), or
-  with adb's permissions through [Shizuku](https://shizuku.rikka.app/), without root. Both are off by default, and
-  each command is shown whole and waits for your OK in the chat.
-- **Web link (optional):** from the session panel, a link that opens your chats in any browser, through a
-  Cloudflare tunnel: projects and chats in a side bar, full Markdown, pictures and files, mode and model, tool
-  details, notifications, and install as an app. A new key each time, 20 wrong keys stop it, and a notification
-  with Stop stays while it is on.
-- **Remote Control:** use this phone's Claude Code from claude.ai/code or the Claude app (Pro or Max). Those conversations also show in the project's chats on the phone.
-- **MCP servers and instructions:** add MCP servers (address and token) and write the project's `CLAUDE.md`
-  from the session panel.
-- **GitHub, replies and saved messages:** connect GitHub in Settings → Account, reply from the notification
-  when Claude answers, and keep messages you send often (+ → Saved messages).
-- **Use from computer (MCP):** Settings → Account (or, at the first start, **No account** instead of logging in).
-  The phone becomes an MCP server that Claude on your computer controls, with no Claude account on the phone:
-  terminal commands, files and, with accessibility on, the screen. It works over the same Wi-Fi or through an https
-  link (Cloudflare) that can be added to claude.ai as a custom connector. **Prompt for your AI** copies a message
-  that makes Claude Code, Claude Desktop or another AI connect by itself. Each address has a key; **New key** makes
-  the old ones stop working.
-- **Claudedroid folder:** new projects, exported chats and attachments go to `Claudedroid` in the phone's storage
-  (`/storage/emulated/0/Claudedroid`), so you can find them with any file manager. Projects that use npm links
-  (`node_modules`) work better in an internal folder.
-- **RAM and CPU limit:** Settings → Work. **Recommended** gives Claude Code half the RAM (up to 4 GB) and a lower
-  priority so the phone stays smooth; **Saver** uses a quarter of the RAM and half the cores; **No limit**.
-- **Claude settings and your profile:** Settings → Account: model and effort, the mode of new chats, **Your profile
-  (.md)** (who you are and how to answer; Claudedroid adds your projects and phone, and Claude reads it in every chat)
-  and an editor for Claude Code's `~/.claude/settings.json`.
-- **Session panel:** the working folder (files, copy path) and its Git branch, next to New chat.
-- **More settings:** text size, send with Enter, keep the screen on while Claude works, vibrate when it ends,
-  and free the space used by attachments.
-- **Stop an answer:** the send button turns into a stop button while Claude is working.
-- **Do not open Claude automatically:** `touch ~/.claudedroid/no-autostart` (delete it to go back).
-- **Retry the installation** if it failed (for example, no internet): tap **Try again** on the install screen
-  or in the notification. The full log is in `~/.claudedroid/install.log`.
-- **Update Claude Code:** the installer's launcher checks once a day; to force it, run `claude --update-now`.
+The **[wiki](https://github.com/Tpskevin13/claudedroid/wiki)** explains every feature step by step, in [English](https://github.com/Tpskevin13/claudedroid/wiki) and [Spanish](https://github.com/Tpskevin13/claudedroid/wiki/Inicio).
+
+- **[Chat](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat):** Allow / Deny, three modes (Ask first, Auto-edit, Plan), models, voice, pictures and files,
+  undo changes, notifications, home screen widget and "Ask Claude" from any app.
+- **[Projects and files](https://github.com/Tpskevin13/claudedroid/wiki/Projects-and-Files):** a folder with its own chats for each thing, and a view of the web pages Claude makes.
+- **From other devices:** a [web link](https://github.com/Tpskevin13/claudedroid/wiki/Web-Link) with the same chats in any browser,
+  [Remote Control](https://github.com/Tpskevin13/claudedroid/wiki/Remote-Control) from claude.ai/code, or [your computer's Claude](https://github.com/Tpskevin13/claudedroid/wiki/Use-from-Computer)
+  controlling the phone (MCP), with no account on it.
+- **[Scheduled tasks](https://github.com/Tpskevin13/claudedroid/wiki/Scheduled-Tasks):** Claude does something every day at a set time.
+- **[Phone control](https://github.com/Tpskevin13/claudedroid/wiki/Phone-Control):** Claude sees the screen, taps and types. Optional, off by default.
+- **[MCP servers and GitHub](https://github.com/Tpskevin13/claudedroid/wiki/MCP-and-GitHub):** more tools for Claude, and your repositories.
+- **[Customization](https://github.com/Tpskevin13/claudedroid/wiki/Customization):** themes, your own colors, your profile, RAM and CPU limit.
+- **[Backups](https://github.com/Tpskevin13/claudedroid/wiki/Backups):** keep a copy or move to another phone.
+- **[Root and Shizuku](https://github.com/Tpskevin13/claudedroid/wiki/Root-and-Shizuku):** system commands, each one with your OK. Optional, off by default.
+
+Something does not work? See [Troubleshooting](https://github.com/Tpskevin13/claudedroid/wiki/Troubleshooting).
 
 ## Security
 
@@ -246,8 +166,7 @@ You can also support the project for free by giving it a **star** on GitHub: [gi
 
 ## License and credits
 
-- Based on [termux-app](https://github.com/termux/termux-app), GPLv3 license: see [LICENSE.md](LICENSE.md)
-  and the original README in [README-termux.md](README-termux.md).
+- Based on [termux-app](https://github.com/termux/termux-app), GPLv3 license: see [LICENSE.md](LICENSE.md).
 - Shizuku access: [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) (MIT).
 - Claude Code installer: [claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android) (MIT).
 - Unofficial project: not affiliated with Anthropic or Termux. Claude and Claude Code are trademarks of Anthropic.
