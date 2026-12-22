@@ -13,6 +13,7 @@
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="License GPLv3"></a>
   <a href="https://github.com/Tpskevin13/claudedroid/stargazers"><img src="https://img.shields.io/github/stars/Tpskevin13/claudedroid?style=flat&color=yellow" alt="Stars"></a>
   <a href="https://ko-fi.com/kevindibella"><img src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
+  <a href="https://www.tiktok.com/@claudroid6"><img src="https://img.shields.io/badge/TikTok-@claudroid6-000000?logo=tiktok&logoColor=white" alt="TikTok @claudroid6"></a>
 </p>
 
 <p align="center"><a href="https://tpskevin13.github.io/claudedroid/"><strong>Installation guide</strong></a> · <a href="https://github.com/Tpskevin13/claudedroid/wiki">Wiki</a> · <a href="https://github.com/Tpskevin13/claudedroid/wiki/Inicio">Wiki en español</a> · <a href="../../releases/latest">Download</a></p>
@@ -21,9 +22,13 @@
   <a href="https://github.com/Tpskevin13/claudedroid/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80"></a>
 </p>
 
+> [!IMPORTANT]
 > **Coming from v2.1 or older?** Uninstall it first. From v2.2 the app is signed with its own key, and Android
 > does not install it over the old one. Uninstalling deletes your chats, your login and the files in Claudedroid's
 > home folder (projects in shared storage stay), so export or copy what you want to keep before.
+
+> [!TIP]
+> **Need a hand?** Start with [Troubleshooting](https://github.com/Tpskevin13/claudedroid/wiki/Troubleshooting), or the [FAQ](https://github.com/Tpskevin13/claudedroid/wiki/FAQ) for common questions.
 
 ## What it is
 
@@ -163,6 +168,10 @@ If Claudedroid saved you the hassle of setting up Claude Code on your phone, con
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/kevindibella)
 
 You can also support the project for free by giving it a **star** on GitHub: [github.com/Tpskevin13/claudedroid](https://github.com/Tpskevin13/claudedroid). It helps other people find it.
+
+Follow the project on TikTok:
+
+[![TikTok @claudroid6](https://img.shields.io/badge/TikTok-@claudroid6-000000?style=for-the-badge&logo=tiktok&logoColor=white)](https://www.tiktok.com/@claudroid6)
 
 ## License and credits
 
