@@ -12,14 +12,18 @@
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white" alt="Android 8+">
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="License GPLv3"></a>
   <a href="https://github.com/Tpskevin13/claudedroid/stargazers"><img src="https://img.shields.io/github/stars/Tpskevin13/claudedroid?style=flat&color=yellow" alt="Stars"></a>
-  <a href="https://ko-fi.com/kevindibella"><img src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
-  <a href="https://www.tiktok.com/@claudroid6"><img src="https://img.shields.io/badge/TikTok-@claudroid6-000000?logo=tiktok&logoColor=white" alt="TikTok @claudroid6"></a>
 </p>
 
 <p align="center"><a href="https://tpskevin13.github.io/claudedroid/"><strong>Installation guide</strong></a> · <a href="https://github.com/Tpskevin13/claudedroid/wiki">Wiki</a> · <a href="https://github.com/Tpskevin13/claudedroid/wiki/Inicio">Wiki en español</a> · <a href="../../releases/latest">Download</a></p>
 
 <p align="center">
   <a href="https://github.com/Tpskevin13/claudedroid/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80"></a>
+</p>
+
+<p align="center">
+  <a href="https://www.tiktok.com/@claudroid6"><img src="art/social/tiktok.png" alt="TikTok: @claudroid6" width="270"></a>
+  <a href="https://ko-fi.com/kevindibella"><img src="art/social/kofi.png" alt="Ko-fi: buy me a coffee" width="270"></a>
+  <a href="https://github.com/Tpskevin13/claudedroid"><img src="art/social/github.png" alt="GitHub: leave a star" width="270"></a>
 </p>
 
 > [!IMPORTANT]
@@ -54,7 +58,9 @@ The app is in English, and in Spanish when the phone is set to Spanish.
 
 - A 64-bit (`aarch64`) phone with Android 8 or newer.
 - A Claude account: subscription (Pro/Max), Anthropic Console or an API key. The setup logs you in.
-- If you installed v0.1, uninstall it first: it used the `com.termux` id (Termux itself does not need to be touched).
+
+> [!NOTE]
+> If you installed v0.1, uninstall it first: it used the `com.termux` id (Termux itself does not need to be touched).
 
 ## Install
 
@@ -139,9 +145,10 @@ Something does not work? See [Troubleshooting](https://github.com/Tpskevin13/cla
 
 ## Security
 
-Claude Code is an agent that runs commands on your phone. Read the original project's
-[security section](https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone)
-before giving it more access (storage, Termux:API, ADB).
+> [!WARNING]
+> Claude Code is an agent that runs commands on your phone. Read the original project's
+> [security section](https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone)
+> before giving it more access (storage, Termux:API, ADB).
 
 **Signing.** From v2.2, every APK is signed with Claudedroid's own key and is not debuggable, so other apps
 cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read the app's files.
@@ -163,19 +170,15 @@ find nothing, and neither does Windows Defender. You can check that the file is 
 
 ## Support
 
-If Claudedroid saved you the hassle of setting up Claude Code on your phone, consider buying me a coffee:
-
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/kevindibella)
-
-You can also support the project for free by giving it a **star** on GitHub: [github.com/Tpskevin13/claudedroid](https://github.com/Tpskevin13/claudedroid). It helps other people find it.
-
-Follow the project on TikTok:
-
-[![TikTok @claudroid6](https://img.shields.io/badge/TikTok-@claudroid6-000000?style=for-the-badge&logo=tiktok&logoColor=white)](https://www.tiktok.com/@claudroid6)
+If Claudedroid saved you the hassle of setting up Claude Code on your phone, consider buying me a coffee on
+[Ko-fi](https://ko-fi.com/kevindibella). A **star** on [GitHub](https://github.com/Tpskevin13/claudedroid) or a follow on
+[TikTok](https://www.tiktok.com/@claudroid6) is free, and helps other people find the project.
 
 ## License and credits
 
 - Based on [termux-app](https://github.com/termux/termux-app), GPLv3 license: see [LICENSE.md](LICENSE.md).
 - Shizuku access: [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) (MIT).
 - Claude Code installer: [claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android) (MIT).
-- Unofficial project: not affiliated with Anthropic or Termux. Claude and Claude Code are trademarks of Anthropic.
+
+> [!NOTE]
+> Unofficial project: not affiliated with Anthropic or Termux. Claude and Claude Code are trademarks of Anthropic.
