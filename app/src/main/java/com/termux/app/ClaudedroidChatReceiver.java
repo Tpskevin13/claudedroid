@@ -16,6 +16,7 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
     private static final String ACTION_STOP_PHONE = "com.claudedroid.STOP_PHONE";
     private static final String ACTION_STOP_REMOTE = "com.claudedroid.STOP_REMOTE";
     private static final String ACTION_STOP_WEB = "com.claudedroid.STOP_WEB";
+    private static final String ACTION_STOP_PC = "com.claudedroid.STOP_PC";
     private static final String ACTION_REPLY = "com.claudedroid.REPLY";
     static final String EXTRA_REPLY = "reply";
     private static final String EXTRA_REQUEST_ID = "request_id";
@@ -56,6 +57,14 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
         return PendingIntent.getBroadcast(context, 5, intent, flags);
     }
 
+    /** Stop of the "Use from computer" notification. */
+    static PendingIntent stopPc(Context context) {
+        Intent intent = new Intent(context, ClaudedroidChatReceiver.class).setAction(ACTION_STOP_PC);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getBroadcast(context, 6, intent, flags);
+    }
+
     /** Reply of the "Claude answered" notification: the text typed there is the next message. */
     static PendingIntent reply(Context context) {
         Intent intent = new Intent(context, ClaudedroidChatReceiver.class).setAction(ACTION_REPLY);
@@ -69,6 +78,10 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if (ACTION_STOP_REMOTE.equals(intent.getAction())) {
             ClaudedroidRemote.stop(context);
+            return;
+        }
+        if (ACTION_STOP_PC.equals(intent.getAction())) {
+            ClaudedroidPc.stop(context);
             return;
         }
         if (ACTION_STOP_WEB.equals(intent.getAction())) {

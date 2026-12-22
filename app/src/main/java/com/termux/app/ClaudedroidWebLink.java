@@ -54,7 +54,7 @@ final class ClaudedroidWebLink {
 
     private static final String LOG_TAG = "ClaudedroidWebLink";
     /** The tunnel's address ("api.trycloudflare.com" in its errors is not one). */
-    private static final Pattern URL = Pattern.compile("https://(?!api\\.)[a-z0-9-]+\\.trycloudflare\\.com");
+    private static final Pattern URL = Pattern.compile("https://(?!api\\.)[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.trycloudflare\\.com");
     private static final String KEY_HEADER = "x-claudedroid-key";
     private static final int MAX_BAD_KEYS = 20;
     private static final int MAX_CONNECTIONS = 24;

@@ -103,6 +103,9 @@ public class ClaudedroidSettingsActivity extends Activity {
             () -> profile.<TextView>findViewWithTag("text").setText(ClaudedroidProfile.summary(this))));
         row(R.drawable.claudedroid_ic_code, getString(R.string.claudedroid_claude_settings), "~/.claude/settings.json",
             v -> ClaudedroidClaudeSettings.edit(this));
+        row(R.drawable.claudedroid_ic_remote, getString(R.string.claudedroid_pc_title),
+            getString(ClaudedroidPc.isRunning() ? R.string.claudedroid_pc_row_on : R.string.claudedroid_pc_row_off),
+            v -> startActivity(new Intent(this, ClaudedroidPcActivity.class)));
     }
 
     private String modelSummary(ClaudedroidChat chat) {

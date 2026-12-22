@@ -133,6 +133,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_claudedroid_chat);
         ClaudedroidTheme.paintContent(this);
+        ClaudedroidPc.resume(this); // "Use from computer" was on when Android closed the app
 
         mChat = ClaudedroidChat.get(this);
         int orange = androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange);

@@ -59,6 +59,14 @@
             android:theme="@style/Theme.Claudedroid.Install"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Claudedroid: "Use from computer", the phone as an MCP server (ClaudedroidPc). -->
+        <activity
+            android:name=".app.ClaudedroidPcActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:label="@string/application_name"
+            android:theme="@style/Theme.Claudedroid.Install" />
+
         <!-- Claudedroid: settings (account, theme, language, projects, tools, about). -->
         <activity
             android:name=".app.ClaudedroidSettingsActivity"

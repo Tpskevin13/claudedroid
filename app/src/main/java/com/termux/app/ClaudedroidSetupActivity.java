@@ -92,6 +92,8 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
             return null;
         if (!isSetupDone(context))
             return new Intent(context, ClaudedroidSetupActivity.class).putExtra(EXTRA_STEP, STEP_LOGIN);
+        if (ClaudedroidPc.isNoAccount(context))
+            return new Intent(context, ClaudedroidPcActivity.class);
         return new Intent(context, ClaudedroidChatActivity.class);
     }
 
@@ -410,6 +412,9 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mContent.addView(card(getString(R.string.claudedroid_login_api_key),
             getString(R.string.claudedroid_login_api_key_text),
             v -> showApiKey()));
+        mContent.addView(card(getString(R.string.claudedroid_login_pc),
+            getString(R.string.claudedroid_login_pc_text),
+            v -> useFromComputer()));
 
         mPrimary.setEnabled(false);
         mPrimary.setText(R.string.claudedroid_setup_continue);
@@ -489,6 +494,19 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mSecondary.setVisibility(View.VISIBLE);
         mSecondary.setText(R.string.claudedroid_chat_cancel);
         mSecondary.setOnClickListener(v -> showLoginOptions());
+    }
+
+    /** No Claude account on the phone: the computer's Claude uses it (ClaudedroidPc). */
+    private void useFromComputer() {
+        mLogin.cancel();
+        ClaudedroidPc.setNoAccount(this, true);
+        ClaudedroidPc.start(this);
+        if (mSingle) {
+            startActivity(new Intent(this, ClaudedroidPcActivity.class));
+            finish();
+        } else {
+            showStep(STEP_TOOLS);
+        }
     }
 
     private void afterLogin() {
@@ -597,7 +615,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         }
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_SETUP_DONE, true).apply();
         ClaudedroidTheme.writeClaudeSettings(this);
-        startActivity(new Intent(this, ClaudedroidChatActivity.class));
+        startActivity(new Intent(this, ClaudedroidPc.isNoAccount(this) ? ClaudedroidPcActivity.class : ClaudedroidChatActivity.class));
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();
     }

@@ -24,7 +24,8 @@ public class ClaudedroidChatService extends Service {
 
     /** Runs while Claude answers or Remote Control is on; stops when neither is. */
     static void update(Context context) {
-        if (ClaudedroidChat.get(context).isBusy() || ClaudedroidRemote.isRunning() || ClaudedroidWebLink.isRunning())
+        if (ClaudedroidChat.get(context).isBusy() || ClaudedroidRemote.isRunning() || ClaudedroidWebLink.isRunning()
+            || ClaudedroidPc.isRunning())
             ContextCompat.startForegroundService(context, new Intent(context, ClaudedroidChatService.class));
         else
             context.stopService(new Intent(context, ClaudedroidChatService.class));
@@ -34,6 +35,7 @@ public class ClaudedroidChatService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         // The web link's notification comes first: it is how to stop it from anywhere.
         startForeground(ClaudedroidNotifications.WORKING_ID, ClaudedroidWebLink.isRunning() ? ClaudedroidNotifications.webLink(this)
+            : ClaudedroidPc.isRunning() && !ClaudedroidChat.get(this).isBusy() ? ClaudedroidNotifications.pc(this)
             : ClaudedroidChat.get(this).isBusy() || !ClaudedroidRemote.isRunning()
             ? ClaudedroidNotifications.working(this) : ClaudedroidNotifications.remote(this));
         if (mWakeLock == null) {

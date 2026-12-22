@@ -219,7 +219,7 @@
       <a class="btn" href="https://github.com/Tpskevin13/claudedroid">Source code</a>
     </div>
     <p class="release-info" id="release-info">Latest release on GitHub</p>
-    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v2.4: Windows Defender found no threats. <a href="#security">Details</a></p>
+    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v2.5: Windows Defender found no threats. <a href="#security">Details</a></p>
   </header>
 
   <!-- What it is -->
@@ -346,6 +346,7 @@
       <div class="card"><h3>Remote Control</h3><p>Run Claude Code's Remote Control on the phone and use it from claude.ai/code or the Claude app (Pro or Max). Its conversations also show in the project's chats on the phone.</p></div>
       <div class="card"><h3>MCP servers and instructions</h3><p>Add MCP servers (address and token) so Claude can use their tools, and write the project's <code>CLAUDE.md</code> from the session panel.</p></div>
       <div class="card"><h3>GitHub and quick replies</h3><p>Connect GitHub in Settings → Account so Claude can clone and push. Reply from the notification when Claude answers, and keep messages you send often.</p></div>
+      <div class="card"><h3>Use from computer (MCP)</h3><p>Control the phone from Claude on your computer (Claude Desktop, claude.ai, Claude Code...) with no Claude account on the phone: terminal, files and screen, over the same Wi-Fi or an https link. <strong>Prompt for your AI</strong> copies a message that makes your AI connect by itself.</p></div>
       <div class="card"><h3>Claudedroid folder</h3><p>New projects, exported chats and attachments go to <code>Claudedroid</code> in the phone's storage, so any file manager finds them.</p></div>
       <div class="card"><h3>RAM and CPU limit</h3><p>Settings → Work: <strong>Recommended</strong> gives Claude Code half the RAM and a lower priority so the phone stays smooth; <strong>Saver</strong> uses less; or <strong>No limit</strong>.</p></div>
       <div class="card"><h3>Claude settings and profile</h3><p>Settings → Account: model and effort, the mode of new chats, <strong>Your profile (.md)</strong> that Claude reads in every chat (who you are, your projects, your phone) and an editor for Claude Code's <code>settings.json</code>.</p></div>
@@ -459,7 +460,7 @@ cd claudedroid
     <ul style="color:var(--muted)">
       <li>It asks before running commands or editing files unless you change its permission settings. Read what it wants to do before approving.</li>
       <li>With the storage permission it can reach your shared files (photos, downloads…). Do not grant it if you do not need it.</li>
-      <li><strong>Virus scan:</strong> every APK is checked before release. v2.4: Windows Defender found no threats; its SHA-256 is <code style="word-break:break-all">3776355527be7b91627afb8b179ed92d1b83741b62f039d7c8cec4ca99c82424</code>.</li>
+      <li><strong>Virus scan:</strong> every APK is checked before release. v2.5: Windows Defender found no threats; its SHA-256 is <code style="word-break:break-all">b2d6a1f60cd54cc8e6404f666544209ad9da5ac43b56b3b6e2f79b1fff4a64ec</code>.</li>
       <li><strong>Signing:</strong> from v2.2 every APK is signed with Claudedroid's own key and is not debuggable, so other apps cannot pose as an update and a computer with debugging on cannot read the app's files. Certificate SHA-256: <code style="word-break:break-all">52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be</code>.</li>
       <li>Extra access (Termux:API, ADB) gives it control over more of your phone. Read the <a href="https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone">security notes of claude-code-android</a> first.</li>
     </ul>

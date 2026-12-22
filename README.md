@@ -140,6 +140,12 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
   from the session panel.
 - **GitHub, replies and saved messages:** connect GitHub in Settings → Account, reply from the notification
   when Claude answers, and keep messages you send often (+ → Saved messages).
+- **Use from computer (MCP):** Settings → Account (or, at the first start, **No account** instead of logging in).
+  The phone becomes an MCP server that Claude on your computer controls, with no Claude account on the phone:
+  terminal commands, files and, with accessibility on, the screen. It works over the same Wi-Fi or through an https
+  link (Cloudflare) that can be added to claude.ai as a custom connector. **Prompt for your AI** copies a message
+  that makes Claude Code, Claude Desktop or another AI connect by itself. Each address has a key; **New key** makes
+  the old ones stop working.
 - **Claudedroid folder:** new projects, exported chats and attachments go to `Claudedroid` in the phone's storage
   (`/storage/emulated/0/Claudedroid`), so you can find them with any file manager. Projects that use npm links
   (`node_modules`) work better in an internal folder.
@@ -168,8 +174,8 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. v2.4: Windows Defender found no threats.
-SHA-256 of `claudedroid-v2.4-arm64.apk`: `3776355527be7b91627afb8b179ed92d1b83741b62f039d7c8cec4ca99c82424`
+**Virus scan.** Every APK is checked before release. v2.5: Windows Defender found no threats.
+SHA-256 of `claudedroid-v2.5-arm64.apk`: `b2d6a1f60cd54cc8e6404f666544209ad9da5ac43b56b3b6e2f79b1fff4a64ec`
 
 ## Support
 

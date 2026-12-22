@@ -275,7 +275,7 @@ final class ClaudedroidPhone {
         + "Before sending a message, posting, buying, paying, deleting or changing settings, ask the user in the chat and wait. "
         + "Never type passwords, card numbers or codes; ask the user to do it. Stop if the phone is locked.";
 
-    private static JSONArray tools() throws JSONException {
+    static JSONArray tools() throws JSONException {
         JSONArray tools = new JSONArray();
         tools.put(tool("screenshot", "Takes a picture of the phone's screen. Coordinates for tap and swipe are this picture's pixels.",
             new JSONObject(), true));
@@ -315,13 +315,25 @@ final class ClaudedroidPhone {
     // ---------------------------------------------------------------- tools
 
     private static JSONObject call(String name, @Nullable JSONObject arguments) throws JSONException {
-        if (arguments == null) arguments = new JSONObject();
         Context context = ClaudedroidChat.appContext();
         if (context == null || !isEnabled(context))
             return error("Phone control is off in Claudedroid (chat panel > Phone control).");
+        return run(context, name, arguments, "Ask the user to turn it on from the chat panel.");
+    }
+
+    /**
+     * A phone tool called from the computer ({@link ClaudedroidPc}): the computer's Claude asks
+     * its user before acting, so only the accessibility service is needed.
+     */
+    static JSONObject callFromPc(Context context, String name, @Nullable JSONObject arguments) throws JSONException {
+        return run(context, name, arguments, "Ask the user to turn it on in Claudedroid > Use from computer.");
+    }
+
+    private static JSONObject run(Context context, String name, @Nullable JSONObject arguments, String howToTurnOn) throws JSONException {
+        if (arguments == null) arguments = new JSONObject();
         ClaudedroidPhoneService service = ClaudedroidPhoneService.get();
         if (service == null)
-            return error("Claudedroid is not on in the phone's Settings > Accessibility. Ask the user to turn it on from the chat panel.");
+            return error("Claudedroid is not on in the phone's Settings > Accessibility. " + howToTurnOn);
         KeyguardManager keyguard = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
         if (keyguard != null && keyguard.isKeyguardLocked())
             return error("The phone is locked. Ask the user to unlock it; do not try to unlock it.");

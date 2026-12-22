@@ -191,6 +191,23 @@ final class ClaudedroidNotifications {
             .build();
     }
 
+    /** Foreground notification while "Use from computer" is on: the computer can use the phone. */
+    static Notification pc(Context context) {
+        createChannels(context);
+        String text = ClaudedroidLocale.getString(context, R.string.claudedroid_pc_notification_text);
+        return new NotificationCompat.Builder(context, CHANNEL_WORKING)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(ClaudedroidLocale.getString(context, R.string.claudedroid_pc_notification))
+            .setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(PendingIntent.getActivity(context, 7, new Intent(context, ClaudedroidPcActivity.class),
+                immutable(PendingIntent.FLAG_UPDATE_CURRENT)))
+            .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_phone_stop), ClaudedroidChatReceiver.stopPc(context))
+            .build();
+    }
+
     /** Permission request with Allow / Deny buttons, answered by {@link ClaudedroidChatReceiver}. */
     static void notifyPermission(Context context, String requestId, String title, String detail, boolean buttons) {
         if (detail.length() > 600) detail = detail.substring(0, 600) + "…";
