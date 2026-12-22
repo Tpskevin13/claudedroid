@@ -75,6 +75,14 @@
     <string name="claudedroid_theme_light_text">Papel cálido, para usar de día</string>
     <string name="claudedroid_theme_midnight">Medianoche</string>
     <string name="claudedroid_theme_midnight_text">Azul profundo</string>
+    <string name="claudedroid_theme_nebula">Nebulosa</string>
+    <string name="claudedroid_theme_nebula_text">Brillo violeta y rosa, con estrellas</string>
+    <string name="claudedroid_theme_aurora">Aurora</string>
+    <string name="claudedroid_theme_aurora_text">Luces del norte verdes y azules</string>
+    <string name="claudedroid_theme_sunset">Atardecer</string>
+    <string name="claudedroid_theme_sunset_text">Magenta que se funde en naranja</string>
+    <string name="claudedroid_theme_ocean">Océano</string>
+    <string name="claudedroid_theme_ocean_text">Luz cian en aguas profundas</string>
     <string name="claudedroid_setup_installing">Instalando Claude Code en segundo plano · %1$d%%</string>
     <string name="claudedroid_setup_installed">Claude Code está instalado.</string>
     <string name="claudedroid_setup_install_failed">La instalación falló. Tocá Continuar para ver por qué y reintentar.</string>
@@ -432,7 +440,7 @@
     <string name="claudedroid_idea_project_next">¿Qué podría mejorar de este proyecto?</string>
     <string name="claudedroid_news_title">Novedades de Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Entendido</string>
-    <string name="claudedroid_news_text">- **Firmada con la clave propia de Claudedroid**: desde esta versión, las actualizaciones solo pueden venir de este proyecto. Las anteriores usaban una clave pública de prueba.\n- **Más segura en tu celular**: la app ya no es depurable, así que una compu conectada por depuración USB o Wi-Fi no puede leer tus chats ni tu sesión de Claude.</string>
+    <string name="claudedroid_news_text">- **Cuatro temas nuevos con degradado**: Nebulosa (con estrellas), Aurora, Atardecer y Océano. Elegilos en Configuración › Tema.\n- **App más liviana**: se quitaron restos de Termux (su banner de TV, ajustes de sus plugins y traducciones que la app no usa).</string>
     <string name="claudedroid_message_read">Leer en voz alta</string>
     <string name="claudedroid_message_stop_reading">Dejar de leer</string>
     <string name="claudedroid_options_speak">Leer las respuestas en voz alta</string>

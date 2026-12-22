@@ -33,4 +33,45 @@
     <color name="claudedroid_midnight_track">#28334A</color>
     <color name="claudedroid_midnight_text">#E8ECF4</color>
     <color name="claudedroid_midnight_text_secondary">#9AA6BC</color>
+
+    <!-- Gradient themes: background (top), background_end (bottom), two glows (with alpha). -->
+    <!-- Nebula: violet and pink glows over deep space, with faint stars. -->
+    <color name="claudedroid_nebula_background">#140B2B</color>
+    <color name="claudedroid_nebula_background_end">#0A0E26</color>
+    <color name="claudedroid_nebula_glow">#808A3FFC</color>
+    <color name="claudedroid_nebula_glow2">#60E2468F</color>
+    <color name="claudedroid_nebula_surface">#241A40</color>
+    <color name="claudedroid_nebula_track">#3A2C63</color>
+    <color name="claudedroid_nebula_text">#F1EBFF</color>
+    <color name="claudedroid_nebula_text_secondary">#AFA2CF</color>
+
+    <!-- Aurora: green and blue lights over a dark teal sky. -->
+    <color name="claudedroid_aurora_background">#061A1C</color>
+    <color name="claudedroid_aurora_background_end">#0A1630</color>
+    <color name="claudedroid_aurora_glow">#6020D3A0</color>
+    <color name="claudedroid_aurora_glow2">#553F7CFF</color>
+    <color name="claudedroid_aurora_surface">#10292D</color>
+    <color name="claudedroid_aurora_track">#1D4048</color>
+    <color name="claudedroid_aurora_text">#E6FAF5</color>
+    <color name="claudedroid_aurora_text_secondary">#8DBCB3</color>
+
+    <!-- Sunset: magenta at the top, orange at the bottom. -->
+    <color name="claudedroid_sunset_background">#22112E</color>
+    <color name="claudedroid_sunset_background_end">#3A1622</color>
+    <color name="claudedroid_sunset_glow">#60C2338C</color>
+    <color name="claudedroid_sunset_glow2">#70FF7A45</color>
+    <color name="claudedroid_sunset_surface">#321C33</color>
+    <color name="claudedroid_sunset_track">#4C2C46</color>
+    <color name="claudedroid_sunset_text">#FFF0EA</color>
+    <color name="claudedroid_sunset_text_secondary">#CDA8B0</color>
+
+    <!-- Ocean: cyan and blue light in deep water. -->
+    <color name="claudedroid_ocean_background">#041526</color>
+    <color name="claudedroid_ocean_background_end">#032A35</color>
+    <color name="claudedroid_ocean_glow">#5A0FB5C1</color>
+    <color name="claudedroid_ocean_glow2">#502E5BFF</color>
+    <color name="claudedroid_ocean_surface">#0D2438</color>
+    <color name="claudedroid_ocean_track">#173A52</color>
+    <color name="claudedroid_ocean_text">#E3F4FB</color>
+    <color name="claudedroid_ocean_text_secondary">#8EB3C5</color>
 </resources>

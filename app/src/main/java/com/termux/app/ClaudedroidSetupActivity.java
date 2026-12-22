@@ -281,7 +281,15 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         shape.setColor(background);
         shape.setCornerRadius(dp(14));
         shape.setStroke(dp(selected ? 2 : 1), selected ? orange : track);
-        card.setBackground(shape);
+        if (ClaudedroidTheme.isGradient(this, theme)) {
+            // Gradient themes show their gradient, with the same border on top.
+            shape.setColor(android.graphics.Color.TRANSPARENT);
+            ClaudedroidTheme.Backdrop gradient = (ClaudedroidTheme.Backdrop) ClaudedroidTheme.backdrop(this, theme);
+            card.setBackground(new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{gradient.corners(dp(14)), shape}));
+        } else {
+            card.setBackground(shape);
+        }
         LinearLayout.LayoutParams params = matchWidth();
         params.bottomMargin = dp(12);
         card.setLayoutParams(params);
@@ -329,6 +337,10 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
             case ClaudedroidTheme.BLACK: return R.string.claudedroid_theme_black_text;
             case ClaudedroidTheme.LIGHT: return R.string.claudedroid_theme_light_text;
             case ClaudedroidTheme.MIDNIGHT: return R.string.claudedroid_theme_midnight_text;
+            case ClaudedroidTheme.NEBULA: return R.string.claudedroid_theme_nebula_text;
+            case ClaudedroidTheme.AURORA: return R.string.claudedroid_theme_aurora_text;
+            case ClaudedroidTheme.SUNSET: return R.string.claudedroid_theme_sunset_text;
+            case ClaudedroidTheme.OCEAN: return R.string.claudedroid_theme_ocean_text;
             default: return R.string.claudedroid_theme_dark_text;
         }
     }

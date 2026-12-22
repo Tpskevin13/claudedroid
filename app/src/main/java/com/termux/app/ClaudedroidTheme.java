@@ -5,6 +5,19 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.RadialGradient;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.View;
 
@@ -31,7 +44,9 @@ import java.util.Locale;
 final class ClaudedroidTheme {
 
     static final String DARK = "dark", BLACK = "black", LIGHT = "light", MIDNIGHT = "midnight";
-    static final String[] ALL = {DARK, BLACK, LIGHT, MIDNIGHT};
+    /** Themes with a gradient background instead of a single color (see Backdrop). */
+    static final String NEBULA = "nebula", AURORA = "aurora", SUNSET = "sunset", OCEAN = "ocean";
+    static final String[] ALL = {DARK, BLACK, LIGHT, MIDNIGHT, NEBULA, AURORA, SUNSET, OCEAN};
 
     private static final String PREFS = "claudedroid";
     private static final String KEY_THEME = "theme";
@@ -62,6 +77,10 @@ final class ClaudedroidTheme {
             case BLACK: return R.style.Theme_Claudedroid_Black;
             case LIGHT: return R.style.Theme_Claudedroid_Light;
             case MIDNIGHT: return R.style.Theme_Claudedroid_Midnight;
+            case NEBULA: return R.style.Theme_Claudedroid_Nebula;
+            case AURORA: return R.style.Theme_Claudedroid_Aurora;
+            case SUNSET: return R.style.Theme_Claudedroid_Sunset;
+            case OCEAN: return R.style.Theme_Claudedroid_Ocean;
             default: return R.style.Theme_Claudedroid_Install;
         }
     }
@@ -71,6 +90,10 @@ final class ClaudedroidTheme {
             case BLACK: return R.string.claudedroid_theme_black;
             case LIGHT: return R.string.claudedroid_theme_light;
             case MIDNIGHT: return R.string.claudedroid_theme_midnight;
+            case NEBULA: return R.string.claudedroid_theme_nebula;
+            case AURORA: return R.string.claudedroid_theme_aurora;
+            case SUNSET: return R.string.claudedroid_theme_sunset;
+            case OCEAN: return R.string.claudedroid_theme_ocean;
             default: return R.string.claudedroid_theme_dark;
         }
     }
@@ -86,6 +109,93 @@ final class ClaudedroidTheme {
             View decor = activity.getWindow().getDecorView();
             decor.setSystemUiVisibility(decor.getSystemUiVisibility() | flags);
         }
+        if (isGradient(activity, theme)) {
+            // The gradient covers the whole window; clear bars let it show behind them too.
+            activity.getWindow().setBackgroundDrawable(backdrop(activity, theme));
+            activity.getWindow().setStatusBarColor(Color.TRANSPARENT);
+            activity.getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        }
+    }
+
+    /** True for the themes whose background is a gradient (they set cdGlow). */
+    static boolean isGradient(Context context, String theme) {
+        return color(context, theme, R.attr.cdGlow) != Color.TRANSPARENT;
+    }
+
+    /** The background of a theme: its gradient, or its single color. */
+    static Drawable backdrop(Context context, String theme) {
+        if (!isGradient(context, theme)) return new ColorDrawable(color(context, theme, R.attr.cdBackground));
+        return new Backdrop(color(context, theme, R.attr.cdBackground), color(context, theme, R.attr.cdBackgroundEnd),
+            color(context, theme, R.attr.cdGlow), color(context, theme, R.attr.cdGlow2), NEBULA.equals(theme));
+    }
+
+    /**
+     * A gradient background: a vertical gradient between two colors, two soft glows (one at the
+     * top right, one at the bottom left) and, for Nebula, a few faint stars. Drawn with shaders
+     * so it fits any screen size without image files.
+     */
+    static final class Backdrop extends Drawable {
+        private final int mTop, mBottom, mGlow, mGlow2;
+        private final boolean mStars;
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path mClip = new Path();
+        private float mCornerRadius;
+
+        Backdrop(int top, int bottom, int glow, int glow2, boolean stars) {
+            mTop = top;
+            mBottom = bottom;
+            mGlow = glow;
+            mGlow2 = glow2;
+            mStars = stars;
+        }
+
+        /** Rounded corners, for the small previews in the theme list. */
+        Backdrop corners(float radius) {
+            mCornerRadius = radius;
+            return this;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            if (bounds.isEmpty()) return;
+            int save = canvas.save();
+            if (mCornerRadius > 0) {
+                mClip.reset();
+                mClip.addRoundRect(new RectF(bounds), mCornerRadius, mCornerRadius, Path.Direction.CW);
+                canvas.clipPath(mClip);
+            }
+            float w = bounds.width(), h = bounds.height(), l = bounds.left, t = bounds.top;
+            mPaint.setShader(new LinearGradient(0, t, 0, t + h, mTop, mBottom, Shader.TileMode.CLAMP));
+            canvas.drawRect(bounds, mPaint);
+            float radius = Math.max(w, h) * 0.55f;
+            glow(canvas, l + w * 0.85f, t + h * 0.22f, radius, mGlow);
+            glow(canvas, l + w * 0.1f, t + h * 0.78f, radius, mGlow2);
+            mPaint.setShader(null);
+            if (mStars) {
+                // Same seed every time, so the stars do not move between screens.
+                java.util.Random random = new java.util.Random(7);
+                float density = Math.max(1, w / 360f);
+                for (int i = 0; i < 70; i++) {
+                    mPaint.setColor(Color.argb(40 + random.nextInt(120), 255, 255, 255));
+                    canvas.drawCircle(l + random.nextFloat() * w, t + random.nextFloat() * h,
+                        (0.6f + random.nextFloat()) * density, mPaint);
+                }
+            }
+            canvas.restoreToCount(save);
+        }
+
+        private void glow(Canvas canvas, float x, float y, float radius, int color) {
+            int clear = color & 0x00FFFFFF; // same color, fully transparent: no gray edge
+            int half = (Color.alpha(color) / 3 << 24) | clear;
+            mPaint.setShader(new RadialGradient(x, y, radius, new int[]{color, half, clear},
+                new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(getBounds(), mPaint);
+        }
+
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(@Nullable ColorFilter filter) {}
+        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
     }
 
     /** A color of the current theme, e.g. color(context, R.attr.cdText). */

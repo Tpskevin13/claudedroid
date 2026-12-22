@@ -26,7 +26,7 @@
 Claudedroid is a fork of [Termux](https://github.com/termux/termux-app) with its own name, icon and
 **its own app id (`com.claudedroid`)**, so it can be installed next to Termux. When you open it:
 
-1. **The first time**, a short setup: pick the language (English or Spanish) and a theme (Dark, Black, Light or Midnight), log in
+1. **The first time**, a short setup: pick the language (English or Spanish) and a theme (Dark, Black, Light, Midnight, or the gradient themes Nebula, Aurora, Sunset and Ocean), log in
    (Claude subscription, Anthropic Console or API key, without touching the terminal) and choose
    optional tools to install (Git, ripgrep, GitHub CLI, Python, Node.js…).
 2. **Meanwhile** it installs Claude Code in the background, with a progress bar,
@@ -78,7 +78,7 @@ proot and its two libraries come from the official Termux repo (`scripts/fetch_p
 | `ClaudedroidToolDetail.java` | What a tool call did: edits as a diff, commands with their output |
 | `ClaudedroidProcess.java` | Starts Termux programs without a terminal, inside proot |
 | `ClaudedroidSetupActivity.java` | First-run setup: theme, login, tools (also from the chat menu) |
-| `ClaudedroidTheme.java`, `res/values/claudedroid_styles.xml` | The four themes, also applied to the terminal and Claude Code |
+| `ClaudedroidTheme.java`, `res/values/claudedroid_styles.xml` | The eight themes (four with a gradient background), also applied to the terminal and Claude Code |
 | `ClaudedroidLogin.java` | Login with `claude auth login` in the background, or an API key (`apiKeyHelper`) |
 | `ClaudedroidTools.java` | Optional tools installed with `apt-get` |
 | `ClaudedroidSettingsActivity.java` | Settings screen |
@@ -160,8 +160,8 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. v2.2: Windows Defender found no threats.
-SHA-256 of `claudedroid-v2.2-arm64.apk`: `8c0dede03da5cddbfe6a395ceac22e1b013633782b7abc3ef202ab5cd2b1b65a`
+**Virus scan.** Every APK is checked before release. v2.3: Windows Defender found no threats.
+SHA-256 of `claudedroid-v2.3-arm64.apk`: `c8dd3ee86b0e8195b82d5fc8a0c2645dcc3f2b724ad838a8089dc496e97accb9`
 
 ## Support
 

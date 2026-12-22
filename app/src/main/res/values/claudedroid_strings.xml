@@ -76,6 +76,14 @@
     <string name="claudedroid_theme_light_text">Warm paper, for daylight</string>
     <string name="claudedroid_theme_midnight">Midnight</string>
     <string name="claudedroid_theme_midnight_text">Deep blue</string>
+    <string name="claudedroid_theme_nebula">Nebula</string>
+    <string name="claudedroid_theme_nebula_text">Violet and pink glow, with stars</string>
+    <string name="claudedroid_theme_aurora">Aurora</string>
+    <string name="claudedroid_theme_aurora_text">Green and blue northern lights</string>
+    <string name="claudedroid_theme_sunset">Sunset</string>
+    <string name="claudedroid_theme_sunset_text">Magenta fading into orange</string>
+    <string name="claudedroid_theme_ocean">Ocean</string>
+    <string name="claudedroid_theme_ocean_text">Cyan light in deep water</string>
     <string name="claudedroid_setup_installing">Installing Claude Code in the background · %1$d%%</string>
     <string name="claudedroid_setup_installed">Claude Code is installed.</string>
     <string name="claudedroid_setup_install_failed">The installation failed. Tap Continue to see why and try again.</string>
@@ -435,7 +443,7 @@
     <string name="claudedroid_idea_project_next">What could I improve in this project?</string>
     <string name="claudedroid_news_title">New in Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Got it</string>
-    <string name="claudedroid_news_text">- **Signed with Claudedroid\'s own key**: from this version on, updates can only come from this project. Earlier versions used a public test key.\n- **Safer on your phone**: the app is no longer debuggable, so a computer connected over USB or Wi-Fi debugging cannot read your chats or your Claude login.</string>
+    <string name="claudedroid_news_text">- **Four new gradient themes**: Nebula (with stars), Aurora, Sunset and Ocean. Pick one in Settings › Theme.\n- **Smaller app**: leftovers from Termux (its TV banner, plugin settings and translations the app does not use) were removed.</string>
     <string name="claudedroid_message_read">Read aloud</string>
     <string name="claudedroid_message_stop_reading">Stop reading</string>
     <string name="claudedroid_options_speak">Read answers aloud</string>

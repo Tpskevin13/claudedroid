@@ -33,6 +33,51 @@
         <item name="cdTextSecondary">@color/claudedroid_midnight_text_secondary</item>
     </style>
 
+    <!-- Gradient themes: ClaudedroidTheme.apply paints the window with their gradient. -->
+    <style name="Theme.Claudedroid.Nebula" parent="Theme.Claudedroid.Install">
+        <item name="cdBackground">@color/claudedroid_nebula_background</item>
+        <item name="cdBackgroundEnd">@color/claudedroid_nebula_background_end</item>
+        <item name="cdGlow">@color/claudedroid_nebula_glow</item>
+        <item name="cdGlow2">@color/claudedroid_nebula_glow2</item>
+        <item name="cdSurface">@color/claudedroid_nebula_surface</item>
+        <item name="cdTrack">@color/claudedroid_nebula_track</item>
+        <item name="cdText">@color/claudedroid_nebula_text</item>
+        <item name="cdTextSecondary">@color/claudedroid_nebula_text_secondary</item>
+    </style>
+
+    <style name="Theme.Claudedroid.Aurora" parent="Theme.Claudedroid.Install">
+        <item name="cdBackground">@color/claudedroid_aurora_background</item>
+        <item name="cdBackgroundEnd">@color/claudedroid_aurora_background_end</item>
+        <item name="cdGlow">@color/claudedroid_aurora_glow</item>
+        <item name="cdGlow2">@color/claudedroid_aurora_glow2</item>
+        <item name="cdSurface">@color/claudedroid_aurora_surface</item>
+        <item name="cdTrack">@color/claudedroid_aurora_track</item>
+        <item name="cdText">@color/claudedroid_aurora_text</item>
+        <item name="cdTextSecondary">@color/claudedroid_aurora_text_secondary</item>
+    </style>
+
+    <style name="Theme.Claudedroid.Sunset" parent="Theme.Claudedroid.Install">
+        <item name="cdBackground">@color/claudedroid_sunset_background</item>
+        <item name="cdBackgroundEnd">@color/claudedroid_sunset_background_end</item>
+        <item name="cdGlow">@color/claudedroid_sunset_glow</item>
+        <item name="cdGlow2">@color/claudedroid_sunset_glow2</item>
+        <item name="cdSurface">@color/claudedroid_sunset_surface</item>
+        <item name="cdTrack">@color/claudedroid_sunset_track</item>
+        <item name="cdText">@color/claudedroid_sunset_text</item>
+        <item name="cdTextSecondary">@color/claudedroid_sunset_text_secondary</item>
+    </style>
+
+    <style name="Theme.Claudedroid.Ocean" parent="Theme.Claudedroid.Install">
+        <item name="cdBackground">@color/claudedroid_ocean_background</item>
+        <item name="cdBackgroundEnd">@color/claudedroid_ocean_background_end</item>
+        <item name="cdGlow">@color/claudedroid_ocean_glow</item>
+        <item name="cdGlow2">@color/claudedroid_ocean_glow2</item>
+        <item name="cdSurface">@color/claudedroid_ocean_surface</item>
+        <item name="cdTrack">@color/claudedroid_ocean_track</item>
+        <item name="cdText">@color/claudedroid_ocean_text</item>
+        <item name="cdTextSecondary">@color/claudedroid_ocean_text_secondary</item>
+    </style>
+
     <style name="Theme.Claudedroid.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="cdBackground">@color/claudedroid_light_background</item>
         <item name="cdSurface">@color/claudedroid_light_surface</item>

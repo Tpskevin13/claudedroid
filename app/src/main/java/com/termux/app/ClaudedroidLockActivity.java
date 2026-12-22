@@ -47,7 +47,6 @@ public class ClaudedroidLockActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
-        root.setBackgroundColor(ClaudedroidTheme.color(this, R.attr.cdBackground));
         root.setPadding(dp(32), dp(32), dp(32), dp(32));
 
         ImageView logo = new ImageView(this);
