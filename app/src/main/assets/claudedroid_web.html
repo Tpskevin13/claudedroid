@@ -250,7 +250,7 @@
     reconnecting: "Sin conexión con el celu. Reintentando…", working: "Trabajando…", ready: "Listo",
     busy: "Claude todavía está respondiendo.", wants: "Claude quiere usar: ", question: "Claude pregunta",
     plan: "Claude propone este plan", allow: "Permitir", deny: "Rechazar", approve: "Aprobar plan",
-    allowed: "Permitido", denied: "Rechazado", answered: "Respondido", sendAnswers: "Enviar respuestas",
+    allowed: "Permitido", denied: "Rechazado", onPhone: "Por seguridad, este comando solo se puede permitir en el celular.", answered: "Respondido", sendAnswers: "Enviar respuestas",
     goneTitle: "Este enlace ya no funciona", gone: "Se detuvo desde el celu o la clave no es válida. Pedí un enlace nuevo.",
     noKey: "Al enlace le falta su clave. Abrilo completo, tal como lo copiaste en Claudedroid.",
     general: "General", untitled: "Chat sin título", open: "abierto", search: "Buscar en los chats",
@@ -273,7 +273,7 @@
     send: "Send", stop: "Stop", placeholder: "Message Claude…", connecting: "Connecting…",
     reconnecting: "No connection to the phone. Retrying…", working: "Working…", ready: "Ready",
     busy: "Claude is still answering.", wants: "Claude wants to use: ", question: "Claude asks",
-    plan: "Claude proposes this plan", allow: "Allow", deny: "Deny", approve: "Approve plan",
+    plan: "Claude proposes this plan", allow: "Allow", deny: "Deny", approve: "Approve plan", onPhone: "For safety, this command can only be allowed on the phone.",
     allowed: "Allowed", denied: "Denied", answered: "Answered", sendAnswers: "Send answers",
     goneTitle: "This link no longer works", gone: "It was stopped on the phone or its key is not valid. Ask for a new link.",
     noKey: "The link is missing its key. Open it whole, as copied in Claudedroid.",
@@ -705,7 +705,9 @@
       if (item.text) card.appendChild(el("div", "detail-text", item.text));
       if (pending) {
         var row = el("div", "row");
-        row.appendChild(pill(isPlan ? T.approve : T.allow, "primary", function () { return api("POST", "/api/permission", { id: item.id, allow: true }); }));
+        // Root and Shizuku commands: the phone refuses an "allow" that comes from the web.
+        if ((item.toolName || "").indexOf("mcp__power__") === 0) card.appendChild(el("div", "state", T.onPhone));
+        else row.appendChild(pill(isPlan ? T.approve : T.allow, "primary", function () { return api("POST", "/api/permission", { id: item.id, allow: true }); }));
         row.appendChild(pill(T.deny, "", function () { return api("POST", "/api/permission", { id: item.id, allow: false }); }));
         card.appendChild(row);
       }

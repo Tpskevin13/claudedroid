@@ -182,6 +182,9 @@ downloads them (Gradle task `downloadProot`), checks each one against a pinned S
   Settings → Chat), and share a chat as a Markdown file from the session panel or the side menu.
 - **Phone control (optional):** from the chat's session panel, Claude can see the screen, tap, swipe, type and
   open apps when you ask (Android accessibility; each action asks first, nothing while the phone is locked).
+- **Advanced access (optional):** in Settings, let Claude run system commands: as root on rooted phones (`su`), or
+  with adb's permissions through [Shizuku](https://shizuku.rikka.app/), without root. Both are off by default, and
+  each command is shown whole and waits for your OK in the chat.
 - **Web link (optional):** from the session panel, a link that opens your chats in any browser, through a
   Cloudflare tunnel: projects and chats in a side bar, full Markdown, pictures and files, mode and model, tool
   details, notifications, and install as an app. A new key each time, 20 wrong keys stop it, and a notification
@@ -225,11 +228,11 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. Latest, v3.0
-(`claudedroid-v3.0-arm64.apk`, SHA-256 `a62cca1f6a477f21dd52033346456c99b1e26e6b955782a099d53ee1e6cfdc21`):
+**Virus scan.** Every APK is checked before release. Latest, v3.1
+(`claudedroid-v3.1-arm64.apk`, SHA-256 `769cdc89aa33e5ce4d3a2235c2d760ffe84796d2d47bc7212ad866a2fc857427`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 66 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/a62cca1f6a477f21dd52033346456c99b1e26e6b955782a099d53ee1e6cfdc21)).
+- **VirusTotal:** 1 of 66 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/769cdc89aa33e5ce4d3a2235c2d760ffe84796d2d47bc7212ad866a2fc857427)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
@@ -250,5 +253,6 @@ You can also support the project for free by giving it a **star** on GitHub: [gi
 
 - Based on [termux-app](https://github.com/termux/termux-app), GPLv3 license: see [LICENSE.md](LICENSE.md)
   and the original README in [README-termux.md](README-termux.md).
+- Shizuku access: [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) (MIT).
 - Claude Code installer: [claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android) (MIT).
 - Unofficial project: not affiliated with Anthropic or Termux. Claude and Claude Code are trademarks of Anthropic.

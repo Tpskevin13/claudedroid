@@ -389,7 +389,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
         cardParams.bottomMargin = dp(8);
         card.setLayoutParams(cardParams);
 
-        boolean inApp = item.isQuestion() || item.isPlan();
+        boolean inApp = item.isQuestion() || item.isPlan() || item.isPower();
         TextView title = text(13, 0xFFF0A080);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setText(item.isQuestion() ? getString(R.string.claudedroid_widget_question)

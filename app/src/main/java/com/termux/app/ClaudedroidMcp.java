@@ -127,6 +127,8 @@ final class ClaudedroidMcp {
             }
             JSONObject phone = ClaudedroidPhone.serverConfig(context);
             if (phone != null) servers.put(ClaudedroidPhone.SERVER, phone);
+            JSONObject power = ClaudedroidPower.serverConfig(context); // never in --allowedTools: every command asks
+            if (power != null) servers.put(ClaudedroidPower.SERVER, power);
             if (servers.length() == 0) return arguments;
 
             File file = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/mcp.json");
@@ -228,7 +230,7 @@ final class ClaudedroidMcp {
             String newUrl = url.getText().toString().trim();
             List<Server> servers = list(activity);
             // Claude Code names its tools mcp__<name>__<tool>: letters, digits, - and _ only.
-            if (!newName.matches("[A-Za-z0-9_-]{1,40}") || ClaudedroidPhone.SERVER.equals(newName)) {
+            if (!newName.matches("[A-Za-z0-9_-]{1,40}") || ClaudedroidPhone.SERVER.equals(newName) || ClaudedroidPower.SERVER.equals(newName)) {
                 name.setError(activity.getString(R.string.claudedroid_mcp_bad_name));
                 return;
             }

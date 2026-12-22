@@ -36,6 +36,10 @@ android {
         implementation "io.noties.markwon:recycler:$markwonVersion"
         implementation 'com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava'
 
+        // Claudedroid: commands with the system shell's permissions, without root (Settings > Advanced access)
+        implementation "dev.rikka.shizuku:api:13.1.5"
+        implementation "dev.rikka.shizuku:provider:13.1.5"
+
         implementation project(":terminal-view")
         implementation project(":termux-shared")
     }
@@ -44,8 +48,8 @@ android {
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
         // Claudedroid: short versions (0.4, 0.5...). versionCode must grow on every release.
-        versionCode 145
-        versionName "3.0"
+        versionCode 146
+        versionName "3.1"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
@@ -169,6 +173,7 @@ android {
 
     buildFeatures {
         buildConfig true
+        aidl true // Claudedroid: ClaudedroidPowerService
     }
 
     // Claudedroid: proot, downloaded at build time (see downloadProot below), not kept in git.

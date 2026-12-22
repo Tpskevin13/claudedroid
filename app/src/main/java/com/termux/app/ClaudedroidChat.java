@@ -93,6 +93,8 @@ final class ClaudedroidChat {
 
         boolean isQuestion() { return ASK_TOOL.equals(toolName); }
         boolean isPlan() { return PLAN_TOOL.equals(toolName); }
+        /** A root or Shizuku command: read in full and answered in the chat screen only. */
+        boolean isPower() { return ClaudedroidPower.isTool(toolName); }
 
         Item(Type type, String text) {
             this.type = type;
@@ -685,6 +687,7 @@ final class ClaudedroidChat {
     void answerPermission(String requestId, boolean allow) {
         for (Item item : mItems)
             if (item.type == Type.PERMISSION && requestId.equals(item.requestId)) {
+                if (allow && item.isPower()) return; // only from the chat, where the whole command is shown
                 answerPermission(item, allow);
                 return;
             }
@@ -759,6 +762,7 @@ final class ClaudedroidChat {
     private void respond(Item item, boolean allow, @Nullable JSONObject updatedInput, @Nullable JSONArray always) {
         if (item.permission != PENDING) return;
         item.permission = allow ? ALLOWED : DENIED;
+        if (allow && item.isPower()) ClaudedroidPower.approve(item.toolName, item.input);
         // An approved plan ends plan mode in Claude Code: the mode button goes back to Ask.
         if (allow && item.isPlan()) {
             mMode = 0;
@@ -1384,6 +1388,8 @@ final class ClaudedroidChat {
             String toolName = request.optString("tool_name");
             JSONObject input = request.optJSONObject("input");
             String detail = describeTool(input);
+            // Root and Shizuku commands are shown whole, exactly as they will run.
+            if (ClaudedroidPower.isTool(toolName) && input != null) detail = input.optString("command");
             String plan = input != null ? input.optString("plan") : "";
             if (PLAN_TOOL.equals(toolName) && !plan.trim().isEmpty()) {
                 // The plan is the answer the user has to read: shown in full, as Markdown.
@@ -1393,13 +1399,13 @@ final class ClaudedroidChat {
                 detail = firstQuestion(input);
             }
             Item item = new Item(Type.PERMISSION, detail);
-            item.tool = toolName.startsWith(PHONE_TOOL) ? toolLabel(toolName) : request.optString("display_name", toolName);
+            item.tool = toolName.startsWith(PHONE_TOOL) || ClaudedroidPower.isTool(toolName) ? toolLabel(toolName) : request.optString("display_name", toolName);
             item.toolName = toolName;
             item.requestId = requestId;
             item.input = input;
             JSONArray suggestions = request.optJSONArray("permission_suggestions");
             if (suggestions != null && suggestions.length() > 0 && !request.optBoolean("suppress_always_allow_rule")
-                && !PLAN_TOOL.equals(toolName) && !ASK_TOOL.equals(toolName))
+                && !ClaudedroidPower.isTool(toolName) && !PLAN_TOOL.equals(toolName) && !ASK_TOOL.equals(toolName))
                 item.suggestions = suggestions;
             addItem(item);
             if (mListener == null) {
@@ -1407,7 +1413,7 @@ final class ClaudedroidChat {
                     : item.isPlan() ? com.termux.R.string.claudedroid_chat_plan_title : com.termux.R.string.claudedroid_chat_permission, item.tool);
                 // A question is answered in the app (it has options); the rest from the notification too.
                 ClaudedroidNotifications.notifyPermission(mContext, requestId, title,
-                    item.isPlan() ? plan : item.text.toString(), !item.isQuestion());
+                    item.isPlan() ? plan : item.text.toString(), !item.isQuestion() && !item.isPower());
             }
         } else {
             // Anything else (hooks, MCP) is not supported here: answer so Claude Code does not wait.
@@ -1504,6 +1510,7 @@ final class ClaudedroidChat {
 
     /** "mcp__phone__tap" → "Phone · tap", in the app's language; other tools keep their name. */
     private String toolLabel(String name) {
+        if (ClaudedroidPower.isTool(name)) return ClaudedroidPower.label(name);
         if (!name.startsWith(PHONE_TOOL)) {
             // A server of the panel: "mcp__github__create_issue" → "github · create_issue".
             if (name.startsWith("mcp__")) {

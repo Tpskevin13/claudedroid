@@ -1,0 +1,4 @@
+- New Advanced access page in Settings, off by default.
+- Root: on rooted phones, Claude can run commands as superuser.
+- Shizuku: without root, Claude can run commands with adb's permissions.
+- Each command is shown whole and waits for your OK in the chat.

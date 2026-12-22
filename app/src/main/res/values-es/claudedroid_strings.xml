@@ -504,7 +504,7 @@
     <string name="claudedroid_idea_project_next">¿Qué podría mejorar de este proyecto?</string>
     <string name="claudedroid_news_title">Novedades de Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Entendido</string>
-    <string name="claudedroid_news_text">- **Vos elegís cuándo se instala Claude Code**: la configuración inicial ahora pregunta antes de descargar nada. Elegí **Ahora no** para usar solo la terminal; la pregunta vuelve la próxima vez que abras la app.\n- ¿Ya lo tenías instalado? No cambia nada: la app abre en el chat como antes.\n- **Configuración más ordenada**: la primera pantalla muestra tu cuenta y una lista corta (Seguridad, Apariencia, Chat, Trabajo, Almacenamiento, Acerca de). Cada una abre su propia pantalla.</string>
+    <string name="claudedroid_news_text">- **Acceso avanzado** (Configuración): Claude puede ejecutar comandos del sistema, si vos querés.\n- **Con root**: comandos como superusuario, en celulares con Magisk, KernelSU o similar.\n- **Sin root**: comandos con los permisos de adb, mediante la app Shizuku.\n- Los dos vienen apagados, y cada comando espera tu OK en el chat.</string>
     <string name="claudedroid_message_read">Leer en voz alta</string>
     <string name="claudedroid_message_stop_reading">Dejar de leer</string>
     <string name="claudedroid_options_speak">Leer las respuestas en voz alta</string>
@@ -804,4 +804,31 @@
     <string name="claudedroid_page_storage_text">Archivos, copia de seguridad y restaurar</string>
     <string name="claudedroid_page_about">Acerca de</string>
     <string name="claudedroid_page_about_text">Claudedroid %1$s, Claude Code, guía, ayuda</string>
+
+    <!-- Advanced access: root and Shizuku -->
+    <string name="claudedroid_page_power">Acceso avanzado</string>
+    <string name="claudedroid_page_power_text">Root (superusuario) y Shizuku</string>
+    <string name="claudedroid_power_root_section">Para celulares con root</string>
+    <string name="claudedroid_power_root">Superusuario (root)</string>
+    <string name="claudedroid_power_root_text">Claude puede ejecutar comandos como root con su. Cada uno pregunta antes</string>
+    <string name="claudedroid_power_shizuku_section">Sin root</string>
+    <string name="claudedroid_power_shizuku">Shizuku</string>
+    <string name="claudedroid_power_shizuku_text">Claude puede ejecutar comandos con los permisos de adb. Cada uno pregunta antes</string>
+    <string name="claudedroid_power_status">Estado de Shizuku</string>
+    <string name="claudedroid_power_shizuku_unsupported">Necesita Android 7 o más nuevo</string>
+    <string name="claudedroid_power_shizuku_missing">Shizuku no está instalado</string>
+    <string name="claudedroid_power_shizuku_stopped">Shizuku no está iniciado</string>
+    <string name="claudedroid_power_shizuku_permission">Iniciado · falta autorizar a Claudedroid</string>
+    <string name="claudedroid_power_shizuku_ready">Iniciado y autorizado</string>
+    <string name="claudedroid_power_note">Claude muestra cada comando entero y espera tu OK en el chat. No hay \"permitir siempre\", y no se puede aprobar desde las notificaciones, el widget ni el enlace web.</string>
+    <string name="claudedroid_power_confirm_title">¿Activar el acceso avanzado?</string>
+    <string name="claudedroid_power_root_confirm">Con root se puede cambiar o borrar cualquier cosa del celular, incluso el sistema. Un comando equivocado puede hacerte perder tus datos o dejar el celular sin arrancar.\n\n• Claude pregunta antes de cada comando: leelo y rechazá lo que no entiendas.\n• Tu gestor de root (Magisk, KernelSU…) te va a pedir que permitas a Claudedroid. Ese permiso es para toda la app: los comandos de la terminal y la herramienta Bash de Claude también podrían usar su.\n• Para quitarlo del todo, apagá esto y sacá también a Claudedroid de tu gestor de root.</string>
+    <string name="claudedroid_power_shizuku_confirm">Con Shizuku, Claude puede hacer lo mismo que una computadora con adb: desinstalar o desactivar apps, cambiar ajustes del sistema, dar permisos, leer información del sistema.\n\n• Claude pregunta antes de cada comando: leelo y rechazá lo que no entiendas.\n• Lo que muestra un comando se envía a Claude, como el resto del chat.\n• Para quitarlo del todo, apagá esto y sacá también a Claudedroid de Shizuku.</string>
+    <string name="claudedroid_power_root_asking">Pidiendo root. Permití a Claudedroid en la ventana de tu gestor de root…</string>
+    <string name="claudedroid_power_root_none">Este celular no parece tener root (no existe el comando su). Podés usar Shizuku, que no necesita root.</string>
+    <string name="claudedroid_power_root_denied">No se otorgó root. Permití a Claudedroid en tu gestor de root (Magisk, KernelSU…) y probá de nuevo.</string>
+    <string name="claudedroid_power_shizuku_steps">Shizuku es una app gratuita que les da a otras apps los permisos de adb, sin root.\n\n1. Instalá Shizuku y abrila.\n2. Iniciala con la depuración inalámbrica (Android 11 o más nuevo) o desde una computadora; la app explica cómo.\n3. Volvé acá y activá esto.\n\nSin root, hay que iniciarla de nuevo cada vez que reiniciás el celular.</string>
+    <string name="claudedroid_power_shizuku_get">Conseguir Shizuku</string>
+    <string name="claudedroid_power_shizuku_open">Abrir Shizuku</string>
+    <string name="claudedroid_power_shizuku_denied">Shizuku no autorizó a Claudedroid</string>
 </resources>

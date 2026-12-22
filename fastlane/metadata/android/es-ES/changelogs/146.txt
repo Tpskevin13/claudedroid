@@ -1,0 +1,4 @@
+- Nueva página Acceso avanzado en Configuración, apagada por defecto.
+- Root: en celulares con root, Claude puede ejecutar comandos como superusuario.
+- Shizuku: sin root, Claude puede ejecutar comandos con los permisos de adb.
+- Cada comando se muestra entero y espera tu OK en el chat.

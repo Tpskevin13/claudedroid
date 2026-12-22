@@ -449,6 +449,8 @@ final class ClaudedroidWebLink {
                 return onMain(() -> {
                     ClaudedroidChat.Item item = chat.findPermission(id);
                     if (item == null) return "{\"ok\":false}";
+                    // Root and Shizuku commands are only allowed on the phone.
+                    if (item.isPower() && request.optBoolean("allow")) return "{\"ok\":false}";
                     if ("/api/permission".equals(path)) chat.answerPermission(item, request.optBoolean("allow"));
                     else if ("/api/choose".equals(path)) chat.chooseOption(item, request.optInt("question"), request.optString("label"));
                     else chat.sendAnswers(item);

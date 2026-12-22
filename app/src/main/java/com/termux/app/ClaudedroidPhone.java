@@ -121,12 +121,7 @@ final class ClaudedroidPhone {
     @Nullable
     static JSONObject serverConfig(Context context) throws JSONException {
         if (!isEnabled(context)) return null;
-        int port = ensureServer();
-        if (port <= 0) return null;
-        return new JSONObject()
-            .put("type", "http")
-            .put("url", "http://127.0.0.1:" + port + "/mcp")
-            .put("headers", new JSONObject().put("Authorization", "Bearer " + sToken));
+        return configFor("/mcp");
     }
 
     /** The phone tools that need no question: looking only, or all of them when the panel says so. */
@@ -138,6 +133,17 @@ final class ClaudedroidPhone {
     }
 
     // ---------------------------------------------------------------- server
+
+    /** The config of a server at a path of this one ({@link ClaudedroidPower} has its own), or null. */
+    @Nullable
+    static JSONObject configFor(String path) throws JSONException {
+        int port = ensureServer();
+        if (port <= 0) return null;
+        return new JSONObject()
+            .put("type", "http")
+            .put("url", "http://127.0.0.1:" + port + path)
+            .put("headers", new JSONObject().put("Authorization", "Bearer " + sToken));
+    }
 
     /** Starts the server once per run of the app. Returns its port, or -1. */
     private static synchronized int ensureServer() {
@@ -209,7 +215,7 @@ final class ClaudedroidPhone {
                 read += count;
             }
             JSONObject request = new JSONObject(new String(body, 0, read, StandardCharsets.UTF_8));
-            JSONObject answer = handle(request);
+            JSONObject answer = handle(request, requestLine.startsWith("POST " + ClaudedroidPower.PATH + " "));
             respond(out, answer == null ? 202 : 200, answer); // a notification gets no answer
         } catch (Exception e) {
             Logger.logDebug(LOG_TAG, "call: " + e.getMessage());
@@ -243,7 +249,7 @@ final class ClaudedroidPhone {
     // ---------------------------------------------------------------- MCP
 
     @Nullable
-    private static JSONObject handle(JSONObject request) throws JSONException {
+    private static JSONObject handle(JSONObject request, boolean power) throws JSONException {
         if (!request.has("id")) return null; // notifications/initialized and the like
         Object id = request.get("id");
         String method = request.optString("method");
@@ -255,17 +261,18 @@ final class ClaudedroidPhone {
                 result = new JSONObject()
                     .put("protocolVersion", params.optString("protocolVersion", "2025-06-18"))
                     .put("capabilities", new JSONObject().put("tools", new JSONObject()))
-                    .put("serverInfo", new JSONObject().put("name", "claudedroid-phone").put("version", BuildConfig.VERSION_NAME))
-                    .put("instructions", INSTRUCTIONS);
+                    .put("serverInfo", new JSONObject().put("name", power ? "claudedroid-power" : "claudedroid-phone").put("version", BuildConfig.VERSION_NAME))
+                    .put("instructions", power ? ClaudedroidPower.INSTRUCTIONS : INSTRUCTIONS);
                 break;
             case "ping":
                 result = new JSONObject();
                 break;
             case "tools/list":
-                result = new JSONObject().put("tools", tools());
+                result = new JSONObject().put("tools", power ? ClaudedroidPower.tools() : tools());
                 break;
             case "tools/call":
-                result = call(params.optString("name"), params.optJSONObject("arguments"));
+                result = power ? ClaudedroidPower.call(params.optString("name"), params.optJSONObject("arguments"))
+                    : call(params.optString("name"), params.optJSONObject("arguments"));
                 break;
             default:
                 return new JSONObject().put("jsonrpc", "2.0").put("id", id)
@@ -310,7 +317,7 @@ final class ClaudedroidPhone {
         return new JSONObject().put("type", "number").put("description", description);
     }
 
-    private static JSONObject tool(String name, String description, JSONObject properties, boolean readOnly, String... required)
+    static JSONObject tool(String name, String description, JSONObject properties, boolean readOnly, String... required)
         throws JSONException {
         JSONObject schema = new JSONObject().put("type", "object").put("properties", properties);
         if (required.length > 0) schema.put("required", new JSONArray(java.util.Arrays.asList(required)));
@@ -459,11 +466,11 @@ final class ClaudedroidPhone {
         return new JSONObject().put("type", "text").put("text", value);
     }
 
-    private static JSONObject ok(String value) throws JSONException {
+    static JSONObject ok(String value) throws JSONException {
         return new JSONObject().put("content", new JSONArray().put(text(value)));
     }
 
-    private static JSONObject error(String value) throws JSONException {
+    static JSONObject error(String value) throws JSONException {
         return ok(value).put("isError", true);
     }
 }

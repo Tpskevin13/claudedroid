@@ -39,7 +39,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     /** The page to show (SECTION_*); none: the list of pages. */
     static final String EXTRA_SECTION = "section";
     static final String SECTION_ACCOUNT = "account", SECTION_SECURITY = "security", SECTION_APPEARANCE = "appearance",
-        SECTION_CHAT = "chat", SECTION_WORK = "work", SECTION_STORAGE = "storage", SECTION_ABOUT = "about";
+        SECTION_CHAT = "chat", SECTION_WORK = "work", SECTION_STORAGE = "storage", SECTION_POWER = "power", SECTION_ABOUT = "about";
     private static final int REQUEST_SECTION = 1813;
     /** A page asks the list under it to close too (back to the chat). */
     private static final int RESULT_CLOSE = RESULT_FIRST_USER;
@@ -94,6 +94,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             return;
         }
         if (mAccountTitle != null) refreshAccount();
+        if (SECTION_POWER.equals(mSection)) rebuildPower(); // back from Shizuku or the root manager
         sShown = new java.lang.ref.WeakReference<>(this);
         if (mAppStatus != null && sWaitingPermission && sDownloadedApk != null && sDownloadedApk.isFile() && ClaudedroidUpdater.canInstall(this)) {
             mAppStatus.setText(R.string.claudedroid_update_ready);
@@ -235,6 +236,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             case SECTION_CHAT: buildChat(); break;
             case SECTION_WORK: buildWork(); break;
             case SECTION_STORAGE: buildStorage(); break;
+            case SECTION_POWER: buildPower(); break;
             default: buildAbout(); break;
         }
     }
@@ -257,6 +259,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         menuRow(R.drawable.claudedroid_ic_text, SECTION_CHAT, getString(R.string.claudedroid_page_chat_text));
         menuRow(R.drawable.claudedroid_ic_folder, SECTION_WORK, getString(R.string.claudedroid_page_work_text));
         menuRow(R.drawable.claudedroid_ic_storage, SECTION_STORAGE, getString(R.string.claudedroid_page_storage_text));
+        menuRow(R.drawable.claudedroid_ic_key, SECTION_POWER, getString(R.string.claudedroid_page_power_text));
 
         section(0);
         menuRow(R.drawable.claudedroid_ic_info, SECTION_ABOUT, getString(R.string.claudedroid_page_about_text, BuildConfig.VERSION_NAME));
@@ -274,6 +277,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             case SECTION_CHAT: return R.string.claudedroid_page_chat;
             case SECTION_WORK: return R.string.claudedroid_page_work;
             case SECTION_STORAGE: return R.string.claudedroid_page_storage;
+            case SECTION_POWER: return R.string.claudedroid_page_power;
             default: return R.string.claudedroid_page_about;
         }
     }
@@ -745,6 +749,148 @@ public class ClaudedroidSettingsActivity extends Activity {
                 .setNegativeButton(R.string.claudedroid_chat_cancel, null)
                 .show());
         delete.<TextView>findViewWithTag("title").setTextColor(ClaudedroidTheme.color(this, R.attr.cdError));
+    }
+
+    // ---------------------------------------------------------------- advanced access (root, Shizuku)
+
+    /** Set while Shizuku asks "allow Claudedroid?": it answers on a listener, not on onActivityResult. */
+    @Nullable private Runnable mRemoveShizukuListener;
+
+    private void buildPower() {
+        section(R.string.claudedroid_power_root_section);
+        toggle(R.drawable.claudedroid_ic_key, getString(R.string.claudedroid_power_root), getString(R.string.claudedroid_power_root_text),
+            ClaudedroidPower.isRootOn(this), on -> {
+                if (on) confirmPower(R.string.claudedroid_power_root_confirm, this::turnRootOn);
+                else ClaudedroidPower.setRootOn(this, false);
+                return !on; // on: only after the phone gives root
+            });
+
+        section(R.string.claudedroid_power_shizuku_section);
+        int state = ClaudedroidPower.shizukuState(this);
+        toggle(R.drawable.claudedroid_ic_plug, getString(R.string.claudedroid_power_shizuku), getString(R.string.claudedroid_power_shizuku_text),
+            ClaudedroidPower.isShizukuOn(this), on -> {
+                if (on) turnShizukuOn();
+                else ClaudedroidPower.setShizukuOn(this, false);
+                return !on;
+            });
+        row(R.drawable.claudedroid_ic_info, getString(R.string.claudedroid_power_status), getString(shizukuStatus(state)),
+            state == ClaudedroidPower.SHIZUKU_UNSUPPORTED || state == ClaudedroidPower.SHIZUKU_READY ? null
+                : state == ClaudedroidPower.SHIZUKU_NO_PERMISSION ? v -> turnShizukuOn() : v -> openShizuku());
+
+        TextView note = text(13, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
+        note.setText(R.string.claudedroid_power_note);
+        note.setPadding(dp(32), dp(16), dp(32), 0);
+        mList.addView(note);
+    }
+
+    private void rebuildPower() {
+        if (isFinishing() || isDestroyed()) return;
+        mList.removeAllViews();
+        build();
+    }
+
+    private int shizukuStatus(int state) {
+        switch (state) {
+            case ClaudedroidPower.SHIZUKU_UNSUPPORTED: return R.string.claudedroid_power_shizuku_unsupported;
+            case ClaudedroidPower.SHIZUKU_MISSING: return R.string.claudedroid_power_shizuku_missing;
+            case ClaudedroidPower.SHIZUKU_STOPPED: return R.string.claudedroid_power_shizuku_stopped;
+            case ClaudedroidPower.SHIZUKU_NO_PERMISSION: return R.string.claudedroid_power_shizuku_permission;
+            default: return R.string.claudedroid_power_shizuku_ready;
+        }
+    }
+
+    private void confirmPower(int messageRes, Runnable turnOn) {
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_power_confirm_title)
+            .setMessage(messageRes)
+            .setPositiveButton(R.string.claudedroid_phone_turn_on, (d, w) -> turnOn.run())
+            .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+            .show();
+    }
+
+    private void turnRootOn() {
+        AlertDialog progress = progressDialog(R.string.claudedroid_power_root_asking);
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            int result = ClaudedroidPower.checkRoot();
+            runOnUiThread(() -> {
+                if (result == ClaudedroidPower.ROOT_OK) ClaudedroidPower.setRootOn(app, true);
+                if (isFinishing() || isDestroyed()) return;
+                progress.dismiss();
+                rebuildPower();
+                if (result == ClaudedroidPower.ROOT_OK) return;
+                new AlertDialog.Builder(this)
+                    .setMessage(result == ClaudedroidPower.ROOT_NONE ? R.string.claudedroid_power_root_none : R.string.claudedroid_power_root_denied)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            });
+        }, "claudedroid-root-check").start();
+    }
+
+    private void turnShizukuOn() {
+        int state = ClaudedroidPower.shizukuState(this);
+        switch (state) {
+            case ClaudedroidPower.SHIZUKU_UNSUPPORTED:
+                Toast.makeText(this, shizukuStatus(state), Toast.LENGTH_LONG).show();
+                break;
+            case ClaudedroidPower.SHIZUKU_MISSING:
+            case ClaudedroidPower.SHIZUKU_STOPPED:
+                boolean missing = state == ClaudedroidPower.SHIZUKU_MISSING;
+                new AlertDialog.Builder(this)
+                    .setTitle(shizukuStatus(state))
+                    .setMessage(R.string.claudedroid_power_shizuku_steps)
+                    .setPositiveButton(missing ? R.string.claudedroid_power_shizuku_get : R.string.claudedroid_power_shizuku_open, (d, w) -> openShizuku())
+                    .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+                    .show();
+                break;
+            case ClaudedroidPower.SHIZUKU_NO_PERMISSION:
+                confirmPower(R.string.claudedroid_power_shizuku_confirm, this::askShizuku);
+                break;
+            default:
+                confirmPower(R.string.claudedroid_power_shizuku_confirm, () -> {
+                    ClaudedroidPower.setShizukuOn(this, true);
+                    rebuildPower();
+                });
+        }
+    }
+
+    /** Shizuku's own "allow Claudedroid?"; if the user allows it, the switch goes on. */
+    private void askShizuku() {
+        removeShizukuListener();
+        rikka.shizuku.Shizuku.OnRequestPermissionResultListener listener = (requestCode, result) -> {
+            if (requestCode != ClaudedroidPower.SHIZUKU_REQUEST) return;
+            runOnUiThread(() -> {
+                removeShizukuListener();
+                if (result == android.content.pm.PackageManager.PERMISSION_GRANTED) ClaudedroidPower.setShizukuOn(this, true);
+                else Toast.makeText(this, R.string.claudedroid_power_shizuku_denied, Toast.LENGTH_LONG).show();
+                rebuildPower();
+            });
+        };
+        mRemoveShizukuListener = () -> rikka.shizuku.Shizuku.removeRequestPermissionResultListener(listener);
+        try {
+            rikka.shizuku.Shizuku.addRequestPermissionResultListener(listener);
+            rikka.shizuku.Shizuku.requestPermission(ClaudedroidPower.SHIZUKU_REQUEST);
+        } catch (RuntimeException e) { // Shizuku ended in between
+            removeShizukuListener();
+            rebuildPower();
+        }
+    }
+
+    private void removeShizukuListener() {
+        if (mRemoveShizukuListener != null) mRemoveShizukuListener.run();
+        mRemoveShizukuListener = null;
+    }
+
+    @Override
+    protected void onDestroy() {
+        removeShizukuListener();
+        super.onDestroy();
+    }
+
+    private void openShizuku() {
+        Intent app = getPackageManager().getLaunchIntentForPackage(ClaudedroidPower.SHIZUKU_PACKAGE);
+        if (app != null) startActivity(app);
+        else openUrl(ClaudedroidPower.SHIZUKU_URL);
     }
 
     private String timeoutName(long ms) {

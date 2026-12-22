@@ -2420,8 +2420,10 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             detail.setText(item.text);
             detail.setTypeface(Typeface.MONOSPACE);
             detail.setTextIsSelectable(true);
-            detail.setMaxLines(8);
-            detail.setEllipsize(TextUtils.TruncateAt.END);
+            if (!item.isPower()) { // a root command is never approved half read
+                detail.setMaxLines(8);
+                detail.setEllipsize(TextUtils.TruncateAt.END);
+            }
             LinearLayout.LayoutParams detailParams = matchWidth();
             detailParams.topMargin = dp(6);
             card.addView(detail, detailParams);

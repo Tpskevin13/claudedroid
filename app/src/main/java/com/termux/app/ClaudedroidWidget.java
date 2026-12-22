@@ -178,13 +178,14 @@ public final class ClaudedroidWidget extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.claudedroid_widget_permission_title, ask);
         if (permission != null) {
             // Questions and plans are answered in the app; the buttons answer only when allowed.
-            boolean answerHere = !permission.isQuestion() && !permission.isPlan() && permission.requestId != null
+            boolean onlyInApp = permission.isQuestion() || permission.isPlan() || permission.isPower();
+            boolean answerHere = !onlyInApp && permission.requestId != null
                 && ClaudedroidSecurity.hasNotificationButtons(context) && !ClaudedroidSecurity.isLockOn(context);
             PendingIntent inApp = open(context, Intent.ACTION_MAIN, 0);
             views.setOnClickPendingIntent(R.id.claudedroid_widget_allow, answerHere
-                ? ClaudedroidChatReceiver.answer(context, permission.requestId, true) : permission.isQuestion() || permission.isPlan() ? inApp : ask);
+                ? ClaudedroidChatReceiver.answer(context, permission.requestId, true) : onlyInApp ? inApp : ask);
             views.setOnClickPendingIntent(R.id.claudedroid_widget_deny, answerHere
-                ? ClaudedroidChatReceiver.answer(context, permission.requestId, false) : permission.isQuestion() || permission.isPlan() ? inApp : ask);
+                ? ClaudedroidChatReceiver.answer(context, permission.requestId, false) : onlyInApp ? inApp : ask);
         }
         return views;
     }
