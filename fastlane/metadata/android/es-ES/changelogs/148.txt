@@ -1,0 +1,3 @@
+- Diagnóstico (Configuración): revisa Claude Code, tu cuenta, la conexión, la batería y más, con un botón para arreglar lo que falla.
+- Reportar un problema: prepara el informe sin tus datos privados. Lo leés antes de mandarlo.
+- Si Claude se corta en medio de una respuesta, la app te dice por qué cuando volvés.

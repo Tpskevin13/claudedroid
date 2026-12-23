@@ -80,6 +80,14 @@
             android:label="@string/application_name"
             android:theme="@style/Theme.Claudedroid.Install" />
 
+        <!-- Claudedroid: Settings > Diagnostics, and the problem report. -->
+        <activity
+            android:name=".app.ClaudedroidDiagnosticsActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:label="@string/application_name"
+            android:theme="@style/Theme.Claudedroid.Install" />
+
         <!-- Claudedroid: the automatic update (Settings > About), off until the user turns it on. -->
         <service
             android:name=".app.ClaudedroidUpdateJob"

@@ -256,6 +256,7 @@ final class ClaudedroidChat {
             sInstance.mProject = ClaudedroidProjects.current(context);
             ClaudedroidProjects.writeCurrentDir(sInstance.mProject);
             sInstance.load();
+            ClaudedroidDiagnostics.findCut(sInstance.mContext);
         }
         return sInstance;
     }
@@ -1011,6 +1012,7 @@ final class ClaudedroidChat {
         if (mBusy) {
             StringBuilder message = new StringBuilder(ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_chat_exited));
             for (String line : mStderrTail) message.append('\n').append(line);
+            if (ClaudedroidProcess.wasKilled(process)) ClaudedroidDiagnostics.saveCut(mContext, ClaudedroidDiagnostics.Cut.CLAUDE);
             addItem(new Item(Type.ERROR, message.toString()));
             setBusy(false);
             if (mListener == null) ClaudedroidNotifications.notifyReply(mContext, true, message.toString());
@@ -1615,6 +1617,7 @@ final class ClaudedroidChat {
         if (mBusy == busy) return;
         mBusy = busy;
         mVersion++;
+        ClaudedroidDiagnostics.setBusy(mContext, busy);
         // Keeps the app alive while Claude works, even with the screen off.
         ClaudedroidChatService.update(mContext);
         if (mListener != null) mListener.onBusyChanged(busy);

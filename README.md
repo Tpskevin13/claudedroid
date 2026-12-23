@@ -102,6 +102,8 @@ downloads them (Gradle task `downloadProot`), checks each one against a pinned S
 | `ClaudedroidLogin.java` | Login with `claude auth login` in the background, or an API key (`apiKeyHelper`) |
 | `ClaudedroidTools.java` | Optional tools installed with `apt-get` |
 | `ClaudedroidSettingsActivity.java` | Settings screen |
+| `ClaudedroidDiagnosticsActivity.java`, `ClaudedroidDiagnostics.java` | Diagnostics screen, and why an answer was cut off |
+| `ClaudedroidReport.java` | Problem report for GitHub, with private data taken out |
 | `ClaudedroidLocale.java` | App language (English / Spanish) |
 | `ClaudedroidProjects.java` | Projects: a folder and a chat each |
 | `ClaudedroidVoiceInput.java` | Voice input with Android speech recognition |
@@ -134,8 +136,10 @@ The **[wiki](https://github.com/Tpskevin13/claudedroid/wiki)** explains every fe
 - **[Customization](https://github.com/Tpskevin13/claudedroid/wiki/Customization):** themes, your own colors, your profile, RAM and CPU limit.
 - **[Backups](https://github.com/Tpskevin13/claudedroid/wiki/Backups):** keep a copy or move to another phone.
 - **[Root and Shizuku](https://github.com/Tpskevin13/claudedroid/wiki/Root-and-Shizuku):** system commands, each one with your OK. Optional, off by default.
+- **Diagnostics:** Settings checks Claude Code, your account, the connection, the battery and more, with a button to fix
+  what fails, and prepares a problem report without your private data.
 
-Something does not work? See [Troubleshooting](https://github.com/Tpskevin13/claudedroid/wiki/Troubleshooting).
+Something does not work? Start with **Settings → Diagnostics**, then see [Troubleshooting](https://github.com/Tpskevin13/claudedroid/wiki/Troubleshooting).
 
 ## Security
 
@@ -149,17 +153,17 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. Latest, v3.2
-(`claudedroid-v3.2-arm64.apk`, SHA-256 `23890533e9a5c42af5cf26f7a95c57d98b89fdef88b4c5b17bc1113b365749cc`):
+**Virus scan.** Every APK is checked before release. Latest, v3.3
+(`claudedroid-v3.3-arm64.apk`, SHA-256 `c92fb54c82ec5aac7edac335f99f51583ecfc221dd6240ed4f9485411ad2bdbf`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 58 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/23890533e9a5c42af5cf26f7a95c57d98b89fdef88b4c5b17bc1113b365749cc)).
+- **VirusTotal:** 1 of 66 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/c92fb54c82ec5aac7edac335f99f51583ecfc221dd6240ed4f9485411ad2bdbf)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
 (`assets/proot/` in the APK) to run Claude Code in a Linux environment without root. Some antivirus engines list
 proot as a tool that could be misused, because it lets programs act as if they were root inside their own folder;
-it does not give real root access, change the phone's system or reach other apps' data. The other 57 engines
+it does not give real root access, change the phone's system or reach other apps' data. The other 65 engines
 find nothing, and neither does Windows Defender. You can check that the file is the same one by comparing its SHA-256.
 
 ## Support

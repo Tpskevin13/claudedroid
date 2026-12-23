@@ -263,6 +263,8 @@ public class ClaudedroidSettingsActivity extends Activity {
         menuRow(R.drawable.claudedroid_ic_key, SECTION_POWER, getString(R.string.claudedroid_page_power_text));
 
         section(0);
+        row(R.drawable.claudedroid_ic_search, getString(R.string.claudedroid_diag_title), getString(R.string.claudedroid_diag_text),
+            v -> startActivity(new Intent(this, ClaudedroidDiagnosticsActivity.class)));
         menuRow(R.drawable.claudedroid_ic_info, SECTION_ABOUT, getString(R.string.claudedroid_page_about_text, BuildConfig.VERSION_NAME));
     }
 
@@ -398,7 +400,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         row(R.drawable.claudedroid_ic_book, getString(R.string.claudedroid_settings_guide), GUIDE_URL.replace("https://", ""), v -> openUrl(GUIDE_URL));
         row(R.drawable.claudedroid_ic_code, getString(R.string.claudedroid_settings_source), REPO_URL.replace("https://", ""), v -> openUrl(REPO_URL));
         row(R.drawable.claudedroid_ic_report, getString(R.string.claudedroid_settings_report), getString(R.string.claudedroid_settings_report_text),
-            v -> openUrl(REPO_URL + "/issues/new"));
+            v -> startActivity(new Intent(this, ClaudedroidDiagnosticsActivity.class)));
         row(R.drawable.claudedroid_ic_license, getString(R.string.claudedroid_settings_licenses), getString(R.string.claudedroid_settings_licenses_text),
             v -> openUrl(REPO_URL + "#license-and-credits"));
         row(R.drawable.claudedroid_ic_heart, getString(R.string.claudedroid_settings_support), getString(R.string.claudedroid_settings_support_text),

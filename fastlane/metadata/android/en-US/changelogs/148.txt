@@ -1,0 +1,3 @@
+- Diagnostics (Settings): checks Claude Code, your account, the connection, the battery and more, with a button to fix what fails.
+- Report a problem: prepares the report without your private data. You read it before sending it.
+- If Claude is cut off in the middle of an answer, the app tells you why when you come back.

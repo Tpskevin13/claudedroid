@@ -792,7 +792,21 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             }, () -> ClaudedroidNews.markSeen(this)); // the tour already tells what there is
             return;
         }
-        ClaudedroidNews.showIfUpdated(this);
+        if (!showCut()) ClaudedroidNews.showIfUpdated(this);
+    }
+
+    /** The last answer was cut off: says why, once, and offers Diagnostics. Returns whether there was something to say. */
+    private boolean showCut() {
+        ClaudedroidDiagnostics.Cut cut = ClaudedroidDiagnostics.takeUnseenCut(this);
+        if (cut == null) return false;
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_cut_title)
+            .setMessage(getString(cut.text) + "\n\n" + getString(R.string.claudedroid_cut_message))
+            .setPositiveButton(R.string.claudedroid_cut_open, (dialog, which) ->
+                startActivity(new Intent(this, ClaudedroidDiagnosticsActivity.class)))
+            .setNegativeButton(R.string.claudedroid_news_ok, null)
+            .show();
+        return true;
     }
 
     // ---------------------------------------------------------------- ideas to start with
@@ -1731,6 +1745,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     public void onBusyChanged(boolean busy) {
         updateBusy();
         if (!busy) {
+            showCut();
             updateUsage(); // the turn's tokens and cost arrived with its end
             if (ClaudedroidOptions.isVibrate(this)) vibrate();
             if (ClaudedroidOptions.isSpeak(this)) speakLastAnswer();

@@ -97,6 +97,11 @@ final class ClaudedroidProcess {
         return thread;
     }
 
+    /** It ended with SIGKILL (128 + 9): Android does that to save memory or battery. */
+    static boolean wasKilled(Process process) {
+        return !isAlive(process) && process.exitValue() == 137;
+    }
+
     private static boolean isAlive(Process process) {
         try {
             process.exitValue();
