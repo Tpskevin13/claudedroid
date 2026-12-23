@@ -99,7 +99,8 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
         }
         setContentView(R.layout.activity_claudedroid_quick_ask);
         mChat = ClaudedroidChat.get(this);
-        mMarkwon = Markwon.create(this);
+        mMarkwon = Markwon.builder(this)
+            .usePlugin(ClaudedroidFileLinks.plugin(this, () -> mChat.getProject().getDirectory())).build();
 
         mScrim = findViewById(R.id.claudedroid_quick_scrim);
         mCard = findViewById(R.id.claudedroid_quick_card);
@@ -116,7 +117,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
         findViewById(R.id.claudedroid_quick_close).setOnClickListener(v -> close());
         findViewById(R.id.claudedroid_quick_open).setOnClickListener(v -> openApp());
         mSend.setOnClickListener(v -> {
-            if (mChat.isBusy()) mChat.interrupt();
+            if (stops()) mChat.interrupt();
             else send();
         });
         mInput.setOnEditorActionListener((v, actionId, event) -> {
@@ -126,6 +127,11 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
         });
         mVoice = new ClaudedroidVoiceInput(this, mInput, findViewById(R.id.claudedroid_quick_mic),
             findViewById(R.id.claudedroid_quick_pulse));
+        mInput.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
+            @Override public void afterTextChanged(android.text.Editable text) { updateSend(); }
+        });
         fillTips();
 
         // The card rises from the bottom while the home screen darkens.
@@ -201,11 +207,23 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
 
     // ---------------------------------------------------------------- actions
 
+    /** The button stops Claude, unless there is something written: then it is sent, or queued. */
+    private boolean stops() {
+        return mChat.isBusy() && mInput.getText().toString().trim().isEmpty();
+    }
+
+    private void updateSend() {
+        boolean stop = stops();
+        mSend.setImageResource(stop ? R.drawable.claudedroid_ic_stop : R.drawable.claudedroid_ic_send);
+        mSend.setContentDescription(getString(stop ? R.string.claudedroid_widget_stop
+            : mChat.isBusy() ? R.string.claudedroid_queue_add : R.string.claudedroid_chat_send));
+    }
+
     private void send() {
         String text = mInput.getText().toString().trim();
-        if (text.isEmpty() || mChat.isBusy()) return;
+        if (text.isEmpty()) return;
         mVoice.cancel();
-        mChat.send(text, new ArrayList<>(), new ArrayList<>());
+        mChat.sendOrQueue(text, new ArrayList<>(), new ArrayList<>());
         mInput.setText("");
         render();
     }
@@ -267,6 +285,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
     @Override public void onBusyChanged(boolean busy) { scheduleRender(); }
     @Override public void onCleared() { scheduleRender(); }
     @Override public void onModelsChanged() {}
+    @Override public void onStatusChanged() { scheduleRender(); }
 
     private void scheduleRender() {
         mHandler.removeCallbacks(mRender);
@@ -279,9 +298,10 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
     private void render() {
         boolean busy = mChat.isBusy();
         mSpinner.setVisibility(busy ? View.VISIBLE : View.INVISIBLE);
-        mStatus.setText(busy ? getString(R.string.claudedroid_widget_status_working) + "…" : mChat.getProject().name);
-        mSend.setImageResource(busy ? R.drawable.claudedroid_ic_stop : R.drawable.claudedroid_ic_send);
-        mSend.setContentDescription(getString(busy ? R.string.claudedroid_widget_stop : R.string.claudedroid_chat_send));
+        List<ClaudedroidChat.Queued> queue = mChat.getQueue();
+        mStatus.setText(!queue.isEmpty() ? getString(R.string.claudedroid_queue_chip, queue.get(0).label())
+            : busy ? getString(R.string.claudedroid_widget_status_working) + "…" : mChat.getProject().name);
+        updateSend();
 
         List<ClaudedroidChat.Item> items = mChat.getItems();
         int start = -1;
@@ -345,8 +365,10 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
                 if (item.text.toString().trim().isEmpty()) return null;
                 TextView text = text(14, 0xFFF2EFE9);
                 text.setLineSpacing(0, 1.15f);
-                mMarkwon.setMarkdown(text, item.text.toString().trim());
                 text.setTextIsSelectable(true);
+                text.setMovementMethod(ClaudedroidFileLinks.TapMovement.get()); // after: selecting has its own
+                ClaudedroidFileLinks.show(this, mMarkwon, text, ClaudedroidChat.shortenPath(item.text.toString().trim()),
+                    mChat.getProject().getDirectory());
                 LinearLayout.LayoutParams params = wrap();
                 params.bottomMargin = dp(8);
                 text.setLayoutParams(params);

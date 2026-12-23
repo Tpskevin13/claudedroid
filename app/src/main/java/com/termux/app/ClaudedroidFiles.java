@@ -65,8 +65,19 @@ final class ClaudedroidFiles {
         sheet.show();
     }
 
+    /** From a message: a folder opens in the browser, a file asks what to do. */
+    static void openAny(Activity activity, File file) {
+        if (file.isDirectory()) show(activity, file);
+        else if (file.isFile()) chooseAction(activity, file);
+        else Toast.makeText(activity, R.string.claudedroid_files_missing, Toast.LENGTH_LONG).show();
+    }
+
     private static void chooseAction(Activity activity, File file) {
-        new ClaudedroidSheet(activity, file.getName())
+        ClaudedroidSheet sheet = new ClaudedroidSheet(activity, file.getName());
+        if (ClaudedroidWebActivity.canPreview(file))
+            sheet.option(activity.getString(R.string.claudedroid_files_preview), null, false, () -> ClaudedroidWebActivity.open(activity, file))
+                .icon(R.drawable.claudedroid_ic_screen);
+        sheet
             .option(activity.getString(R.string.claudedroid_files_open), null, false, () -> open(activity, file, Intent.ACTION_VIEW))
             .icon(R.drawable.claudedroid_ic_file)
             .option(activity.getString(R.string.claudedroid_message_share), null, false, () -> open(activity, file, Intent.ACTION_SEND))
@@ -74,7 +85,7 @@ final class ClaudedroidFiles {
             .show();
     }
 
-    private static void open(Activity activity, File file, String action) {
+    static void open(Activity activity, File file, String action) {
         Uri uri;
         try {
             uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".claudedroid.camera", systemPath(activity, file));
@@ -106,7 +117,7 @@ final class ClaudedroidFiles {
     }
 
     /** By extension; code and other text files open as text. */
-    private static String mimeType(File file) {
+    static String mimeType(File file) {
         String name = file.getName();
         int dot = name.lastIndexOf('.');
         String extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);

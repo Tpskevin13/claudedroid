@@ -221,7 +221,7 @@
       <a class="btn" href="https://github.com/Tpskevin13/claudedroid">Source code</a>
     </div>
     <p class="release-info" id="release-info">Latest release on GitHub</p>
-    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v3.3: Windows Defender found no threats. <a href="#security">Details</a></p>
+    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v3.4: Windows Defender found no threats. <a href="#security">Details</a></p>
   </header>
 
   <!-- What it is -->
@@ -364,6 +364,7 @@
       <div class="card"><h3>Phone control</h3><p>Optional, off by default: from the chat's session panel, Claude can see the screen, tap, swipe, type and open apps when you ask. Each action asks first, it does nothing while the phone is locked, and a notification with Stop stays while it is on.</p></div>
       <div class="card"><h3>Advanced access</h3><p>Optional, off by default: Claude can run system commands, as root on rooted phones or with adb's permissions through Shizuku, without root. Each command is shown whole and waits for your OK.</p></div>
       <div class="card"><h3>Usage and options</h3><p>Settings can show the chat's tokens and cost under the project name, change the text size, send with Enter, keep the screen on while Claude works, vibrate when it ends and free the space used by attachments.</p></div>
+      <div class="card"><h3>Long commands and files</h3><p>What Claude leaves running goes on after its answer and with the screen off, for up to a day: watch its output live and get a notification when it ends. Tap a file to preview it, and queue your next message while Claude answers.</p></div>
       <div class="card"><h3>Diagnostics and reports</h3><p>Settings → Diagnostics checks Claude Code, your account, the connection, the battery, notifications and storage, with a <strong>Fix</strong> button on what fails. <strong>Report a problem</strong> prepares a report without your private data, for you to read before sending. If Claude is cut off in the middle of an answer, the app tells you why.</p></div>
       <div class="card"><h3>Settings</h3><p>At the bottom of the side menu: account and log out, theme, language, projects, tools, terminal and about.</p></div>
       <div class="card"><h3>Shortcuts</h3><p>Long-press the app icon for <strong>New chat</strong>, <strong>Settings</strong> and <strong>Terminal</strong>.</p></div>
@@ -473,8 +474,8 @@ cd claudedroid
     <ul style="color:var(--muted)">
       <li>It asks before running commands or editing files unless you change its permission settings. Read what it wants to do before approving.</li>
       <li>With the storage permission it can reach your shared files (photos, downloads…). Do not grant it if you do not need it.</li>
-      <li><strong>Virus scan:</strong> every APK is checked before release. v3.3 (SHA-256 <code style="word-break:break-all">c92fb54c82ec5aac7edac335f99f51583ecfc221dd6240ed4f9485411ad2bdbf</code>): Windows Defender found no threats. On <a href="https://www.virustotal.com/gui/file/c92fb54c82ec5aac7edac335f99f51583ecfc221dd6240ed4f9485411ad2bdbf">VirusTotal</a>, 1 of 66 antivirus engines flag it.</li>
-      <li><strong>About that one detection:</strong> Dr.Web names it <code>Tool.Linux.Proot.1</code>, a "tool" (hacktool) label, not a virus or malware. It is <a href="https://github.com/termux/proot">proot</a>, the open-source program from Termux that Claudedroid includes to run Claude Code in a Linux environment without root. Some engines list it as a tool that could be misused, because it lets programs act as if they were root inside their own folder; it does not give real root access, change the phone's system or reach other apps' data. The other 65 engines find nothing.</li>
+      <li><strong>Virus scan:</strong> every APK is checked before release. v3.4 (SHA-256 <code style="word-break:break-all">610c572d630f775e199566ddbd529ed53e02c43e062103e1250c4c6c7236587c</code>): Windows Defender found no threats. On <a href="https://www.virustotal.com/gui/file/610c572d630f775e199566ddbd529ed53e02c43e062103e1250c4c6c7236587c">VirusTotal</a>, 1 of 64 antivirus engines flag it.</li>
+      <li><strong>About that one detection:</strong> Dr.Web names it <code>Tool.Linux.Proot.1</code>, a "tool" (hacktool) label, not a virus or malware. It is <a href="https://github.com/termux/proot">proot</a>, the open-source program from Termux that Claudedroid includes to run Claude Code in a Linux environment without root. Some engines list it as a tool that could be misused, because it lets programs act as if they were root inside their own folder; it does not give real root access, change the phone's system or reach other apps' data. The other 63 engines find nothing.</li>
       <li><strong>Signing:</strong> from v2.2 every APK is signed with Claudedroid's own key and is not debuggable, so other apps cannot pose as an update and a computer with debugging on cannot read the app's files. Certificate SHA-256: <code style="word-break:break-all">52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be</code>.</li>
       <li>Extra access (Termux:API, ADB) gives it control over more of your phone. Read the <a href="https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone">security notes of claude-code-android</a> first.</li>
     </ul>
@@ -491,7 +492,7 @@ cd claudedroid
     <h2>FAQ</h2>
     <details>
       <summary>Why does one antivirus flag Claudedroid?</summary>
-      <div class="body"><p>On <a href="https://www.virustotal.com/gui/file/c92fb54c82ec5aac7edac335f99f51583ecfc221dd6240ed4f9485411ad2bdbf">VirusTotal</a>, 1 of 66 engines (Dr.Web) flags v3.3 as <code>Tool.Linux.Proot.1</code>. That is <a href="https://github.com/termux/proot">proot</a>, the open-source program Claudedroid uses to run Claude Code in a Linux environment without root. Dr.Web lists it as a tool that could be misused, not as a virus; it cannot give real root access or reach other apps. See <a href="#security">Security</a>.</p></div>
+      <div class="body"><p>On <a href="https://www.virustotal.com/gui/file/610c572d630f775e199566ddbd529ed53e02c43e062103e1250c4c6c7236587c">VirusTotal</a>, 1 of 64 engines (Dr.Web) flags v3.4 as <code>Tool.Linux.Proot.1</code>. That is <a href="https://github.com/termux/proot">proot</a>, the open-source program Claudedroid uses to run Claude Code in a Linux environment without root. Dr.Web lists it as a tool that could be misused, not as a virus; it cannot give real root access or reach other apps. See <a href="#security">Security</a>.</p></div>
     </details>
     <details>
       <summary>Is this an official Anthropic app?</summary>

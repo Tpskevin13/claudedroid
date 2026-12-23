@@ -507,7 +507,7 @@
     <string name="claudedroid_idea_project_next">What could I improve in this project?</string>
     <string name="claudedroid_news_title">New in Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Got it</string>
-    <string name="claudedroid_news_text">- **Diagnostics** (Settings): checks Claude Code, your account, the connection, the battery and more, with a button to fix what fails.\n- **Report a problem**: prepares the report without your private data. You read it before sending it.\n- **If Claude is cut off** in the middle of an answer, the app tells you why when you come back.</string>
+    <string name="claudedroid_news_text">- **Commands no longer cut off**: what Claude leaves running goes on after its answer and with the screen off, for up to a day. You can watch what it writes, and a notification tells you when it ends.\n- **Tap a file to open it**, with a preview for pages, pictures, Markdown and code. What Claude creates or edits has an Open button.\n- **Queue messages**: write the next one while Claude answers.</string>
     <string name="claudedroid_message_read">Read aloud</string>
     <string name="claudedroid_message_stop_reading">Stop reading</string>
     <string name="claudedroid_options_speak">Read answers aloud</string>
@@ -578,7 +578,6 @@
     <string name="claudedroid_notification_reply_action">Reply</string>
     <string name="claudedroid_notification_reply_hint">Write to Claude</string>
     <string name="claudedroid_notification_reply_sent">Sent to Claude</string>
-    <string name="claudedroid_notification_reply_busy">Not sent: Claude is working on something else</string>
     <string name="claudedroid_instructions_title">Instructions for Claude</string>
     <string name="claudedroid_instructions_general">Instructions for every chat</string>
     <string name="claudedroid_instructions_none">None · rules Claude always follows here</string>
@@ -732,6 +731,18 @@
     <string name="claudedroid_tasks_output">See the output</string>
     <string name="claudedroid_tasks_no_output">No output yet.</string>
     <string name="claudedroid_tasks_stop">Stop</string>
+    <string name="claudedroid_tasks_cut">Claude Code closed, and with it the commands it had in the background. Send a message to continue.</string>
+    <string name="claudedroid_tasks_end">Commands Claude started are still running in this chat. Leaving it stops them.</string>
+    <string name="claudedroid_tasks_end_continue">Stop them and go on</string>
+    <string name="claudedroid_files_missing">That file is no longer there.</string>
+    <string name="claudedroid_files_preview">Preview</string>
+    <string name="claudedroid_files_cut">(Only the beginning is shown.)</string>
+    <string name="claudedroid_queue_chip">Queued: %1$s</string>
+    <string name="claudedroid_queue_add">Queue the message</string>
+    <string name="claudedroid_queue_send">Send now</string>
+    <string name="claudedroid_queue_remove">Remove from the queue</string>
+    <string name="claudedroid_tasks_done">Command finished</string>
+    <string name="claudedroid_tasks_failed">Command failed</string>
     <string name="claudedroid_rewind_title">Undo changes from here</string>
     <string name="claudedroid_rewind_text">Files go back to how they were before this message</string>
     <string name="claudedroid_rewind_cannot">Claude Code has no copy of the files from before this message (only messages sent since v2.8 can be undone).</string>

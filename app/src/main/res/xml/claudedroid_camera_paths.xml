@@ -6,5 +6,6 @@
     <cache-path name="updates" path="updates/" />
     <cache-path name="exports" path="exports/" />
     <files-path name="home" path="home/" />
+    <files-path name="usr" path="usr/" />
     <external-path name="shared" path="." />
 </paths>

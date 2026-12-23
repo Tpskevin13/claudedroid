@@ -91,12 +91,14 @@ downloads them (Gradle task `downloadProot`), checks each one against a pinned S
 | `ClaudedroidChatActivity.java`, `ClaudedroidChat.java` | Chat screen: runs `claude -p` in stream-json mode, saves the chat in `~/.claudedroid/chat.json` and earlier chats in `~/.claudedroid/history` |
 | `ClaudedroidImages.java` | Pictures for the chat (camera, gallery, Share): scaled to 1568 px in `~/.claudedroid/attachments` |
 | `ClaudedroidToolDetail.java` | What a tool call did: edits as a diff, commands with their output |
+| `ClaudedroidTaskOutput.java` | Live output of a command that is running |
+| `ClaudedroidFileLinks.java` | File names in the chat that open with a tap |
 | `ClaudedroidProcess.java` | Starts Termux programs without a terminal, inside proot |
 | `ClaudedroidSetupActivity.java` | First-run setup: theme, login, tools (also from the chat menu) |
 | `ClaudedroidTheme.java`, `res/values/claudedroid_styles.xml` | The eight themes (four with a gradient background), also applied to the terminal and Claude Code |
 | `ClaudedroidStyle.java` | Code injection: reads `~/.claudedroid/style.json` and recolors the app's screens |
 | `ClaudedroidSchedule.java`, `ClaudedroidScheduleService.java` | Scheduled tasks: an alarm runs `claude -p` in the project and keeps the answer as a chat |
-| `ClaudedroidWebActivity.java` | View the web: finds the servers Claude started and the project's `index.html` pages, and opens them in the app |
+| `ClaudedroidWebActivity.java` | View the web: finds the servers Claude started and the project's `index.html` pages, and opens them in the app; also the preview of files |
 | `ClaudedroidAskActivity.java` | "Ask Claude" in the text selection menu and the phone assistant, opening the floating panel |
 | `ClaudedroidUpdater.java`, `ClaudedroidUpdateJob.java` | App updates: download checked with SHA-256, optional automatic check on Wi-Fi |
 | `ClaudedroidLogin.java` | Login with `claude auth login` in the background, or an API key (`apiKeyHelper`) |
@@ -125,7 +127,8 @@ downloads them (Gradle task `downloadProot`), checks each one against a pinned S
 The **[wiki](https://github.com/Tpskevin13/claudedroid/wiki)** explains every feature step by step, in [English](https://github.com/Tpskevin13/claudedroid/wiki) and [Spanish](https://github.com/Tpskevin13/claudedroid/wiki/Inicio).
 
 - **[Chat](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat):** Allow / Deny, three modes (Ask first, Auto-edit, Plan), models, voice, pictures and files,
-  undo changes, notifications, home screen widget and "Ask Claude" from any app.
+  undo changes, notifications, home screen widget and "Ask Claude" from any app. Commands keep running in the background
+  with live output, files open with a tap, and messages can wait in a queue.
 - **[Projects and files](https://github.com/Tpskevin13/claudedroid/wiki/Projects-and-Files):** a folder with its own chats for each thing, and a view of the web pages Claude makes.
 - **From other devices:** a [web link](https://github.com/Tpskevin13/claudedroid/wiki/Web-Link) with the same chats in any browser,
   [Remote Control](https://github.com/Tpskevin13/claudedroid/wiki/Remote-Control) from claude.ai/code, or [your computer's Claude](https://github.com/Tpskevin13/claudedroid/wiki/Use-from-Computer)
@@ -153,17 +156,17 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. Latest, v3.3
-(`claudedroid-v3.3-arm64.apk`, SHA-256 `c92fb54c82ec5aac7edac335f99f51583ecfc221dd6240ed4f9485411ad2bdbf`):
+**Virus scan.** Every APK is checked before release. Latest, v3.4
+(`claudedroid-v3.4-arm64.apk`, SHA-256 `610c572d630f775e199566ddbd529ed53e02c43e062103e1250c4c6c7236587c`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 66 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/c92fb54c82ec5aac7edac335f99f51583ecfc221dd6240ed4f9485411ad2bdbf)).
+- **VirusTotal:** 1 of 64 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/610c572d630f775e199566ddbd529ed53e02c43e062103e1250c4c6c7236587c)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
 (`assets/proot/` in the APK) to run Claude Code in a Linux environment without root. Some antivirus engines list
 proot as a tool that could be misused, because it lets programs act as if they were root inside their own folder;
-it does not give real root access, change the phone's system or reach other apps' data. The other 65 engines
+it does not give real root access, change the phone's system or reach other apps' data. The other 63 engines
 find nothing, and neither does Windows Defender. You can check that the file is the same one by comparing its SHA-256.
 
 ## Support

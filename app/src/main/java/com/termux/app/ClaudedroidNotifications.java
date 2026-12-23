@@ -39,6 +39,7 @@ final class ClaudedroidNotifications {
     private static final int UPDATE_ID = 1707;
     static final int SCHEDULE_ID = 1708;
     private static final int SCHEDULE_DONE_ID = 1709;
+    private static final int TASK_END_ID = 1710;
 
     private ClaudedroidNotifications() {}
 
@@ -165,6 +166,29 @@ final class ClaudedroidNotifications {
             .build();
     }
 
+    /** Claude answered, but commands it started are still running. */
+    static Notification tasks(Context context, java.util.List<ClaudedroidChat.Task> tasks) {
+        createChannels(context);
+        StringBuilder names = new StringBuilder();
+        for (ClaudedroidChat.Task task : tasks)
+            names.append(names.length() > 0 ? " · " : "").append(task.description.isEmpty() ? task.type : task.description);
+        return new NotificationCompat.Builder(context, CHANNEL_WORKING)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(ClaudedroidLocale.getString(context, R.string.claudedroid_tasks_title))
+            .setContentText(names)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(resumeApp(context))
+            .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_tasks_stop), ClaudedroidChatReceiver.stopTasks(context))
+            .build();
+    }
+
+    /** A long command in the background ended, with the end of its output. */
+    static void notifyTaskEnd(Context context, boolean failed, String text) {
+        notify(context, TASK_END_ID, chat(context, ClaudedroidLocale.getString(context,
+            failed ? R.string.claudedroid_tasks_failed : R.string.claudedroid_tasks_done), text).build());
+    }
+
     static void notifyReply(Context context, boolean error, String text) {
         String title = ClaudedroidLocale.getString(context, error ? R.string.claudedroid_notification_error : R.string.claudedroid_notification_reply);
         NotificationCompat.Builder builder = chat(context, title, text);
@@ -183,9 +207,8 @@ final class ClaudedroidNotifications {
     }
 
     /** After a reply from the notification: it went to Claude (sent), or Claude was busy. */
-    static void notifyReplySent(Context context, boolean sent, String text) {
-        notify(context, REPLY_ID, chat(context, ClaudedroidLocale.getString(context,
-            sent ? R.string.claudedroid_notification_reply_sent : R.string.claudedroid_notification_reply_busy), text)
+    static void notifyReplySent(Context context, String text) {
+        notify(context, REPLY_ID, chat(context, ClaudedroidLocale.getString(context, R.string.claudedroid_notification_reply_sent), text)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setTimeoutAfter(4000)
@@ -271,6 +294,7 @@ final class ClaudedroidNotifications {
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
         manager.cancel(REPLY_ID);
         manager.cancel(PERMISSION_ID);
+        manager.cancel(TASK_END_ID);
     }
 
     // ---------------------------------------------------------------- login

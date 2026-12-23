@@ -1,0 +1,3 @@
+- Los comandos ya no se cortan: lo que Claude deja corriendo sigue después de su respuesta y con la pantalla apagada, hasta un día. Podés ver lo que escribe, y una notificación te avisa cuando termina.
+- Tocá un archivo para abrirlo, con vista previa de páginas, imágenes, Markdown y código. Lo que Claude crea o edita tiene un botón Abrir.
+- Mensajes en cola: escribí el siguiente mientras Claude responde.

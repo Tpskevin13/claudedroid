@@ -36,7 +36,8 @@ import java.util.TreeSet;
 /**
  * Claudedroid: shows the page Claude is making, inside the app. {@link #choose} lists the local
  * servers this app runs (Claude's "npm run dev", "python -m http.server"...) and the project's
- * index.html files; the page opens in a WebView with reload and "open in the browser".
+ * index.html files; the page opens in a WebView with reload and "open in the browser". It is also
+ * the preview of a single file: pages and pictures in the WebView, Markdown and code as text.
  */
 public final class ClaudedroidWebActivity extends Activity {
 
@@ -44,7 +45,15 @@ public final class ClaudedroidWebActivity extends Activity {
     /** Where a built or plain site usually has its first page. */
     private static final String[] PAGES = {"index.html", "dist/index.html", "build/index.html", "public/index.html", "out/index.html", "docs/index.html"};
 
-    private WebView mWeb;
+    private static final String EXTRA_FILE = "file";
+    /** A longer text would make the screen slow. */
+    private static final int MAX_TEXT = 200_000;
+
+    /** Null when the file is shown as text ({@link #mText}). */
+    @Nullable private WebView mWeb;
+    @Nullable private TextView mText;
+    /** Set in the preview of a file. */
+    @Nullable private File mFile;
     private TextView mTitle;
 
     /** A sheet with the running servers and the project's pages (or a note when there are none). */
@@ -87,6 +96,32 @@ public final class ClaudedroidWebActivity extends Activity {
             }
         }
         return pages;
+    }
+
+    /** Preview of a file of any kind {@link #canPreview} accepts. */
+    static void open(Context context, File file) {
+        context.startActivity(new Intent(context, ClaudedroidWebActivity.class)
+            .putExtra(EXTRA_URL, Uri.fromFile(file).toString()).putExtra(EXTRA_FILE, file.getAbsolutePath()));
+    }
+
+    static boolean canPreview(File file) {
+        return isWeb(file) || isText(file);
+    }
+
+    private static boolean isWeb(File file) {
+        return file.getName().toLowerCase(java.util.Locale.ROOT).matches(".*\\.(html?|png|jpe?g|gif|webp|bmp|svg)");
+    }
+
+    /** By what is inside, not by its extension: there are no zero bytes in a text. */
+    private static boolean isText(File file) {
+        byte[] start = new byte[4096];
+        try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
+            int count = in.read(start);
+            for (int i = 0; i < count; i++) if (start[i] == 0) return false;
+            return !new String(start, 0, Math.max(count, 0), java.nio.charset.StandardCharsets.ISO_8859_1).startsWith("%PDF");
+        } catch (java.io.IOException e) {
+            return false;
+        }
     }
 
     static void open(Context context, String url) {
@@ -135,6 +170,8 @@ public final class ClaudedroidWebActivity extends Activity {
             finish();
             return;
         }
+        String path = getIntent().getStringExtra(EXTRA_FILE);
+        if (path != null) mFile = new File(path);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setFitsSystemWindows(true);
@@ -149,17 +186,38 @@ public final class ClaudedroidWebActivity extends Activity {
         mTitle.setTypeface(Typeface.DEFAULT_BOLD);
         mTitle.setSingleLine(true);
         mTitle.setEllipsize(TextUtils.TruncateAt.END);
-        mTitle.setText(url);
+        mTitle.setText(mFile != null ? mFile.getName() : url);
         bar.addView(mTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        bar.addView(button(R.drawable.claudedroid_ic_refresh, R.string.claudedroid_preview_reload, v -> mWeb.reload()));
-        bar.addView(button(R.drawable.claudedroid_ic_share, R.string.claudedroid_preview_browser, v -> openInBrowser()));
+        bar.addView(button(R.drawable.claudedroid_ic_refresh, R.string.claudedroid_preview_reload, v -> reload()));
+        bar.addView(mFile != null
+            ? button(R.drawable.claudedroid_ic_share, R.string.claudedroid_message_share, v -> ClaudedroidFiles.open(this, mFile, Intent.ACTION_SEND))
+            : button(R.drawable.claudedroid_ic_share, R.string.claudedroid_preview_browser, v -> openInBrowser()));
         root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        if (mFile != null && !isWeb(mFile)) {
+            mText = new TextView(this);
+            mText.setTextColor(ClaudedroidTheme.color(this, R.attr.cdText));
+            mText.setLinkTextColor(ClaudedroidTheme.accent(this));
+            mText.setPadding(dp(16), dp(8), dp(16), dp(24));
+            mText.setTextIsSelectable(true);
+            android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+            scroll.addView(mText);
+            root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+            setContentView(root);
+            ClaudedroidTheme.paintContent(this);
+            showText();
+            return;
+        }
         mWeb = new WebView(this);
         WebSettings settings = mWeb.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
+        // Pinch to zoom; a picture starts whole on the screen.
+        settings.setBuiltInZoomControls(true);
+        settings.setDisplayZoomControls(false);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
         mWeb.setWebViewClient(new WebViewClient());
         mWeb.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -171,6 +229,36 @@ public final class ClaudedroidWebActivity extends Activity {
         setContentView(root);
         ClaudedroidTheme.paintContent(this);
         if (savedInstanceState == null || mWeb.restoreState(savedInstanceState) == null) mWeb.loadUrl(url);
+    }
+
+    private void reload() {
+        if (mWeb != null) mWeb.reload();
+        else showText();
+    }
+
+    private void showText() {
+        StringBuilder text = new StringBuilder();
+        try (java.io.Reader in = new java.io.InputStreamReader(new java.io.FileInputStream(mFile), java.nio.charset.StandardCharsets.UTF_8)) {
+            char[] buffer = new char[8192];
+            int count;
+            while (text.length() < MAX_TEXT && (count = in.read(buffer)) > 0) text.append(buffer, 0, count);
+        } catch (java.io.IOException e) {
+            mText.setText(R.string.claudedroid_files_missing);
+            return;
+        }
+        boolean cut = text.length() >= MAX_TEXT;
+        if (cut) text.append("\n\n").append(getString(R.string.claudedroid_files_cut));
+        if (mFile.getName().toLowerCase(java.util.Locale.ROOT).matches(".*\\.(md|markdown)")) {
+            File folder = mFile.getParentFile();
+            mText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            mText.setMovementMethod(ClaudedroidFileLinks.TapMovement.get());
+            ClaudedroidFileLinks.show(this, io.noties.markwon.Markwon.builder(this)
+                .usePlugin(ClaudedroidFileLinks.plugin(this, () -> folder)).build(), mText, text.toString(), folder);
+        } else {
+            mText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            mText.setTypeface(Typeface.MONOSPACE);
+            mText.setText(text);
+        }
     }
 
     private ImageButton button(int icon, int description, android.view.View.OnClickListener action) {

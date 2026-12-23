@@ -106,7 +106,7 @@ public final class ClaudedroidScheduleService extends Service {
             File directory = project.getDirectory();
             //noinspection ResultOfMethodCallIgnored
             directory.mkdirs();
-            Process process = ClaudedroidProcess.startBashIn(this, directory, false, command.toArray(new String[0]));
+            Process process = ClaudedroidProcess.startBashIn(this, directory, true, command.toArray(new String[0]));
             process.getOutputStream().close();
             StringBuilder out = new StringBuilder();
             Thread reader = new Thread(() -> {

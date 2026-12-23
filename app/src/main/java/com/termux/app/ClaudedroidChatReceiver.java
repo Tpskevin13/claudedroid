@@ -15,6 +15,7 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
     private static final String ACTION_ANSWER = "com.claudedroid.ANSWER_PERMISSION";
     private static final String ACTION_STOP_PHONE = "com.claudedroid.STOP_PHONE";
     private static final String ACTION_STOP_REMOTE = "com.claudedroid.STOP_REMOTE";
+    private static final String ACTION_STOP_TASKS = "com.claudedroid.STOP_TASKS";
     private static final String ACTION_STOP_WEB = "com.claudedroid.STOP_WEB";
     private static final String ACTION_STOP_PC = "com.claudedroid.STOP_PC";
     private static final String ACTION_REPLY = "com.claudedroid.REPLY";
@@ -47,6 +48,14 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
     /** Stop of the Remote Control notification. */
     static PendingIntent stopRemote(Context context) {
         Intent intent = new Intent(context, ClaudedroidChatReceiver.class).setAction(ACTION_STOP_REMOTE);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getBroadcast(context, 3, intent, flags);
+    }
+
+    /** Stops the commands left in the background. */
+    static PendingIntent stopTasks(Context context) {
+        Intent intent = new Intent(context, ClaudedroidChatReceiver.class).setAction(ACTION_STOP_TASKS);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
         return PendingIntent.getBroadcast(context, 3, intent, flags);
@@ -115,6 +124,10 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
             ClaudedroidWidget.changed(context);
             return;
         }
+        if (ACTION_STOP_TASKS.equals(intent.getAction())) {
+            ClaudedroidChat.get(context).stopTasks();
+            return;
+        }
         if (ACTION_STOP_REMOTE.equals(intent.getAction())) {
             ClaudedroidRemote.stop(context);
             return;
@@ -135,13 +148,9 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
                 return;
             }
             ClaudedroidChat chat = ClaudedroidChat.get(context);
-            if (chat.isBusy()) { // it started on something else meanwhile (from the app)
-                ClaudedroidNotifications.notifyReplySent(context, false, text.toString().trim());
-                return;
-            }
-            // When it cannot be sent, the chat notifies why.
-            if (chat.send(text.toString().trim(), new java.util.ArrayList<>(), new java.util.ArrayList<>()))
-                ClaudedroidNotifications.notifyReplySent(context, true, text.toString().trim());
+            // Busy with something else: it waits its turn. When it cannot be sent, the chat notifies why.
+            if (chat.sendOrQueue(text.toString().trim(), new java.util.ArrayList<>(), new java.util.ArrayList<>()))
+                ClaudedroidNotifications.notifyReplySent(context, text.toString().trim());
             return;
         }
         if (ACTION_STOP_PHONE.equals(intent.getAction())) {

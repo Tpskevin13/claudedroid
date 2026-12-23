@@ -1,0 +1,3 @@
+- Commands no longer cut off: what Claude leaves running goes on after its answer and with the screen off, for up to a day. You can watch what it writes, and a notification tells you when it ends.
+- Tap a file to open it, with a preview for pages, pictures, Markdown and code. What Claude creates or edits has an Open button.
+- Queue messages: write the next one while Claude answers.

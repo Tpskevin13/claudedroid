@@ -11,11 +11,14 @@ import android.util.TypedValue;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+
 import com.termux.R;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.util.Iterator;
 
 /**
@@ -31,6 +34,11 @@ final class ClaudedroidToolDetail {
     private ClaudedroidToolDetail() {}
 
     static void show(Activity activity, ClaudedroidChat.Item item) {
+        ClaudedroidChat chat = ClaudedroidChat.get(activity);
+        if (chat.isRunning(item.taskId)) {
+            ClaudedroidTaskOutput.show(activity, item.taskId, "$ " + item.text);
+            return;
+        }
         boolean light = ClaudedroidTheme.LIGHT.equals(ClaudedroidTheme.get(activity));
         int added = light ? 0xFF1A7F37 : 0xFF3FB950;
         int removed = light ? 0xFFCF222E : 0xFFF85149;
@@ -93,11 +101,29 @@ final class ClaudedroidToolDetail {
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(view);
 
-        new AlertDialog.Builder(activity)
+        AlertDialog.Builder dialog = new AlertDialog.Builder(activity)
             .setTitle(tool)
             .setView(scroll)
-            .setPositiveButton(R.string.claudedroid_close, null)
-            .show();
+            .setPositiveButton(R.string.claudedroid_close, null);
+        File file = changedFile(item, chat.getProject().getDirectory());
+        if (file != null) dialog.setNeutralButton(R.string.claudedroid_files_open, (d, w) -> ClaudedroidFiles.openAny(activity, file));
+        dialog.show();
+    }
+
+    /** The file a tool call created or changed, if it is still there. */
+    @Nullable
+    static File changedFile(ClaudedroidChat.Item item, File project) {
+        if (item.output == null || item.toolError || item.tool == null) return null;
+        switch (item.tool) {
+            case "Write":
+            case "Edit":
+            case "MultiEdit":
+            case "NotebookEdit":
+                File file = ClaudedroidFileLinks.resolve(item.text.toString(), project);
+                return file != null && file.isFile() ? file : null;
+            default:
+                return null;
+        }
     }
 
     private static void diff(SpannableStringBuilder text, String before, String after, int added, int removed) {
