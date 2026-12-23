@@ -40,7 +40,9 @@ public class ClaudedroidSettingsActivity extends Activity {
     /** The page to show (SECTION_*); none: the list of pages. */
     static final String EXTRA_SECTION = "section";
     static final String SECTION_ACCOUNT = "account", SECTION_CLAUDE = "claude", SECTION_SECURITY = "security", SECTION_APPEARANCE = "appearance",
-        SECTION_CHAT = "chat", SECTION_WORK = "work", SECTION_STORAGE = "storage", SECTION_POWER = "power", SECTION_ABOUT = "about";
+        SECTION_CHAT = "chat", SECTION_WORK = "work", SECTION_STORAGE = "storage", SECTION_POWER = "power", SECTION_ABOUT = "about", SECTION_DRIVE = "drive";
+    /** The Drive page, opened from the setup: only to recover a copy. RESULT_OK when it is done. */
+    static final String EXTRA_SETUP = "setup";
     private static final int REQUEST_SECTION = 1813;
     /** A page asks the list under it to close too (back to the chat). */
     private static final int RESULT_CLOSE = RESULT_FIRST_USER;
@@ -57,6 +59,10 @@ public class ClaudedroidSettingsActivity extends Activity {
     private LinearLayout mCard;
     private TextView mAccountText;
     private TextView mClaudeVersion;
+    /** The Google Drive page, when it is the one on view. */
+    @Nullable private ClaudedroidDrivePage mDrive;
+    /** In the list of pages: how the copies are. */
+    private TextView mDriveText;
     /** "Log out": hidden while there is no account. */
     private View mLogout;
     /** Theme and language this screen was built with: if they change, it is rebuilt. */
@@ -95,7 +101,9 @@ public class ClaudedroidSettingsActivity extends Activity {
             return;
         }
         if (mAccountTitle != null) refreshAccount();
-        if (SECTION_POWER.equals(mSection)) rebuildPower(); // back from Shizuku or the root manager
+        if (SECTION_POWER.equals(mSection)) rebuild(); // back from Shizuku or the root manager
+        if (mDrive != null) mDrive.onResume();
+        if (mDriveText != null) mDriveText.setText(driveStatus());
         sShown = new java.lang.ref.WeakReference<>(this);
         if (mAppStatus != null && sWaitingPermission && sDownloadedApk != null && sDownloadedApk.isFile() && ClaudedroidUpdater.canInstall(this)) {
             mAppStatus.setText(R.string.claudedroid_update_ready);
@@ -240,6 +248,10 @@ public class ClaudedroidSettingsActivity extends Activity {
             case SECTION_WORK: buildWork(); break;
             case SECTION_STORAGE: buildStorage(); break;
             case SECTION_POWER: buildPower(); break;
+            case SECTION_DRIVE:
+                if (mDrive == null) mDrive = new ClaudedroidDrivePage(this, getIntent().getBooleanExtra(EXTRA_SETUP, false));
+                mDrive.build();
+                break;
             default: buildAbout(); break;
         }
     }
@@ -255,6 +267,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         mAccountAvatar = account.findViewWithTag("avatar");
         mAccountTitle.setSingleLine(true);
         mAccountTitle.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        mDriveText = menuRow(R.drawable.claudedroid_ic_cloud, SECTION_DRIVE, driveStatus()).findViewWithTag("text");
 
         section(0);
         menuRow(R.drawable.claudedroid_ic_claudedroid, SECTION_CLAUDE, getString(R.string.claudedroid_page_claude_text));
@@ -271,8 +284,12 @@ public class ClaudedroidSettingsActivity extends Activity {
         menuRow(R.drawable.claudedroid_ic_info, SECTION_ABOUT, getString(R.string.claudedroid_page_about_text, BuildConfig.VERSION_NAME));
     }
 
-    private void menuRow(int icon, String section, String text) {
-        row(icon, getString(pageTitle(section)), text, v -> openSection(section));
+    private View menuRow(int icon, String section, String text) {
+        return row(icon, getString(pageTitle(section)), text, v -> openSection(section));
+    }
+
+    private String driveStatus() {
+        return ClaudedroidDrive.isSignedIn(this) ? ClaudedroidDrive.describe(this) : getString(R.string.claudedroid_page_drive_text);
     }
 
     private int pageTitle(String section) {
@@ -285,6 +302,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             case SECTION_WORK: return R.string.claudedroid_page_work;
             case SECTION_STORAGE: return R.string.claudedroid_page_storage;
             case SECTION_POWER: return R.string.claudedroid_page_power;
+            case SECTION_DRIVE: return R.string.claudedroid_page_drive;
             default: return R.string.claudedroid_page_about;
         }
     }
@@ -358,8 +376,11 @@ public class ClaudedroidSettingsActivity extends Activity {
         ClaudedroidProjects.Project project = ClaudedroidProjects.current(this);
         row(R.drawable.claudedroid_ic_folder, getString(R.string.claudedroid_project_title), project.name + "  ·  " + ClaudedroidChat.shortenPath(project.path),
             v -> ClaudedroidProjects.showPicker(this, chosen -> {
-                if (ClaudedroidChat.get(this).switchProject(chosen)) recreate();
-                else Toast.makeText(this, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
+                if (chosen.id.equals(ClaudedroidChat.get(this).getProject().id)) return;
+                ClaudedroidChatActivity.confirmTasksEnd(this, () -> {
+                    if (ClaudedroidChat.get(this).switchProject(chosen)) recreate();
+                    else Toast.makeText(this, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
+                });
             }));
         View limits = row(R.drawable.claudedroid_ic_tune, getString(R.string.claudedroid_limits_title),
             ClaudedroidLimits.describe(this, ClaudedroidLimits.get(this)), null);
@@ -410,7 +431,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     /** A row built without an action gets one (and the arrow) afterwards: for rows whose action needs the row's own text. */
-    private void setClick(View outer, View.OnClickListener listener) {
+    void setClick(View outer, View.OnClickListener listener) {
         LinearLayout row = (LinearLayout) ((LinearLayout) outer).getChildAt(((LinearLayout) outer).getChildCount() - 1);
         TypedValue ripple = new TypedValue();
         getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
@@ -655,7 +676,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         JSONObject cached = cachedAccount(this);
         if (cached != null) showAccount(cached);
         ClaudedroidLogin.fetchAccount(this, account -> {
-            if (isFinishing()) return;
+            if (isFinishing() || isDestroyed()) return;
             if (account != null) cache(this).edit().putString(CACHE_ACCOUNT, account.toString()).apply();
             else if (cached != null) return; // no answer (no network?): keep the last one
             showAccount(account);
@@ -666,15 +687,15 @@ public class ClaudedroidSettingsActivity extends Activity {
         {
             boolean apiKey = ClaudedroidLogin.hasApiKey();
             if (mLogout != null) mLogout.setVisibility(apiKey || account != null && account.optBoolean("loggedIn") ? View.VISIBLE : View.GONE);
-            if (account != null && account.optBoolean("loggedIn")) {
-                String email = account.optString("email");
-                mAccountTitle.setText(email.isEmpty() ? getString(R.string.claudedroid_setup_logged_in) : email);
-                setAvatar(email.isEmpty() ? "C" : email.substring(0, 1).toUpperCase());
-                mAccountText.setText(describePlan(account));
-            } else if (apiKey) {
+            if (apiKey) { // before the account: it is what Claude Code uses, and charges
                 mAccountTitle.setText(R.string.claudedroid_login_api_key);
                 setAvatar(null);
                 mAccountText.setText(R.string.claudedroid_settings_change_account);
+            } else if (account != null && account.optBoolean("loggedIn")) {
+                String email = field(account, "email");
+                mAccountTitle.setText(email.isEmpty() ? getString(R.string.claudedroid_setup_logged_in) : email);
+                setAvatar(email.isEmpty() ? "C" : email.substring(0, 1).toUpperCase(java.util.Locale.ROOT));
+                mAccountText.setText(describePlan(account));
             } else {
                 mAccountTitle.setText(R.string.claudedroid_settings_logged_out);
                 setAvatar("?");
@@ -690,9 +711,14 @@ public class ClaudedroidSettingsActivity extends Activity {
         mAccountAvatar.setPaddingRelative(letter == null ? dp(7) : 0, 0, 0, 0);
     }
 
+    /** A text of the JSON, "" when it is not there or null (optString would say "null"). */
+    static String field(JSONObject json, String name) {
+        return json.isNull(name) ? "" : json.optString(name);
+    }
+
     private String describePlan(JSONObject account) {
-        String plan = account.optString("subscriptionType");
-        String method = account.optString("authMethod");
+        String plan = field(account, "subscriptionType");
+        String method = field(account, "authMethod");
         String text;
         if (!plan.isEmpty()) text = "Claude " + Character.toUpperCase(plan.charAt(0)) + plan.substring(1);
         else if (method.contains("console") || method.contains("api")) text = getString(R.string.claudedroid_login_console);
@@ -719,6 +745,13 @@ public class ClaudedroidSettingsActivity extends Activity {
     protected void onPause() {
         super.onPause();
         ClaudedroidSecurity.onPause(this);
+        if (mDrive != null) mDrive.onPause();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (mDrive != null) mDrive.onPermissions(requestCode);
     }
 
     // ---------------------------------------------------------------- security
@@ -806,7 +839,8 @@ public class ClaudedroidSettingsActivity extends Activity {
         mList.addView(note);
     }
 
-    private void rebuildPower() {
+    /** The page again, with what changed. */
+    void rebuild() {
         if (isFinishing() || isDestroyed()) return;
         mList.removeAllViews();
         build();
@@ -840,7 +874,7 @@ public class ClaudedroidSettingsActivity extends Activity {
                 if (result == ClaudedroidPower.ROOT_OK) ClaudedroidPower.setRootOn(app, true);
                 if (isFinishing() || isDestroyed()) return;
                 progress.dismiss();
-                rebuildPower();
+                rebuild();
                 if (result == ClaudedroidPower.ROOT_OK) return;
                 new AlertDialog.Builder(this)
                     .setMessage(result == ClaudedroidPower.ROOT_NONE ? R.string.claudedroid_power_root_none : R.string.claudedroid_power_root_denied)
@@ -872,7 +906,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             default:
                 confirmPower(R.string.claudedroid_power_shizuku_confirm, () -> {
                     ClaudedroidPower.setShizukuOn(this, true);
-                    rebuildPower();
+                    rebuild();
                 });
         }
     }
@@ -886,7 +920,7 @@ public class ClaudedroidSettingsActivity extends Activity {
                 removeShizukuListener();
                 if (result == android.content.pm.PackageManager.PERMISSION_GRANTED) ClaudedroidPower.setShizukuOn(this, true);
                 else Toast.makeText(this, R.string.claudedroid_power_shizuku_denied, Toast.LENGTH_LONG).show();
-                rebuildPower();
+                rebuild();
             });
         };
         mRemoveShizukuListener = () -> rikka.shizuku.Shizuku.removeRequestPermissionResultListener(listener);
@@ -895,7 +929,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             rikka.shizuku.Shizuku.requestPermission(ClaudedroidPower.SHIZUKU_REQUEST);
         } catch (RuntimeException e) { // Shizuku ended in between
             removeShizukuListener();
-            rebuildPower();
+            rebuild();
         }
     }
 
@@ -936,12 +970,12 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     /** What a switch row does when tapped; false keeps the switch as it was. */
-    private interface OnToggle {
+    interface OnToggle {
         boolean toggled(boolean on);
     }
 
     /** A row with a switch at the end instead of the arrow. */
-    private void toggle(int icon, String title, String text, boolean checked, OnToggle onToggle) {
+    void toggle(int icon, String title, String text, boolean checked, OnToggle onToggle) {
         android.widget.Switch swtch = new android.widget.Switch(this);
         swtch.setChecked(checked);
         swtch.setClickable(false); // the whole row toggles it
@@ -1242,6 +1276,12 @@ public class ClaudedroidSettingsActivity extends Activity {
         return context.getSharedPreferences(CACHE_FILE, Context.MODE_PRIVATE);
     }
 
+    /** Another account came with a copy: it is asked again. */
+    static void forgetAccount(Context context) {
+        cache(context).edit().remove(CACHE_ACCOUNT).apply();
+        sPrefetched = false;
+    }
+
     /** The last account Claude Code gave (logged in or not), or null. */
     @Nullable
     static JSONObject cachedAccount(Context context) {
@@ -1345,6 +1385,10 @@ public class ClaudedroidSettingsActivity extends Activity {
             if (resultCode == RESULT_CLOSE) finish();
             return;
         }
+        if (mDrive != null) {
+            mDrive.onActivityResult(requestCode, resultCode, data);
+            return;
+        }
         Uri uri = data == null ? null : data.getData();
         if (resultCode != RESULT_OK || uri == null) return;
         if (requestCode == REQUEST_BACKUP) saveBackup(uri);
@@ -1369,8 +1413,8 @@ public class ClaudedroidSettingsActivity extends Activity {
             }
             String result = message;
             runOnUiThread(() -> {
-                progress.dismiss();
-                Toast.makeText(this, result, Toast.LENGTH_LONG).show();
+                if (!isDestroyed()) progress.dismiss();
+                Toast.makeText(app, result, Toast.LENGTH_LONG).show();
             });
         }).start();
     }
@@ -1397,7 +1441,8 @@ public class ClaudedroidSettingsActivity extends Activity {
                         getResources().getQuantityString(R.plurals.claudedroid_count_chats, found.chats, found.chats),
                         getResources().getQuantityString(R.plurals.claudedroid_count_projects, found.projects, found.projects))
                         + (found.projectFiles ? "\n\n" + getString(R.string.claudedroid_restore_with_files) : ""))
-                    .setPositiveButton(R.string.claudedroid_restore_button, (d, w) -> restoreBackup(uri))
+                    .setPositiveButton(R.string.claudedroid_restore_button,
+                        (d, w) -> ClaudedroidChatActivity.confirmTasksEnd(this, () -> restoreBackup(uri)))
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
             });
@@ -1412,29 +1457,33 @@ public class ClaudedroidSettingsActivity extends Activity {
         AlertDialog progress = progressDialog(R.string.claudedroid_restore_working);
         Context app = getApplicationContext();
         new Thread(() -> {
-            boolean done;
+            int result;
             try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
-                done = in != null && ClaudedroidBackup.restore(app, new java.io.BufferedInputStream(in));
+                result = in == null ? ClaudedroidBackup.NOT_BACKUP : ClaudedroidBackup.restore(app, new java.io.BufferedInputStream(in));
             } catch (Exception e) {
                 com.termux.shared.logger.Logger.logStackTraceWithMessage("ClaudedroidSettings", "Restore failed", e);
-                done = false;
+                result = ClaudedroidBackup.NOT_BACKUP;
             }
-            boolean restored = done;
+            int missing = result;
             runOnUiThread(() -> {
-                progress.dismiss();
-                if (!restored) {
-                    Toast.makeText(this, R.string.claudedroid_restore_failed, Toast.LENGTH_LONG).show();
+                if (!isDestroyed()) progress.dismiss();
+                if (missing == ClaudedroidBackup.NOT_BACKUP) {
+                    Toast.makeText(app, getString(R.string.claudedroid_restore_failed), Toast.LENGTH_LONG).show();
                     return;
                 }
                 ClaudedroidChat.reload(app);
-                Toast.makeText(this, R.string.claudedroid_restore_done, Toast.LENGTH_LONG).show();
-                recreate(); // theme, language and the rows follow the restored settings
+                ClaudedroidSchedule.reschedule(app);
+                String text = getString(R.string.claudedroid_restore_done);
+                if (missing > 0) text += "\n" + getResources().getQuantityString(R.plurals.claudedroid_drive_missing, missing, missing);
+                if (!ClaudedroidSchedule.list().isEmpty()) text += "\n" + getString(R.string.claudedroid_restore_tasks_off);
+                Toast.makeText(app, text, Toast.LENGTH_LONG).show();
+                if (!isDestroyed()) recreate(); // theme, language and the rows follow the restored settings
             });
         }).start();
     }
 
     /** A dialog with a turning circle while a backup is saved or restored. */
-    private AlertDialog progressDialog(int messageRes) {
+    AlertDialog progressDialog(int messageRes) {
         LinearLayout content = new LinearLayout(this);
         content.setGravity(Gravity.CENTER_VERTICAL);
         content.setPadding(dp(24), dp(22), dp(24), dp(22));
@@ -1477,7 +1526,20 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     /** A section: its title (0: none, only a gap) and a rounded card that the next rows go into. */
-    private void section(int titleRes) {
+    void scrollUp() {
+        findViewById(R.id.claudedroid_settings_scroll).scrollTo(0, 0);
+    }
+
+    /** Small gray text under a card. */
+    void note(String value) {
+        TextView note = text(13, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
+        note.setText(value);
+        note.setLineSpacing(0, 1.15f);
+        note.setPadding(dp(32), dp(14), dp(32), dp(8));
+        mList.addView(note);
+    }
+
+    void section(int titleRes) {
         TextView title = text(13, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
         if (titleRes != 0) {
             title.setText(titleRes);
@@ -1499,7 +1561,7 @@ public class ClaudedroidSettingsActivity extends Activity {
      * A row of the current card: an icon (0: a circle with a letter, tagged "avatar"), a title,
      * a text and an arrow when tappable. Views tagged "title" and "text".
      */
-    private View row(int icon, String titleValue, String textValue, @Nullable View.OnClickListener listener) {
+    View row(int icon, String titleValue, String textValue, @Nullable View.OnClickListener listener) {
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
         if (mCard.getChildCount() > 0) {
@@ -1572,7 +1634,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         return view;
     }
 
-    private int dp(int value) {
+    int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 }

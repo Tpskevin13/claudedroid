@@ -7,6 +7,7 @@ import android.graphics.Matrix;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.util.Base64;
 
 import androidx.annotation.Nullable;
@@ -60,6 +61,20 @@ final class ClaudedroidImages {
         return getDirectory();
     }
 
+    /**
+     * An attachment of a saved chat: where it was then, or with the same name in the folder used
+     * now (a chat from another phone, or the storage permission changed).
+     */
+    static String find(String path) {
+        int name = path.lastIndexOf("/attachments/") + "/attachments/".length();
+        if (name < "/attachments/".length() || new File(path).exists()) return path;
+        for (File folder : new File[]{getDirectory(), getPrivateDirectory()}) {
+            File file = new File(folder, path.substring(name));
+            if (file.isFile()) return file.getAbsolutePath();
+        }
+        return path;
+    }
+
     /** Biggest file copied for Claude (it reads text, code and PDFs; more is rarely useful). */
     private static final long MAX_FILE_BYTES = 30L * 1024 * 1024;
 
@@ -74,12 +89,8 @@ final class ClaudedroidImages {
             new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
         } catch (Exception ignored) {}
-        if (name == null || name.trim().isEmpty()) name = "file";
-        name = name.replaceAll("[/\\\\:*?\"<>|]", "_");
-        if (name.matches("\\.+")) name = "file"; // "." and ".." are folders, not names
-        File file = new File(new File(getDirectory(), UUID.randomUUID().toString().substring(0, 8)), name);
-        //noinspection ResultOfMethodCallIgnored
-        file.getParentFile().mkdirs();
+        if (name == null && uri.getPath() != null) name = new File(uri.getPath()).getName(); // file:
+        File file = newFile(name);
         try (InputStream in = context.getContentResolver().openInputStream(uri);
              OutputStream out = new FileOutputStream(file)) {
             if (in == null) return null;
@@ -94,9 +105,51 @@ final class ClaudedroidImages {
             return file.getAbsolutePath();
         } catch (Exception e) {
             Logger.logDebug(LOG_TAG, "Could not copy the file: " + e.getMessage());
-            //noinspection ResultOfMethodCallIgnored
-            file.delete();
+            discard(file);
             return null;
+        }
+    }
+
+    /** Where an attachment with this name goes: a folder of its own, which is created. */
+    private static File newFile(@Nullable String name) {
+        File file = new File(new File(getDirectory(), UUID.randomUUID().toString().substring(0, 8)), safeName(name));
+        //noinspection ResultOfMethodCallIgnored
+        file.getParentFile().mkdirs();
+        return file;
+    }
+
+    /** A name any storage takes: without the characters it refuses, nor longer than it allows (the extension stays). */
+    static String safeName(@Nullable String name) {
+        name = name == null ? "" : name.replaceAll("[/\\\\:*?\"<>|\\x00-\\x1f]", "_").trim();
+        if (name.isEmpty() || name.matches("\\.+")) return "file"; // "." and ".." are folders, not names
+        // Storage counts bytes (255 at most): an accent takes 2 of them, an emoji 4.
+        while (name.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 200) name = name.substring(Math.max(1, name.length() / 10));
+        return Character.isLowSurrogate(name.charAt(0)) ? name.substring(1) : name;
+    }
+
+    /** Deletes a copy no message has. */
+    static void discard(File file) {
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
+        //noinspection ResultOfMethodCallIgnored
+        file.getParentFile().delete(); // its own folder, empty now
+    }
+
+    /**
+     * Whether another app shares what only this one can read (its sign-in, a key...) instead of
+     * something of its own: the attachments folder can be in the phone's storage, that others read.
+     */
+    static boolean isPrivate(Context context, Uri uri) {
+        try {
+            if ("content".equals(uri.getScheme()))
+                return uri.getAuthority() == null || uri.getAuthority().replaceAll("^.*@", "").startsWith(context.getPackageName());
+            if (!"file".equals(uri.getScheme()) || uri.getPath() == null) return true;
+            // Only the phone's storage, rather than anything outside this app's folder: Android has that one
+            // under several paths (/data/user/0/..., /data/data/...), and what this process has open in /proc.
+            String path = new File(uri.getPath()).getCanonicalPath();
+            return !path.startsWith("/storage/") && !path.startsWith(Environment.getExternalStorageDirectory().getCanonicalPath() + File.separator);
+        } catch (Exception e) {
+            return true;
         }
     }
 
@@ -106,12 +159,7 @@ final class ClaudedroidImages {
      */
     @Nullable
     static String storeFile(File source, String name) {
-        name = name.replaceAll("[/\\\\:*?\"<>|\\x00-\\x1f]", "_").trim();
-        if (name.isEmpty() || name.matches("\\.+")) name = "file";
-        if (name.length() > 120) name = name.substring(name.length() - 120);
-        File file = new File(new File(getDirectory(), UUID.randomUUID().toString().substring(0, 8)), name);
-        //noinspection ResultOfMethodCallIgnored
-        file.getParentFile().mkdirs();
+        File file = newFile(name);
         if (source.renameTo(file)) return file.getAbsolutePath();
         try (InputStream in = new java.io.FileInputStream(source); OutputStream out = new FileOutputStream(file)) {
             byte[] buffer = new byte[64 * 1024];
@@ -120,8 +168,7 @@ final class ClaudedroidImages {
             return file.getAbsolutePath();
         } catch (Exception e) {
             Logger.logDebug(LOG_TAG, "Could not store the file: " + e.getMessage());
-            //noinspection ResultOfMethodCallIgnored
-            file.delete();
+            discard(file);
             return null;
         }
     }
@@ -180,7 +227,7 @@ final class ClaudedroidImages {
     }
 
     /** Camera photos are often saved sideways with a "rotate" tag. */
-    private static int rotationOf(Context context, Uri uri) {
+    static int rotationOf(Context context, Uri uri) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return 0;
         try (InputStream in = context.getContentResolver().openInputStream(uri)) {
             if (in == null) return 0;

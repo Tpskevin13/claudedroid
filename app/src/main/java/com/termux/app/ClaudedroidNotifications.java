@@ -40,6 +40,9 @@ final class ClaudedroidNotifications {
     static final int SCHEDULE_ID = 1708;
     private static final int SCHEDULE_DONE_ID = 1709;
     private static final int TASK_END_ID = 1710;
+    static final int DRIVE_ID = 1711;
+    private static final int DRIVE_DONE_ID = 1712;
+    private static final String CHANNEL_DRIVE = "claudedroid_drive";
 
     private ClaudedroidNotifications() {}
 
@@ -60,6 +63,44 @@ final class ClaudedroidNotifications {
         manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL_UPDATES,
             NotificationManagerCompat.IMPORTANCE_DEFAULT)
             .setName(ClaudedroidLocale.getString(context, R.string.claudedroid_channel_updates)).build());
+        manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL_DRIVE,
+            NotificationManagerCompat.IMPORTANCE_DEFAULT)
+            .setName(ClaudedroidLocale.getString(context, R.string.claudedroid_page_drive)).build());
+    }
+
+    /** Saving everything in Google Drive, or bringing it back. */
+    static Notification drive(Context context, boolean restoring, int percent) {
+        createChannels(context);
+        return new NotificationCompat.Builder(context, CHANNEL_DRIVE)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(ClaudedroidLocale.getString(context, restoring ? R.string.claudedroid_drive_restoring : R.string.claudedroid_drive_saving, percent))
+            .setContentText(ClaudedroidLocale.getString(context, R.string.claudedroid_page_drive))
+            .setProgress(100, percent, percent == 0)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setContentIntent(openDrive(context))
+            .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_chat_cancel), ClaudedroidChatReceiver.cancelDrive(context))
+            .build();
+    }
+
+    static void notifyDrive(Context context, String title, String text) {
+        createChannels(context);
+        notify(context, DRIVE_DONE_ID, new NotificationCompat.Builder(context, CHANNEL_DRIVE)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openDrive(context))
+            .setAutoCancel(true)
+            .build());
+    }
+
+    private static PendingIntent openDrive(Context context) {
+        Intent intent = new Intent(context, ClaudedroidSettingsActivity.class)
+            .putExtra(ClaudedroidSettingsActivity.EXTRA_SECTION, ClaudedroidSettingsActivity.SECTION_DRIVE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(context, 8, intent, immutable(PendingIntent.FLAG_UPDATE_CURRENT));
     }
 
     /** The automatic update downloaded a new version: tapping opens Settings, which installs it. */
@@ -274,9 +315,9 @@ final class ClaudedroidNotifications {
     }
 
     /** Permission request with Allow / Deny buttons, answered by {@link ClaudedroidChatReceiver}. */
-    static void notifyPermission(Context context, String requestId, String title, String detail, boolean buttons) {
+    static void notifyPermission(Context context, String requestId, String title, String detail, boolean buttons, boolean silent) {
         if (detail.length() > 600) detail = detail.substring(0, 600) + "…";
-        NotificationCompat.Builder builder = chat(context, title, detail);
+        NotificationCompat.Builder builder = chat(context, title, detail).setSilent(silent);
         if (buttons && ClaudedroidSecurity.hasNotificationButtons(context))
             builder.addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_chat_deny),
                     ClaudedroidChatReceiver.answer(context, requestId, false))
@@ -342,6 +383,23 @@ final class ClaudedroidNotifications {
             .setOnlyAlertOnce(true)
             .setContentIntent(openApp(context))
             .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_install_cancel), ClaudedroidChatReceiver.cancelInstall(context))
+            .build();
+    }
+
+    /** Installing tools (git, Python…): Android would stop it in the middle if the app is left. */
+    static Notification installingTools(Context context) {
+        createChannels(context);
+        // As the launcher does it: the screen that is installing comes back, not a new one.
+        Intent intent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return new NotificationCompat.Builder(context, CHANNEL_PROGRESS)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(ClaudedroidLocale.getString(context, R.string.claudedroid_notification_tools))
+            .setProgress(0, 0, true)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(intent == null ? openApp(context) : PendingIntent.getActivity(context, 30, intent, flags))
             .build();
     }
 

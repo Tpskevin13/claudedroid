@@ -169,6 +169,8 @@ final class ClaudedroidLogin {
                 int exitCode = process.waitFor();
                 final boolean success = exitCode == 0;
                 final String detail = lastLine;
+                // Claude Code uses a saved API key before the account (and charges it): this login is the choice now.
+                if (success) removeApiKey();
                 mHandler.post(() -> {
                     if (mProcess != process) return; // cancelled
                     mProcess = null;
@@ -274,8 +276,8 @@ final class ClaudedroidLogin {
 
         File settingsFile = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claude/settings.json");
         try {
-            JSONObject settings = settingsFile.exists()
-                ? new JSONObject(ClaudedroidTheme.readFile(settingsFile)) : new JSONObject();
+            String current = settingsFile.exists() ? ClaudedroidTheme.readFile(settingsFile).trim() : "";
+            JSONObject settings = current.isEmpty() ? new JSONObject() : new JSONObject(current);
             settings.put("apiKeyHelper", "cat ~/.claudedroid/api-key");
             ClaudedroidTheme.writeFile(settingsFile, settings.toString(2));
             return true;

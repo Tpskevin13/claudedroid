@@ -11,10 +11,13 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
 import com.termux.R;
+
+import java.util.ArrayList;
 
 /**
  * Claudedroid: entry screen. It sends the user where they belong
@@ -134,24 +137,40 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
     }
 
     /**
-     * Share → Claudedroid: the text goes into the message box, a picture is attached. The chat
-     * opens in the app's own task (this screen opened in the task of the app that shared).
+     * Share → Claudedroid: the text goes into the message box, pictures and files are attached.
+     * The chat opens in the app's own task (this screen opened in the task of the app that shared).
      */
-    private static void addShared(Intent shared, Intent chat) {
+    private void addShared(Intent shared, Intent chat) {
         CharSequence text = shared.getCharSequenceExtra(Intent.EXTRA_TEXT);
         String subject = shared.getStringExtra(Intent.EXTRA_SUBJECT);
         String value = text == null ? "" : text.toString().trim();
         if (subject != null && !subject.trim().isEmpty() && !value.contains(subject.trim()))
             value = value.isEmpty() ? subject.trim() : subject.trim() + "\n" + value;
         if (!value.isEmpty()) chat.putExtra(ClaudedroidChatActivity.EXTRA_SHARED_TEXT, value);
-        Uri image = shared.getParcelableExtra(Intent.EXTRA_STREAM);
-        String type = shared.getType();
-        if (image != null && type != null && type.startsWith("image/")) {
-            chat.setData(image);
-            chat.setClipData(ClipData.newRawUri("", image));
+        ArrayList<Uri> files = new ArrayList<>();
+        try {
+            if (Intent.ACTION_SEND_MULTIPLE.equals(shared.getAction())) {
+                ArrayList<Uri> all = shared.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (all != null) for (Uri file : all) if (file != null) files.add(file);
+            } else {
+                Uri file = shared.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (file != null) files.add(file);
+            }
+        } catch (RuntimeException ignored) {} // not files: the other app's mistake must not close this one
+        for (Uri file : new ArrayList<>(files))
+            if (ClaudedroidImages.isPrivate(this, file)) {
+                files.remove(file);
+                Toast.makeText(this, R.string.claudedroid_attach_private, Toast.LENGTH_LONG).show();
+            }
+        if (!files.isEmpty()) {
+            chat.putParcelableArrayListExtra(ClaudedroidChatActivity.EXTRA_SHARED_FILES, files);
+            // The permission to read them goes with the clip data, not with an extra.
+            ClipData clip = ClipData.newRawUri("", files.get(0));
+            for (int i = 1; i < files.size(); i++) clip.addItem(new ClipData.Item(files.get(i)));
+            chat.setClipData(clip);
             chat.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         }
-        chat.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        chat.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
     private void openNext() {
@@ -160,6 +179,8 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
         if (next == null) next = new Intent(this, ClaudedroidChatActivity.class);
         boolean toChat = ClaudedroidChatActivity.class.getName().equals(next.getComponent().getClassName());
         String action = getIntent() != null ? getIntent().getAction() : null;
+        // From the widget or a notification the chat can be open already: that one, not another on top.
+        if (toChat) next.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (toChat && ACTION_SETTINGS.equals(action)) {
             // Settings on top of the chat, so Back goes to the chat.
             startActivities(new Intent[]{next, new Intent(this, ClaudedroidSettingsActivity.class)});
@@ -168,7 +189,7 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
         } else {
             if (toChat && ACTION_NEW_CHAT.equals(action)) next.putExtra(ClaudedroidChatActivity.EXTRA_NEW_CHAT, true);
             if (toChat && ACTION_VOICE.equals(action)) next.putExtra(ClaudedroidChatActivity.EXTRA_VOICE, true);
-            if (toChat && Intent.ACTION_SEND.equals(action)) addShared(getIntent(), next);
+            if (toChat && (Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action))) addShared(getIntent(), next);
             startActivity(next);
         }
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);

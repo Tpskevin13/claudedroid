@@ -20,7 +20,6 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -58,7 +57,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
     private View mCard;
     private View mSpinner;
     private TextView mStatus;
-    private ScrollView mScroll;
+    private ClaudedroidScrollView mScroll;
     private LinearLayout mItems;
     private View mTipsScroll;
     private LinearLayout mTips;
@@ -107,6 +106,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
         mSpinner = findViewById(R.id.claudedroid_quick_spinner);
         mStatus = findViewById(R.id.claudedroid_quick_status);
         mScroll = findViewById(R.id.claudedroid_quick_scroll);
+        mScroll.setMaxHeight(getResources().getDisplayMetrics().heightPixels / 2);
         mItems = findViewById(R.id.claudedroid_quick_items);
         mTipsScroll = findViewById(R.id.claudedroid_quick_tips_scroll);
         mTips = findViewById(R.id.claudedroid_quick_tips);
@@ -142,7 +142,8 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
         mCard.setAlpha(0f);
         mCard.animate().translationY(0f).alpha(1f).setInterpolator(new DecelerateInterpolator(2.2f)).setDuration(380).start();
 
-        handleIntent(getIntent());
+        // Not again when Android makes the screen anew: the text was sent, or is still in the box.
+        if (savedInstanceState == null) handleIntent(getIntent());
     }
 
     @Override
@@ -164,7 +165,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
             mVoice.setOnResult(null);
             send();
         } : null);
-        if (voice && !mChat.isBusy()) mInput.post(() -> mVoice.listen());
+        if (voice) mInput.post(() -> mVoice.listen()); // while Claude works, the message waits its turn
         else if (!mChat.isBusy()) mInput.requestFocus();
     }
 
@@ -286,6 +287,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
     @Override public void onCleared() { scheduleRender(); }
     @Override public void onModelsChanged() {}
     @Override public void onStatusChanged() { scheduleRender(); }
+    @Override public void onActivityChanged() { scheduleRender(); }
 
     private void scheduleRender() {
         mHandler.removeCallbacks(mRender);
@@ -299,7 +301,9 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
         boolean busy = mChat.isBusy();
         mSpinner.setVisibility(busy ? View.VISIBLE : View.INVISIBLE);
         List<ClaudedroidChat.Queued> queue = mChat.getQueue();
-        mStatus.setText(!queue.isEmpty() ? getString(R.string.claudedroid_queue_chip, queue.get(0).label())
+        String activity = busy ? mChat.getActivity() : null;
+        mStatus.setText(activity != null ? activity
+            : !queue.isEmpty() ? getString(R.string.claudedroid_queue_chip, queue.get(0).label())
             : busy ? getString(R.string.claudedroid_widget_status_working) + "…" : mChat.getProject().name);
         updateSend();
 
@@ -321,29 +325,10 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
             View row = row(items.get(i));
             if (row != null) mItems.addView(row);
         }
-        if (busy && !hasPendingPermission(items)) mItems.addView(typing());
+        if (busy && !mChat.isWaitingForUser()) mItems.addView(typing());
 
-        boolean atBottom = !mScroll.canScrollVertically(1);
-        mScroll.post(() -> {
-            // Up to half the screen; then it scrolls.
-            int max = getResources().getDisplayMetrics().heightPixels / 2;
-            ViewGroup.LayoutParams params = mScroll.getLayoutParams();
-            int height = Math.min(mItems.getHeight(), max);
-            if (params.height != height) {
-                params.height = height;
-                mScroll.setLayoutParams(params);
-            }
-            if (atBottom) mScroll.post(() -> mScroll.fullScroll(View.FOCUS_DOWN));
-        });
-    }
-
-    private static boolean hasPendingPermission(List<ClaudedroidChat.Item> items) {
-        for (int i = items.size() - 1; i >= 0; i--) {
-            ClaudedroidChat.Item item = items.get(i);
-            if (item.type == ClaudedroidChat.Type.USER) return false;
-            if (item.type == ClaudedroidChat.Type.PERMISSION && item.permission == ClaudedroidChat.PENDING) return true;
-        }
-        return false;
+        // At the end before these lines: at the end with them. Not fullScroll(), that takes the focus from the box being written in.
+        if (!mScroll.canScrollVertically(1)) mScroll.post(() -> mScroll.scrollTo(0, mItems.getHeight()));
     }
 
     @Nullable
@@ -394,6 +379,14 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
                 text.setLayoutParams(params);
                 return text;
             }
+            case NOTICE: {
+                TextView text = text(12, 0xFFA8A49C);
+                text.setText(item.text.toString().trim());
+                LinearLayout.LayoutParams params = wrap();
+                params.bottomMargin = dp(8);
+                text.setLayoutParams(params);
+                return text;
+            }
             case PERMISSION:
                 return permission(item);
             default:
@@ -425,6 +418,14 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
             text.setText(detail.length() > 600 ? detail.substring(0, 600) + "…" : detail);
             text.setPadding(0, dp(4), 0, 0);
             card.addView(text);
+            // Nothing is allowed without being able to read all of it: the app shows it.
+            if (item.permission == ClaudedroidChat.PENDING && (item.hasMore() || detail.length() > 600)) {
+                TextView more = text(12, 0xFFF0A080);
+                more.setText(R.string.claudedroid_chat_permission_more);
+                more.setPadding(0, dp(6), 0, dp(2));
+                more.setOnClickListener(v -> openApp());
+                card.addView(more);
+            }
         }
 
         if (item.permission != ClaudedroidChat.PENDING) {
@@ -452,25 +453,11 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
 
     /** Three dots that rise one after the other while Claude works. */
     private View typing() {
-        LinearLayout dots = new LinearLayout(this);
-        dots.setOrientation(LinearLayout.HORIZONTAL);
-        dots.setPadding(dp(2), dp(4), 0, dp(8));
-        for (int i = 0; i < 3; i++) {
-            View dot = new View(this);
-            dot.setBackgroundResource(R.drawable.claudedroid_widget_dot);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(7), dp(7));
-            if (i > 0) params.setMarginStart(dp(5));
-            dots.addView(dot, params);
-            bounce(dot, i * 140L);
-        }
+        View dots = new ClaudedroidDots(this, androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_orange));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMargins(dp(2), dp(4), 0, dp(8));
+        dots.setLayoutParams(params);
         return dots;
-    }
-
-    private void bounce(View dot, long delay) {
-        dot.animate().translationY(-dp(4)).alpha(1f).setStartDelay(delay).setDuration(260).withEndAction(() ->
-            dot.animate().translationY(0).alpha(0.35f).setStartDelay(0).setDuration(260).withEndAction(() -> {
-                if (dot.isAttachedToWindow()) bounce(dot, 160);
-            }).start()).start();
     }
 
     private TextView button(String label, boolean primary, View.OnClickListener listener) {

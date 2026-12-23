@@ -92,7 +92,7 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <ScrollView
+        <com.termux.app.ClaudedroidScrollView
             android:id="@+id/claudedroid_chat_scroll"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -108,7 +108,7 @@
                 android:paddingTop="8dp"
                 android:paddingEnd="16dp"
                 android:paddingBottom="8dp" />
-        </ScrollView>
+        </com.termux.app.ClaudedroidScrollView>
 
         <!-- Shown while the chat is empty: the logo, the greeting and ideas to start with. -->
         <LinearLayout
@@ -351,24 +351,38 @@
         android:paddingTop="12dp"
         android:paddingBottom="8dp">
 
-        <EditText
-            android:id="@+id/claudedroid_drawer_search"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginStart="12dp"
             android:layout_marginEnd="12dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/claudedroid_input"
-            android:drawableStart="@drawable/claudedroid_ic_search"
-            android:drawablePadding="10dp"
-            android:hint="@string/claudedroid_history_search"
-            android:importantForAutofill="no"
-            android:inputType="text"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:textColor="?attr/cdText"
-            android:textColorHint="?attr/cdTextSecondary"
-            android:textSize="15sp" />
+            android:layout_marginBottom="8dp">
+
+            <EditText
+                android:id="@+id/claudedroid_drawer_search"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/claudedroid_input"
+                android:drawableStart="@drawable/claudedroid_ic_search"
+                android:drawablePadding="10dp"
+                android:hint="@string/claudedroid_history_search"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:paddingStart="14dp"
+                android:paddingEnd="44dp"
+                android:textColor="?attr/cdText"
+                android:textColorHint="?attr/cdTextSecondary"
+                android:textSize="15sp" />
+
+            <ImageButton
+                android:id="@+id/claudedroid_drawer_search_end"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_gravity="end"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/claudedroid_drawer_search_end"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <LinearLayout
             android:id="@+id/claudedroid_drawer_top"
@@ -402,6 +416,7 @@
         </ScrollView>
 
         <View
+            android:id="@+id/claudedroid_drawer_line"
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginStart="16dp"

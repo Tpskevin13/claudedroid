@@ -67,6 +67,7 @@ public final class ClaudedroidScheduleService extends Service {
         mWakeLock.acquire(TimeUnit.MINUTES.toMillis(MAX_MINUTES + 5) * mPending);
         mQueue.execute(() -> {
             run(entry);
+            ClaudedroidDrive.saveSignIns(this); // Claude Code may have renewed its own meanwhile
             mHandler.post(() -> {
                 if (--mPending == 0) stopSelf();
             });
@@ -101,6 +102,11 @@ public final class ClaudedroidScheduleService extends Service {
             if (!"default".equals(model)) {
                 command.add("--model");
                 command.add(model);
+            }
+            String effort = ClaudedroidChat.get(this).getEffort();
+            if (!effort.isEmpty() && ClaudedroidChat.get(this).getEffortLevels().contains(effort)) {
+                command.add("--effort");
+                command.add(effort);
             }
             command.add(entry.prompt.startsWith("-") ? " " + entry.prompt : entry.prompt);
             File directory = project.getDirectory();

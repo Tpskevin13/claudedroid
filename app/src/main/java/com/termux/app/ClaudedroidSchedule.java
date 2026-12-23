@@ -147,6 +147,27 @@ final class ClaudedroidSchedule {
         save(context, entries);
     }
 
+    static boolean hasTasks(String projectId) {
+        for (Entry entry : list()) if (entry.projectId.equals(projectId)) return true;
+        return false;
+    }
+
+    /** The project is no longer in the list: neither are its tasks. */
+    static void removeProject(Context context, String projectId) {
+        if (!hasTasks(projectId)) return;
+        List<Entry> entries = list();
+        for (int i = entries.size() - 1; i >= 0; i--) if (entries.get(i).projectId.equals(projectId)) entries.remove(i);
+        save(context, entries);
+    }
+
+    /** The same tasks, turned off (a restored backup): the user turns on the ones to run on this phone. */
+    static String turnedOff(String json) throws Exception {
+        JSONArray array = new JSONArray(json);
+        for (int i = 0; i < array.length(); i++)
+            if (array.optJSONObject(i) != null) array.getJSONObject(i).put("enabled", false);
+        return array.toString();
+    }
+
     /** One alarm, for the next task (none if nothing is on). */
     static void reschedule(Context context) {
         long next = Long.MAX_VALUE;
@@ -285,13 +306,11 @@ final class ClaudedroidSchedule {
         project.setPadding(0, Math.round(6 * density), 0, 0);
         content.addView(project);
 
-        new AlertDialog.Builder(activity)
+        AlertDialog dialog = new AlertDialog.Builder(activity)
             .setTitle(isNew ? R.string.claudedroid_schedule_new : R.string.claudedroid_schedule_edit)
             .setView(content)
-            .setPositiveButton(R.string.claudedroid_style_save, (dialog, which) -> {
-                String text = prompt.getText().toString().trim();
-                if (text.isEmpty()) return;
-                entry.prompt = text;
+            .setPositiveButton(R.string.claudedroid_style_save, (d, which) -> {
+                entry.prompt = prompt.getText().toString().trim();
                 entry.hour = time[0];
                 entry.minute = time[1];
                 entry.daily = daily.isChecked();
@@ -304,5 +323,13 @@ final class ClaudedroidSchedule {
             })
             .setNegativeButton(R.string.claudedroid_chat_cancel, null)
             .show();
+        // Nothing to save until there is something to ask.
+        Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        save.setEnabled(!entry.prompt.trim().isEmpty());
+        prompt.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
+            @Override public void afterTextChanged(android.text.Editable text) { save.setEnabled(!text.toString().trim().isEmpty()); }
+        });
     }
 }

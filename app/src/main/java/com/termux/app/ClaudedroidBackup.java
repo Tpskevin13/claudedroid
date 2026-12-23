@@ -21,6 +21,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -32,14 +34,18 @@ import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Claudedroid: backup and restore, to move to another phone or keep a copy. A .zip with the
- * chats (open and earlier ones, with their attachments), the projects list, the profile, the
- * Claude instructions and settings, and the app's settings; optionally the projects' files.
+ * Claudedroid: backup and restore, to move to another phone or keep a copy.
  *
- * Never in it: the Claude and GitHub sign-ins, API keys, the "Use from computer" key, the MCP
- * servers (they can hold tokens) or the lock. Parts of Claude Code's settings.json that run
- * commands or hold secrets (hooks, env...) are left out when saving and when restoring, so a
- * backup from somewhere else cannot run anything.
+ * The backup is a .zip with the chats (open and earlier ones, with their attachments), the
+ * projects list, the profile, the Claude instructions and settings, and the app's settings;
+ * optionally the projects' files. Never in it: the Claude and GitHub sign-ins, API keys, the "Use
+ * from computer" key, the MCP servers (they can hold tokens) or the lock. Parts of Claude Code's
+ * settings.json that run commands or hold secrets (hooks, env...) are left out when saving and
+ * when restoring, so a backup from somewhere else cannot run anything.
+ *
+ * The complete copy ({@link #everything}) also has the sign-ins and the rest of the home folder,
+ * for another phone to go on where this one was. It goes only to the user's own Google Drive
+ * ({@link ClaudedroidDrive}), and only what comes from there is restored whole.
  *
  * Everything here runs off the main thread.
  */
@@ -50,12 +56,16 @@ final class ClaudedroidBackup {
     static final String MANIFEST = "claudedroid-backup.json";
     private static final int FORMAT = 1;
 
+    /** Scheduled tasks: restored turned off, or two phones would run the same ones. */
+    private static final String SCHEDULES = ".claudedroid/schedules.json";
     /** Files and folders of the home folder that are saved. */
     private static final String[] HOME_FILES = {
         ".claudedroid/chat.json", ".claudedroid/projects.json", ".claudedroid/profile.md", ".claude/CLAUDE.md",
-        ClaudedroidStyle.FILE};
+        ClaudedroidStyle.FILE, ClaudedroidBackup.SCHEDULES};
     private static final String[] HOME_FOLDERS = {
         ".claudedroid/chats/", ".claudedroid/history/", ".claudedroid/attachments/"};
+    /** In the zip: the attachments that are in the phone's storage (see ClaudedroidImages). */
+    private static final String ATTACHMENTS = "attachments/";
     private static final String CLAUDE_SETTINGS = ".claude/settings.json";
     /** settings.json keys that run commands or hold secrets. */
     private static final String[] UNSAFE_SETTINGS = {
@@ -70,11 +80,36 @@ final class ClaudedroidBackup {
         {"claudedroid_security", "lock_timeout_ms", "hide_screen", "notification_buttons", "private_notifications"},
     };
 
+    private static final String CLAUDE_JSON = ".claude.json";
+    /** What says which phone it is, in .claude.json: two phones must not say they are the same one. */
+    private static final String[] DEVICE_KEYS = {"machineID", "remoteControlMachineId"};
+    /** The sign-ins, only in the complete copy. Claude Code renews its own every few hours: they are saved apart too. */
+    private static final Set<String> ACCOUNTS = new java.util.LinkedHashSet<>(Arrays.asList(
+        ".claude/.credentials.json", ".claudedroid/api-key", ".config/gh/hosts.yml", ".git-credentials",
+        ".gitconfig", CLAUDE_SETTINGS, CLAUDE_JSON));
+    /** The MCP servers, with their tokens. */
+    private static final String[][] ACCOUNT_PREFS = {{"claudedroid_mcp"}};
+    private static final String[][] OTHER_PREFS = {{"claudedroid_tutorial"}};
+    /** Of the home folder, not in the complete copy. */
+    private static final Set<String> LEFT_OUT = new HashSet<>(Arrays.asList(
+        // Programs, and what they download again.
+        ".local", ".cache", ".npm", ".gradle", ".android", ".m2", ".cargo", ".rustup", ".nvm", ".bun", "go/pkg",
+        // What belongs to this phone, or the app writes each time.
+        ".claudedroid/installed", ".claudedroid/install.log", ".claudedroid/tools.log", ".claudedroid/bin",
+        ".claudedroid/login-url", ".claudedroid/commands", ".claudedroid/commands.json", ".claudedroid/models.json",
+        ".claudedroid/mcp.json", ".claudedroid/current-dir",
+        // Claude Code's temporary files.
+        ".claude/backups", ".claude/bridge-spawn", ".claude/cache", ".claude/debug", ".claude/downloads", ".claude/ide",
+        ".claude/session-env", ".claude/sessions", ".claude/shell-snapshots", ".claude/spares", ".claude/state",
+        ".claude/statsig", ".claude/telemetry", ".claude/.last-cleanup", ".claude/.last-update-result.json"));
+
     /** Project folders that are never worth copying (they are made again). */
     private static final Set<String> SKIPPED_FOLDERS = new HashSet<>(Arrays.asList(
         "node_modules", ".gradle", "__pycache__", ".venv", "venv", ".cache", ".next", ".pytest_cache"));
-    /** Bigger files are left out of a backup. */
-    private static final long MAX_FILE = 50L * 1024 * 1024;
+    /** Bigger files are left out of a backup, and of a complete copy. */
+    private static final long MAX_FILE = 50L * 1024 * 1024, MAX_FILE_COMPLETE = 200L * 1024 * 1024;
+    /** In a zip entry: the file is a program or a script (its permission to run is not in a zip). */
+    private static final byte[] EXECUTABLE = {'C', 'D', 1, 0, 1};
 
     private ClaudedroidBackup() {}
 
@@ -109,40 +144,173 @@ final class ClaudedroidBackup {
     // ---------------------------------------------------------------- saving
 
     static Saved write(Context context, OutputStream target, boolean projectFiles) throws IOException, JSONException {
-        File home = new File(TermuxConstants.TERMUX_HOME_DIR_PATH);
-        List<ClaudedroidProjects.Project> projects = ClaudedroidProjects.list(context);
-        int chats = countChats(home);
+        Content content = new Content(context, projectFiles, MAX_FILE, PREFS);
+        File home = home();
+        for (String name : HOME_FILES) content.add("home/" + name, new File(home, name));
+        for (String name : HOME_FOLDERS) content.addFolder("home/" + name, new File(home, name), "", (path, file) -> false);
+        String safe = safeSettings(ClaudedroidTheme.readFile(new File(home, CLAUDE_SETTINGS)));
+        if (safe != null) content.items.add(new Item("home/" + CLAUDE_SETTINGS, null, safe.getBytes(StandardCharsets.UTF_8)));
+        content.addAttachments();
+        if (projectFiles) content.addProjects();
+        return new Saved(content.chats, content.write(target, null));
+    }
 
-        JSONObject manifest = new JSONObject()
-            .put("app", "claudedroid")
-            .put("format", FORMAT)
-            .put("version", BuildConfig.VERSION_NAME)
-            .put("date", System.currentTimeMillis())
-            .put("chats", chats)
-            .put("projects", projects.size() - 1) // not General
-            .put("project_files", projectFiles)
-            .put("prefs", prefs(context));
-        JSONArray projectList = new JSONArray();
-        for (ClaudedroidProjects.Project project : projects)
-            if (!project.isGeneral()) projectList.put(new JSONObject().put("id", project.id).put("path", project.path));
-        manifest.put("project_list", projectList);
+    /** The complete copy. @param projectFiles also the files of the projects, and the ones at sight in the home folder */
+    static Content everything(Context context, boolean projectFiles) throws IOException, JSONException {
+        Content content = new Content(context, projectFiles, MAX_FILE_COMPLETE, PREFS, ACCOUNT_PREFS, OTHER_PREFS);
+        Set<File> apart = new HashSet<>(); // projects inside the home folder
+        for (ClaudedroidProjects.Project project : content.list)
+            if (!project.isGeneral()) apart.add(project.getDirectory().getCanonicalFile());
+        File home = home().getCanonicalFile();
+        content.addFolder("home/", home, "", (path, file) -> LEFT_OUT.contains(path)
+            || !projectFiles && !path.startsWith(".")
+            || file.isDirectory() && (SKIPPED_FOLDERS.contains(file.getName()) || apart.contains(file)));
+        content.addAttachments();
+        if (projectFiles) content.addProjects();
+        return content;
+    }
 
-        CountingStream counter = new CountingStream(target);
-        try (ZipOutputStream zip = new ZipOutputStream(counter)) {
-            put(zip, MANIFEST, manifest.toString(2).getBytes(StandardCharsets.UTF_8));
-            for (String name : HOME_FILES) {
-                File file = new File(home, name);
-                if (file.isFile()) putFile(zip, "home/" + name, file);
-            }
-            for (String name : HOME_FOLDERS) putFolder(zip, "home/" + name, new File(home, name), false);
-            File settings = new File(home, CLAUDE_SETTINGS);
-            String safe = safeSettings(ClaudedroidTheme.readFile(settings));
-            if (safe != null) put(zip, "home/" + CLAUDE_SETTINGS, safe.getBytes(StandardCharsets.UTF_8));
-            if (projectFiles)
-                for (ClaudedroidProjects.Project project : projects)
-                    if (!project.isGeneral()) putFolder(zip, "projects/" + project.id + "/", project.getDirectory(), true);
+    /** Only the sign-ins. */
+    static Content accounts(Context context) throws JSONException {
+        Content content = new Content(context, false, MAX_FILE, ACCOUNT_PREFS);
+        for (String name : ACCOUNTS) content.add("home/" + name, new File(home(), name));
+        return content;
+    }
+
+    private static File home() {
+        return new File(TermuxConstants.TERMUX_HOME_DIR_PATH);
+    }
+
+    interface Progress {
+        /** Called often, with bytes. It can throw to stop the work. */
+        void at(long done, long total) throws IOException;
+    }
+
+    private interface Filter {
+        /** @param path from the folder that is copied: "src/main.c" */
+        boolean leavesOut(String path, File file);
+    }
+
+    /** A file for the zip. */
+    private static final class Item {
+        final String name;
+        @Nullable final File file;
+        /** Its content, when it is not the file's as it is. */
+        @Nullable final byte[] data;
+
+        Item(String name, @Nullable File file, @Nullable byte[] data) {
+            this.name = name;
+            this.file = file;
+            this.data = data;
         }
-        return new Saved(chats, counter.count);
+    }
+
+    /** What goes in a copy. It is found before writing it, to know its size and whether it changed since the last one. */
+    static final class Content {
+        final int chats;
+        final int projects;
+        /** Before compressing. */
+        long bytes;
+        /** Files left out for being too big. */
+        int tooBig;
+        private final long maxFile;
+        private final List<ClaudedroidProjects.Project> list;
+        private final List<Item> items = new ArrayList<>();
+        private final JSONObject manifest;
+        private final String prefs;
+
+        private Content(Context context, boolean projectFiles, long maxFile, String[][]... prefs) throws JSONException {
+            ClaudedroidChat.flush();
+            this.maxFile = maxFile;
+            list = ClaudedroidProjects.list(context);
+            chats = countChats(home());
+            projects = list.size() - 1; // not General
+            JSONObject saved = new JSONObject();
+            for (String[][] some : prefs) addPrefs(context, saved, some);
+            this.prefs = saved.toString();
+            JSONArray projectList = new JSONArray();
+            for (ClaudedroidProjects.Project project : list)
+                if (!project.isGeneral()) projectList.put(new JSONObject().put("id", project.id).put("path", project.path));
+            manifest = new JSONObject()
+                .put("app", "claudedroid")
+                .put("format", FORMAT)
+                .put("version", BuildConfig.VERSION_NAME)
+                .put("date", System.currentTimeMillis())
+                .put("chats", chats)
+                .put("projects", projects)
+                .put("project_files", projectFiles)
+                .put("prefs", saved)
+                .put("project_list", projectList);
+        }
+
+        private void add(String name, File file) {
+            if (!file.isFile()) return;
+            long length = file.length();
+            if (length > maxFile) {
+                tooBig++;
+                return;
+            }
+            bytes += length;
+            items.add(new Item(name, file, null));
+        }
+
+        /** A folder's files, without links: they could point anywhere. */
+        private void addFolder(String prefix, File folder, String path, Filter filter) {
+            File[] files = folder.listFiles();
+            if (files == null) return;
+            Arrays.sort(files); // the same order each time, to compare
+            for (File file : files) {
+                String filePath = path + file.getName();
+                if (filter.leavesOut(filePath, file) || isLink(file)) continue;
+                if (file.isDirectory()) addFolder(prefix, file, filePath + "/", filter);
+                else add(prefix + filePath, file);
+            }
+        }
+
+        /** The ones in the phone's storage; the private folder's are in the home folder. */
+        private void addAttachments() {
+            File folder = ClaudedroidImages.getDirectory();
+            if (!folder.equals(ClaudedroidImages.getPrivateDirectory())) addFolder(ATTACHMENTS, folder, "", (path, file) -> false);
+        }
+
+        private void addProjects() {
+            for (ClaudedroidProjects.Project project : list)
+                if (!project.isGeneral())
+                    addFolder("projects/" + project.id + "/", project.getDirectory(), "",
+                        (path, file) -> file.isDirectory() && SKIPPED_FOLDERS.contains(file.getName()));
+        }
+
+        /** The same while nothing changes (by the files' dates and sizes; with their content, for a few small ones). */
+        String fingerprint(boolean byContent) {
+            try {
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                digest.update(prefs.getBytes(StandardCharsets.UTF_8));
+                for (Item item : items) {
+                    if (byContent && item.name.equals("home/" + CLAUDE_JSON)) continue; // it changes all the time: counters, dates
+                    String what = item.file == null || byContent ? "" : " " + item.file.length() + " " + item.file.lastModified();
+                    digest.update((item.name + what + "\n").getBytes(StandardCharsets.UTF_8));
+                    if (item.data != null) digest.update(item.data);
+                    else if (byContent && item.file != null) digest.update(String.valueOf(ClaudedroidTheme.readFile(item.file)).getBytes(StandardCharsets.UTF_8));
+                }
+                return new java.math.BigInteger(1, digest.digest()).toString(16);
+            } catch (java.security.NoSuchAlgorithmException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        /** Writes the zip. @return its size */
+        long write(OutputStream target, @Nullable Progress progress) throws IOException {
+            CountingStream counter = new CountingStream(target);
+            try (ZipOutputStream zip = new ZipOutputStream(counter)) {
+                put(zip, MANIFEST, manifest.toString().getBytes(StandardCharsets.UTF_8));
+                long done = 0;
+                for (Item item : items) {
+                    if (item.data != null) put(zip, item.name, item.data);
+                    else if (item.file != null) done = putFile(zip, item.name, item.file, done, bytes, progress);
+                }
+            }
+            return counter.count;
+        }
     }
 
     private static int countChats(File home) {
@@ -152,15 +320,16 @@ final class ClaudedroidBackup {
         File[] projects = new File(home, ".claudedroid/history").listFiles(File::isDirectory);
         if (projects != null)
             for (File project : projects) {
-                File[] files = project.listFiles((dir, name) -> name.endsWith(".json"));
-                if (files != null) chats += files.length;
+                for (File folder : new File[]{project, ClaudedroidProjects.getArchiveDirectory(project.getName())}) {
+                    File[] files = folder.listFiles((dir, name) -> name.endsWith(".json"));
+                    if (files != null) chats += files.length;
+                }
             }
         return chats;
     }
 
-    private static JSONObject prefs(Context context) throws JSONException {
-        JSONObject all = new JSONObject();
-        for (String[] entry : PREFS) {
+    private static void addPrefs(Context context, JSONObject all, String[][] prefs) throws JSONException {
+        for (String[] entry : prefs) {
             Map<String, ?> values = context.getSharedPreferences(entry[0], Context.MODE_PRIVATE).getAll();
             Set<String> keys = entry.length > 1 ? new HashSet<>(Arrays.asList(entry).subList(1, entry.length)) : null;
             JSONObject file = new JSONObject();
@@ -173,7 +342,6 @@ final class ClaudedroidBackup {
             }
             all.put(entry[0], file);
         }
-        return all;
     }
 
     /** settings.json without the parts that run commands or hold secrets; null when there is none. */
@@ -195,29 +363,31 @@ final class ClaudedroidBackup {
         zip.closeEntry();
     }
 
-    private static void putFile(ZipOutputStream zip, String name, File file) throws IOException {
-        if (file.length() > MAX_FILE) return;
-        ZipEntry entry = new ZipEntry(name);
-        entry.setTime(file.lastModified());
-        zip.putNextEntry(entry);
-        try (InputStream in = new FileInputStream(file)) {
-            copy(in, zip);
+    /** @return done, with this file's bytes */
+    private static long putFile(ZipOutputStream zip, String name, File file, long done, long total, @Nullable Progress progress) throws IOException {
+        InputStream in;
+        try {
+            in = new FileInputStream(file);
+        } catch (IOException e) { // deleted meanwhile, or without permission: the rest is still worth saving
+            Logger.logError(LOG_TAG, "Left out of the backup: " + e.getMessage());
+            return done;
         }
-        zip.closeEntry();
-    }
-
-    /** A folder's files, without links (they could point anywhere) and, for projects, without caches. */
-    private static void putFolder(ZipOutputStream zip, String prefix, File folder, boolean project) throws IOException {
-        File[] files = folder.listFiles();
-        if (files == null) return;
-        for (File file : files) {
-            if (isLink(file)) continue;
-            if (file.isDirectory()) {
-                if (project && SKIPPED_FOLDERS.contains(file.getName())) continue;
-                putFolder(zip, prefix + file.getName() + "/", file, project);
-            } else if (file.isFile()) {
-                putFile(zip, prefix + file.getName(), file);
+        try {
+            ZipEntry entry = new ZipEntry(name);
+            entry.setTime(file.lastModified());
+            if (file.canExecute()) entry.setExtra(EXECUTABLE);
+            zip.putNextEntry(entry);
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                zip.write(buffer, 0, read);
+                done += read;
+                if (progress != null) progress.at(done, total);
             }
+            zip.closeEntry();
+            return done;
+        } finally {
+            in.close();
         }
     }
 
@@ -254,16 +424,32 @@ final class ClaudedroidBackup {
         return manifest;
     }
 
+    /** What {@link #restore} returns when it is not a Claudedroid backup. */
+    static final int NOT_BACKUP = -1;
+
     /**
      * Restores a backup over the current chats and settings. Files go only where a backup puts
      * them (the list above, and the projects' folders); anything else in the zip is ignored.
-     * Returns false when it is not a Claudedroid backup. The app must start again afterwards.
+     * The app must start again afterwards.
+     *
+     * @return how many files could not be written, or {@link #NOT_BACKUP}
      */
-    static boolean restore(Context context, InputStream source) throws IOException, JSONException {
-        File home = new File(TermuxConstants.TERMUX_HOME_DIR_PATH).getCanonicalFile();
+    static int restore(Context context, InputStream source) throws IOException, JSONException {
+        return restore(context, source, false, false);
+    }
+
+    /** Restores a complete copy, sign-ins included. Only for one that comes from the user's own Drive. @param accounts false: without the sign-ins */
+    static int restoreAll(Context context, InputStream source, boolean accounts) throws IOException, JSONException {
+        return restore(context, source, true, accounts);
+    }
+
+    private static int restore(Context context, InputStream source, boolean complete, boolean accounts) throws IOException, JSONException {
+        File home = home().getCanonicalFile();
+        File attachments = ClaudedroidImages.getDirectory().getCanonicalFile();
+        int failed = 0;
         try (ZipInputStream zip = new ZipInputStream(source)) {
             JSONObject manifest = manifest(zip);
-            if (manifest == null) return false;
+            if (manifest == null) return NOT_BACKUP;
 
             // Where each project's files go: its folder, as in the backup.
             JSONArray projectList = manifest.optJSONArray("project_list");
@@ -285,7 +471,9 @@ final class ClaudedroidBackup {
                 File target = null;
                 if (name.startsWith("home/")) {
                     String path = name.substring(5);
-                    if (allowedHomeFile(path)) target = inside(home, path);
+                    if (complete ? !isLeftOut(path) && (accounts || !ACCOUNTS.contains(path)) : allowedHomeFile(path)) target = inside(home, path);
+                } else if (name.startsWith(ATTACHMENTS)) {
+                    target = inside(attachments, name.substring(ATTACHMENTS.length()));
                 } else if (name.startsWith("projects/")) {
                     int slash = name.indexOf('/', 9);
                     String id = slash < 0 ? "" : name.substring(9, slash);
@@ -293,15 +481,61 @@ final class ClaudedroidBackup {
                     if (!dir.isEmpty()) target = inside(new File(dir).getCanonicalFile(), name.substring(slash + 1));
                 }
                 if (target == null) continue;
-                if (name.equals("home/" + CLAUDE_SETTINGS)) {
+                if (name.equals("home/" + CLAUDE_JSON)) {
+                    String mine = ClaudedroidTheme.readFile(target);
+                    ClaudedroidTheme.writeFile(target, ofThisPhone(new String(readAll(zip, 32 * 1024 * 1024), StandardCharsets.UTF_8), mine));
+                    continue;
+                }
+                if (name.equals("home/" + CLAUDE_SETTINGS) && !complete) {
                     String safe = safeSettings(new String(readAll(zip, 4 * 1024 * 1024), StandardCharsets.UTF_8));
                     if (safe != null) ClaudedroidTheme.writeFile(target, safe);
                     continue;
                 }
-                writeEntry(zip, target);
+                if (name.equals("home/" + SCHEDULES)) {
+                    String tasks = new String(readAll(zip, 4 * 1024 * 1024), StandardCharsets.UTF_8);
+                    try {
+                        ClaudedroidTheme.writeFile(target, ClaudedroidSchedule.turnedOff(tasks));
+                    } catch (Exception e) {
+                        Logger.logError(LOG_TAG, "The scheduled tasks could not be read: " + e.getMessage());
+                    }
+                    continue;
+                }
+                if (!writeEntry(zip, target)) failed++;
+                else if (Arrays.equals(entry.getExtra(), EXECUTABLE)) //noinspection ResultOfMethodCallIgnored
+                    target.setExecutable(true);
             }
-            restorePrefs(context, manifest.optJSONObject("prefs"));
-            return true;
+            JSONObject prefs = manifest.optJSONObject("prefs");
+            restorePrefs(context, prefs, PREFS);
+            if (complete) restorePrefs(context, prefs, OTHER_PREFS);
+            if (complete && accounts) restorePrefs(context, prefs, ACCOUNT_PREFS);
+            return failed;
+        }
+    }
+
+    /** Whether a path of the home folder is, or is inside, something a complete copy does not have. */
+    private static boolean isLeftOut(String path) {
+        for (int slash = path.indexOf('/'); slash >= 0; slash = path.indexOf('/', slash + 1))
+            if (LEFT_OUT.contains(path.substring(0, slash))) return true;
+        return LEFT_OUT.contains(path);
+    }
+
+    /** Claude Code's own file from another phone, saying that it is this one. */
+    static String ofThisPhone(String saved, @Nullable String mine) {
+        try {
+            JSONObject json = new JSONObject(saved);
+            JSONObject current;
+            try {
+                current = new JSONObject(mine == null ? "{}" : mine);
+            } catch (JSONException e) {
+                current = new JSONObject();
+            }
+            for (String key : DEVICE_KEYS) {
+                json.remove(key);
+                if (current.has(key)) json.put(key, current.get(key));
+            }
+            return json.toString(2);
+        } catch (JSONException e) {
+            return saved;
         }
     }
 
@@ -347,26 +581,37 @@ final class ClaudedroidBackup {
         return target.getPath().startsWith(base.getPath() + File.separator) ? target : null;
     }
 
-    private static void writeEntry(ZipInputStream zip, File target) throws IOException {
+    /** False when this file cannot be written: the rest is still worth restoring. */
+    private static boolean writeEntry(ZipInputStream zip, File target) throws IOException {
         File parent = target.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
             Logger.logError(LOG_TAG, "Could not create " + parent);
-            return;
+            return false;
         }
         File temporary = new File(target.getPath() + ".restoring");
-        try (OutputStream out = new FileOutputStream(temporary)) {
-            copy(zip, out);
+        OutputStream out;
+        try {
+            out = new FileOutputStream(temporary);
+        } catch (IOException e) { // without permission, or a name this storage does not take
+            Logger.logError(LOG_TAG, "Could not restore: " + e.getMessage());
+            return false;
         }
-        if (!temporary.renameTo(target)) {
-            //noinspection ResultOfMethodCallIgnored
-            temporary.delete();
+        try {
+            copy(zip, out);
+            out.close();
+            if (temporary.renameTo(target)) return true;
             Logger.logError(LOG_TAG, "Could not restore " + target);
+            return false;
+        } finally {
+            out.close();
+            //noinspection ResultOfMethodCallIgnored
+            temporary.delete(); // still there only if something failed
         }
     }
 
-    private static void restorePrefs(Context context, @Nullable JSONObject prefs) {
+    private static void restorePrefs(Context context, @Nullable JSONObject prefs, String[][] which) {
         if (prefs == null) return;
-        for (String[] entry : PREFS) {
+        for (String[] entry : which) {
             JSONObject file = prefs.optJSONObject(entry[0]);
             if (file == null) continue;
             Set<String> keys = entry.length > 1 ? new HashSet<>(Arrays.asList(entry).subList(1, entry.length)) : null;

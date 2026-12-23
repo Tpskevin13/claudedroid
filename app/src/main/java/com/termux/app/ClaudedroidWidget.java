@@ -136,7 +136,7 @@ public final class ClaudedroidWidget extends AppWidgetProvider {
         views.setTextViewText(R.id.claudedroid_widget_ask, small ? s(context, R.string.claudedroid_widget_hint)
             : s(context, R.string.claudedroid_widget_ask_button));
         if (state == WORKING) views.setTextViewText(R.id.claudedroid_widget_work_text,
-            hide ? s(context, R.string.claudedroid_widget_working_private) : workText(context, items));
+            hide ? s(context, R.string.claudedroid_widget_working_private) : workText(context, chat));
         if (permission != null) {
             int title = permission.isQuestion() ? R.string.claudedroid_widget_question
                 : permission.isPlan() ? R.string.claudedroid_widget_plan : 0;
@@ -169,7 +169,8 @@ public final class ClaudedroidWidget extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.claudedroid_widget_ask, ask);
         views.setOnClickPendingIntent(R.id.claudedroid_widget_reply, ask);
         views.setOnClickPendingIntent(R.id.claudedroid_widget_voice, voice);
-        views.setOnClickPendingIntent(R.id.claudedroid_widget_new, ready
+        // With commands running in the background the app asks first: a new chat ends them.
+        views.setOnClickPendingIntent(R.id.claudedroid_widget_new, ready && !chat.hasTasks()
             ? ClaudedroidChatReceiver.widgetNewChat(context) : open(context, ClaudedroidInstallActivity.ACTION_NEW_CHAT, 2));
         views.setOnClickPendingIntent(R.id.claudedroid_widget_watch, ask);
         views.setOnClickPendingIntent(R.id.claudedroid_widget_work, ask);
@@ -241,7 +242,10 @@ public final class ClaudedroidWidget extends AppWidgetProvider {
     }
 
     /** What Claude is doing: the tool it uses, or the end of what it is writing. */
-    private static String workText(Context context, List<ClaudedroidChat.Item> items) {
+    private static String workText(Context context, ClaudedroidChat chat) {
+        String activity = chat.getActivity(); // "No connection. Trying again…"
+        if (activity != null) return activity;
+        List<ClaudedroidChat.Item> items = chat.getItems();
         for (int i = items.size() - 1; i >= 0; i--) {
             ClaudedroidChat.Item item = items.get(i);
             if (item.type == ClaudedroidChat.Type.USER) break;

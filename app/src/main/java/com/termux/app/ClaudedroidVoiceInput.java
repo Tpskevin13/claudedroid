@@ -184,6 +184,8 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
             Toast.makeText(mActivity, R.string.claudedroid_voice_permission, Toast.LENGTH_LONG).show();
         else if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT)
             Toast.makeText(mActivity, R.string.claudedroid_voice_network, Toast.LENGTH_LONG).show();
+        else // the service is busy, has no such language, or failed
+            Toast.makeText(mActivity, R.string.claudedroid_voice_failed, Toast.LENGTH_LONG).show();
     }
 
     @Override public void onReadyForSpeech(Bundle params) {}

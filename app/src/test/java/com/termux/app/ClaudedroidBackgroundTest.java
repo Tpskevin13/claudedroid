@@ -222,9 +222,9 @@ public class ClaudedroidBackgroundTest {
             ClaudedroidTheme.writeFile(new java.io.File(directory, i + ".json"), "{\"title\":\"chat " + i + "\",\"date\":" + i * 1000
                 + ",\"items\":[{\"type\":\"USER\",\"text\":\"hi " + i + "\"}]}");
         assertTrue(mChat.openSaved(mChat.getHistory().get(1)));
-        assertEquals(1000, mChat.getDate());
+        assertEquals(1000, mChat.getChats(ClaudedroidProjects.GENERAL, false).get(1).date);
         assertTrue(mChat.openSaved(mChat.getHistory().get(0)));
-        assertEquals(2000, mChat.getDate());
+        assertEquals(2000, mChat.getChats(ClaudedroidProjects.GENERAL, false).get(0).date);
         assertEquals(1000, mChat.getHistory().get(0).date);
         mChat.clear();
         assertEquals(2000, mChat.getHistory().get(0).date);

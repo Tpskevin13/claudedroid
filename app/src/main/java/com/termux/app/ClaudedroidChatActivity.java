@@ -70,21 +70,26 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     static final String EXTRA_VOICE = "voice";
     /** Text shared from another app (Share → Claudedroid): goes into the message box. */
     static final String EXTRA_SHARED_TEXT = "shared_text";
-    // A picture shared from another app comes as the intent's data (with read permission).
+    /** Pictures and files shared from another app (a list of addresses, with read permission): attached. */
+    static final String EXTRA_SHARED_FILES = "shared_files";
 
     private static final int CAMERA_REQUEST_CODE = 1704;
     private static final int GALLERY_REQUEST_CODE = 1705;
     private static final int FILE_REQUEST_CODE = 1706;
     private static final String STATE_PENDING = "pending_images";
     private static final String STATE_PENDING_FILES = "pending_files";
+    /** The message that was being written, for when Android closes the app. */
+    private static final String PREFS_DRAFT = "claudedroid_draft";
 
     @Override
     protected void attachBaseContext(Context newBase) {
         super.attachBaseContext(ClaudedroidLocale.wrap(newBase)); // app language
     }
 
-    /** How often streamed text is re-rendered as Markdown. */
+    /** How often streamed text is re-rendered as Markdown (less often once the answer is long). */
     private static final long RENDER_DELAY_MS = 120;
+    /** How long the last one took. */
+    private long mRenderTime;
 
     private ClaudedroidChat mChat;
     private Markwon mMarkwon;
@@ -120,6 +125,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private final ArrayList<String> mPendingImages = new ArrayList<>();
     /** Other files for the next message (PDFs, texts, code). */
     private final ArrayList<String> mPendingFiles = new ArrayList<>();
+    /** Of both, the ones copied for that message: nothing else has them. */
+    private final java.util.Set<String> mCopies = new java.util.HashSet<>();
     /** Where the camera app saves the photo. */
     private File mCameraFile;
 
@@ -193,12 +200,16 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mModel.setOnClickListener(v -> chooseModel());
         // "/" typed alone in the box opens the quick commands.
         mInput.addTextChangedListener(new android.text.TextWatcher() {
+            private boolean mTyped;
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
+                mTyped = before == 0; // not what is left of a longer text
+            }
             @Override public void afterTextChanged(android.text.Editable text) {
-                if (text.toString().equals("/")) {
+                if (mTyped && !mInserting && hasWindowFocus() && text.toString().equals("/")
+                    && (mCommands == null || !mCommands.isShowing())) {
                     text.clear();
-                    chooseCommand();
+                    chooseCommand(true);
                 }
                 updateSend();
             }
@@ -217,16 +228,18 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 | android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
             mInput.setOnEditorActionListener((view, action, event) -> {
                 if (action != android.view.inputmethod.EditorInfo.IME_ACTION_SEND) return false;
-                if (!mChat.isBusy()) onSendClicked(); // not "stop"
+                if (!stops()) onSendClicked();
                 return true;
             });
         }
         setUpDrawer();
         setUpPanel();
+        ClaudedroidChat.warmUp(this); // the side menu's chats
         // Settings opens with everything already found out (account, versions).
         mInput.postDelayed(() -> {
             ClaudedroidSettingsActivity.prefetch(this);
             ClaudedroidUpdater.schedule(this); // the automatic update, if on (after an app update or a restore)
+            ClaudedroidDrive.onAppOpened(this); // and the automatic copy
             ClaudedroidSchedule.reschedule(this); // alarms of scheduled tasks (lost when the app is updated)
         }, 4000);
 
@@ -235,6 +248,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             if (pending != null) mPendingImages.addAll(pending);
             ArrayList<String> files = savedInstanceState.getStringArrayList(STATE_PENDING_FILES);
             if (files != null) mPendingFiles.addAll(files);
+        } else {
+            restoreDraft();
         }
         showAttachments();
 
@@ -247,6 +262,30 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         super.onSaveInstanceState(outState);
         outState.putStringArrayList(STATE_PENDING, mPendingImages);
         outState.putStringArrayList(STATE_PENDING_FILES, mPendingFiles);
+    }
+
+    private void saveDraft() {
+        getSharedPreferences(PREFS_DRAFT, MODE_PRIVATE).edit()
+            .putString("text", mInput.getText().toString())
+            .putString("images", new JSONArray(mPendingImages).toString())
+            .putString("files", new JSONArray(mPendingFiles).toString())
+            .apply();
+    }
+
+    private void restoreDraft() {
+        android.content.SharedPreferences draft = getSharedPreferences(PREFS_DRAFT, MODE_PRIVATE);
+        mInput.setText(draft.getString("text", ""));
+        mInput.setSelection(mInput.length());
+        addExisting(mPendingImages, draft.getString("images", "[]"));
+        addExisting(mPendingFiles, draft.getString("files", "[]"));
+    }
+
+    private static void addExisting(List<String> list, String paths) {
+        try {
+            JSONArray saved = new JSONArray(paths);
+            for (int i = 0; i < saved.length(); i++)
+                if (new File(saved.getString(i)).isFile()) list.add(saved.getString(i));
+        } catch (org.json.JSONException ignored) {}
     }
 
     @Override
@@ -278,9 +317,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             Toast.makeText(this, R.string.claudedroid_remote_message, Toast.LENGTH_LONG).show();
         });
         ClaudedroidWebLink.setListener(linkChanged);
-        rebuild();
-        // Back from a file or Settings with nothing new: where it was, not at the end.
-        if (mLeftAt >= 0 && mLeftVersion == mChat.getVersion()) mScroll.post(() -> mScroll.scrollTo(0, mLeftAt));
+        // Back from a file or Settings with nothing new: the messages stay as they were.
+        if (mBuilt && mLeftVersion == mChat.getVersion()) refresh();
+        else rebuild();
         // Back from the Accessibility settings: the phone row shows whether it is on now.
         updatePanelButton();
         if (isPanelOpen()) fillPanel();
@@ -288,17 +327,17 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mList.post(this::showTutorialOrNews);
     }
 
-    /** Where the chat was when this screen was left (-1: at the end), and its version then. */
-    private int mLeftAt = -1;
+    /** The messages are drawn, and the chat's version when this screen was left. */
+    private boolean mBuilt;
     private long mLeftVersion;
 
     @Override
     protected void onPause() {
-        mLeftAt = isAtBottom() ? -1 : mScroll.getScrollY();
         mLeftVersion = mChat.getVersion();
         super.onPause();
         ClaudedroidSecurity.onPause(this);
         mChat.removeListener(this);
+        saveDraft();
         ClaudedroidRemote.setListener(null);
         ClaudedroidRemote.setMessageListener(null);
         ClaudedroidWebLink.setListener(null);
@@ -361,16 +400,20 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         sheet.option(getString(R.string.claudedroid_message_edit), null, false, () -> {
                 if (!mChat.getQueue().contains(queued)) return; // sent meanwhile
                 mChat.removeQueued(queued);
-                insertText(queued.text);
-                mPendingImages.clear();
-                mPendingImages.addAll(queued.images);
-                mPendingFiles.clear();
-                mPendingFiles.addAll(queued.files);
-                showAttachments();
+                editMessage(queued.text, queued.images, queued.files);
             }).icon(R.drawable.claudedroid_ic_edit)
             .option(getString(R.string.claudedroid_queue_remove), null, false, () -> mChat.removeQueued(queued))
             .icon(R.drawable.claudedroid_ic_delete, R.attr.cdError)
             .show();
+    }
+
+    /** A message back in the box, to change it: after what is already written there, never instead of it. */
+    private void editMessage(String text, List<String> images, List<String> files) {
+        String typed = mInput.getText().toString().trim();
+        insertText(typed.isEmpty() || typed.equals(text.trim()) ? text : text.trim().isEmpty() ? typed : typed + "\n\n" + text);
+        for (String path : images) if (!mPendingImages.contains(path)) mPendingImages.add(path);
+        for (String path : files) if (!mPendingFiles.contains(path)) mPendingFiles.add(path);
+        showAttachments();
     }
 
     private void onSendClicked() {
@@ -384,9 +427,14 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         String text = mInput.getText().toString().trim();
         if (text.isEmpty() && mPendingImages.isEmpty() && mPendingFiles.isEmpty()) return;
         mInput.setText("");
+        if (ClaudedroidChat.isClear(text) && !mChat.isBusy() && mPendingImages.isEmpty() && mPendingFiles.isEmpty()) {
+            confirmTasksEnd(this, mChat::clear);
+            return;
+        }
         mChat.sendOrQueue(text, new ArrayList<>(mPendingImages), new ArrayList<>(mPendingFiles));
         mPendingImages.clear();
         mPendingFiles.clear();
+        mCopies.clear();
         showAttachments();
         scrollToBottom();
     }
@@ -406,7 +454,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             .icon(R.drawable.claudedroid_ic_image)
             .option(getString(R.string.claudedroid_attach_file), getString(R.string.claudedroid_attach_file_text), false, this::openFile)
             .icon(R.drawable.claudedroid_ic_file)
-            .option(getString(R.string.claudedroid_commands_title), getString(R.string.claudedroid_commands_hint), false, this::chooseCommand)
+            .option(getString(R.string.claudedroid_commands_title), getString(R.string.claudedroid_commands_hint), false, () -> chooseCommand(false))
             .icon(R.drawable.claudedroid_ic_command)
             .option(getString(R.string.claudedroid_snippets_title), getString(R.string.claudedroid_snippets_hint), false, this::chooseSnippet)
             .icon(R.drawable.claudedroid_ic_bookmark)
@@ -448,25 +496,43 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         }
     }
 
+    /** One at a time: they are attached in the order they were chosen, and a big picture takes memory. */
+    private static final java.util.concurrent.ExecutorService sImporter = java.util.concurrent.Executors.newSingleThreadExecutor();
+
     /** Copies the file in the background and adds it to the next message. */
     private void importFile(Uri uri) {
-        new Thread(() -> {
+        sImporter.execute(() -> {
             String path = ClaudedroidImages.importFile(this, uri);
             runOnUiThread(() -> {
-                if (isDestroyed()) return;
                 if (path == null) {
-                    Toast.makeText(this, R.string.claudedroid_attach_file_failed, Toast.LENGTH_LONG).show();
-                    return;
-                }
-                mPendingFiles.add(path);
-                showAttachments();
+                    if (!isDestroyed()) Toast.makeText(this, R.string.claudedroid_attach_file_failed, Toast.LENGTH_LONG).show();
+                } else addAttachment(mPendingFiles, path);
             });
-        }, "claudedroid-file").start();
+        });
+    }
+
+    private void addAttachment(List<String> list, String copy) {
+        if (isDestroyed()) {
+            ClaudedroidImages.discard(new File(copy));
+            return;
+        }
+        list.add(copy);
+        mCopies.add(copy);
+        showAttachments();
+    }
+
+    /** Its copy goes too, unless it came with a message sent before. */
+    private void removeAttachment(List<String> list, String path) {
+        list.remove(path);
+        if (mCopies.remove(path)) ClaudedroidImages.discard(new File(path));
+        showAttachments();
     }
 
     private void openCamera() {
         //noinspection ResultOfMethodCallIgnored
         mCameraFile.getParentFile().mkdirs();
+        //noinspection ResultOfMethodCallIgnored
+        mCameraFile.delete(); // the last photo: a camera app that saves nothing would send it again
         Uri uri = FileProvider.getUriForFile(this, cameraAuthority(), mCameraFile);
         Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE)
             .putExtra(MediaStore.EXTRA_OUTPUT, uri)
@@ -494,18 +560,20 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     /** Copies the picture in the background and adds it to the next message. */
     private void importImage(Uri uri) {
-        new Thread(() -> {
+        importImage(uri, false);
+    }
+
+    /** @param orFile a picture Android cannot open (an SVG...) is attached as a file. */
+    private void importImage(Uri uri, boolean orFile) {
+        sImporter.execute(() -> {
             String path = ClaudedroidImages.importImage(this, uri);
             runOnUiThread(() -> {
-                if (isDestroyed()) return;
-                if (path == null) {
-                    Toast.makeText(this, R.string.claudedroid_attach_failed, Toast.LENGTH_LONG).show();
-                    return;
-                }
-                mPendingImages.add(path);
-                showAttachments();
+                if (path != null) addAttachment(mPendingImages, path);
+                else if (isDestroyed()) return;
+                else if (orFile) importFile(uri);
+                else Toast.makeText(this, R.string.claudedroid_attach_failed, Toast.LENGTH_LONG).show();
             });
-        }, "claudedroid-image").start();
+        });
     }
 
     /** The pictures waiting to be sent; tapping one removes it. */
@@ -526,10 +594,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             chip.setBackgroundResource(R.drawable.claudedroid_chip);
             chip.setPadding(dp(12), 0, dp(12), 0);
             chip.setContentDescription(getString(R.string.claudedroid_attach_remove));
-            chip.setOnClickListener(v -> {
-                mPendingFiles.remove(path);
-                showAttachments();
-            });
+            chip.setOnClickListener(v -> removeAttachment(mPendingFiles, path));
             LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
             chipParams.topMargin = dp(8);
             chipParams.setMarginEnd(dp(8));
@@ -561,10 +626,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             FrameLayout.LayoutParams removeParams = new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.TOP | Gravity.END);
             frame.addView(remove, removeParams);
 
-            View.OnClickListener onRemove = v -> {
-                mPendingImages.remove(path);
-                showAttachments();
-            };
+            View.OnClickListener onRemove = v -> removeAttachment(mPendingImages, path);
             remove.setOnClickListener(onRemove);
             image.setOnClickListener(onRemove);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -684,10 +746,17 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     // ---------------------------------------------------------------- quick commands
 
-    /** Saved texts and Claude Code's slash commands: a tap puts one in the message box. */
-    private void chooseCommand() {
-        ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_commands_title))
+    /** The panel of commands, once opened. */
+    @Nullable private ClaudedroidSheet mCommands;
+    /** The app is putting a text in the box: it is not the user typing "/". */
+    private boolean mInserting;
+
+    /** Saved texts and Claude Code's slash commands: a tap puts one in the message box. @param slash opened by typing "/" */
+    private void chooseCommand(boolean slash) {
+        ClaudedroidSheet sheet = mCommands = new ClaudedroidSheet(this, getString(R.string.claudedroid_commands_title))
             .search(getString(R.string.claudedroid_commands_search));
+        // Closed without choosing: it was not a command (a path…), and what was typed stays.
+        if (slash) sheet.typingFrom(mInput, search -> insertText("/" + search));
         String typed = mInput.getText().toString().trim();
         if (!typed.isEmpty())
             sheet.action(getString(R.string.claudedroid_commands_save), () -> {
@@ -709,7 +778,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         for (ClaudedroidChat.Command command : commands) {
             String description = command.description.length() > 140 ? command.description.substring(0, 140) + "…" : command.description;
             sheet.option("/" + command.name, description, false, () -> insertText("/" + command.name + " "))
-                .searchText(command.name + " " + command.description);
+                .searchText("/" + command.name + " " + command.description);
         }
         if (commands.isEmpty()) {
             sheet.note(getString(R.string.claudedroid_model_loading));
@@ -720,7 +789,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     /** Replaces the message box's text and opens the keyboard. */
     private void insertText(String text) {
+        mInserting = true;
         mInput.setText(text);
+        mInserting = false;
         mInput.setSelection(text.length());
         mInput.requestFocus();
         android.view.inputmethod.InputMethodManager keyboard = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
@@ -766,11 +837,16 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
             @Override public void afterTextChanged(android.text.Editable text) {
+                showDrawerParts();
                 // Each search reads the saved chats: wait until typing pauses.
                 mDrawerChats.removeCallbacks(mFillChats);
                 mDrawerChats.postDelayed(mFillChats, 200);
             }
         });
+        mDrawerSearch.setOnFocusChangeListener((v, focused) -> showDrawerParts());
+        android.widget.ImageButton endSearch = findViewById(R.id.claudedroid_drawer_search_end);
+        endSearch.setImageDrawable(small(R.drawable.claudedroid_ic_close, R.attr.cdTextSecondary));
+        endSearch.setOnClickListener(v -> endSearch());
         mDrawer.addDrawerListener(new androidx.drawerlayout.widget.DrawerLayout.SimpleDrawerListener() {
             @Override
             public void onDrawerStateChanged(int state) {
@@ -783,12 +859,34 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
             @Override
             public void onDrawerClosed(View drawer) {
-                mDrawerSearch.setText("");
-                mDrawerSearch.clearFocus();
-                ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
-                    .hideSoftInputFromWindow(mDrawerSearch.getWindowToken(), 0);
+                endSearch();
+                mArchivedChats = false;
+                mChatWithButtons = null;
             }
         });
+    }
+
+    private boolean isSearchingChats() {
+        return mDrawerSearch.hasFocus() || mDrawerSearch.length() > 0;
+    }
+
+    /** While searching the whole menu is for the chats: with the keyboard open there is no room for more. */
+    private void showDrawerParts() {
+        boolean searching = isSearchingChats();
+        int others = searching ? View.GONE : View.VISIBLE;
+        mDrawerTop.setVisibility(others);
+        mDrawerBottom.setVisibility(others);
+        findViewById(R.id.claudedroid_drawer_line).setVisibility(others);
+        findViewById(R.id.claudedroid_drawer_recent).setVisibility(searching || mArchivedChats ? View.GONE : View.VISIBLE);
+        findViewById(R.id.claudedroid_drawer_search_end).setVisibility(searching ? View.VISIBLE : View.GONE);
+    }
+
+    /** From the search back to the whole menu. */
+    private void endSearch() {
+        mDrawerSearch.setText("");
+        mDrawerSearch.clearFocus();
+        ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
+            .hideSoftInputFromWindow(mDrawerSearch.getWindowToken(), 0);
     }
 
     /** The keyboard would cover the menu's lower rows. */
@@ -806,8 +904,11 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     public void onBackPressed() {
         if (mTutorial != null && mTutorial.isShowing()) mTutorial.end();
         else if (isPanelOpen()) closePanel();
-        else if (mDrawer != null && mDrawer.isDrawerOpen(androidx.core.view.GravityCompat.START)) closeDrawer();
-        else super.onBackPressed();
+        else if (mDrawer != null && mDrawer.isDrawerOpen(androidx.core.view.GravityCompat.START)) {
+            if (isSearchingChats()) endSearch();
+            else if (mArchivedChats) showArchivedChats(false);
+            else closeDrawer();
+        } else super.onBackPressed();
     }
 
     // ---------------------------------------------------------------- first time: tour; after an update: what is new
@@ -1316,6 +1417,29 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     /** The menu's rows: actions on top, the chats, then terminal and settings with the account. */
     private void fillDrawer() {
         mDrawerTop.removeAllViews();
+        if (mArchivedChats) {
+            View back = drawerRow(R.drawable.claudedroid_ic_back, getString(R.string.claudedroid_archived), null, () -> showArchivedChats(false));
+            back.setContentDescription(getString(R.string.claudedroid_archived_back));
+            mDrawerTop.addView(back);
+        } else {
+            fillDrawerActions();
+        }
+        mDrawerSearch.setHint(mArchivedChats ? R.string.claudedroid_archived_search : R.string.claudedroid_history_search);
+        fillDrawerBottom();
+        showDrawerParts();
+        fillChats();
+    }
+
+    private void fillDrawerActions() {
+        LinearLayout archived = (LinearLayout) drawerRow(R.drawable.claudedroid_ic_archive, getString(R.string.claudedroid_archived), null,
+            () -> showArchivedChats(true));
+        int count = mChat.countArchived();
+        if (count > 0) {
+            TextView number = newText(14, R.attr.cdTextSecondary);
+            number.setText(String.valueOf(count));
+            archived.addView(number, wrap());
+        }
+        mDrawerTop.addView(archived);
         mDrawerTop.addView(drawerRow(R.drawable.claudedroid_ic_new_chat, getString(R.string.claudedroid_chat_new), null, () -> {
             closeDrawer();
             confirmNewChat();
@@ -1338,23 +1462,27 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 shareChat(mChat.exportCurrent(), mChat.getTitle());
             }));
 
+    }
+
+    private void fillDrawerBottom() {
         mDrawerBottom.removeAllViews();
         mDrawerBottom.addView(drawerRow(R.drawable.claudedroid_ic_terminal, getString(R.string.claudedroid_chat_terminal), null, () -> {
             closeDrawer();
             openTerminal();
         }));
         org.json.JSONObject account = ClaudedroidSettingsActivity.cachedAccount(this);
-        String email = account != null && account.optBoolean("loggedIn") ? account.optString("email") : "";
+        String email = account != null && account.optBoolean("loggedIn")
+            ? ClaudedroidSettingsActivity.field(account, "email") : "";
         View settings = drawerRow(R.drawable.claudedroid_ic_settings, getString(R.string.claudedroid_settings_title),
             email.isEmpty() ? null : email, () -> {
                 closeDrawer();
                 openSettings();
             });
         if (!email.isEmpty()) {
-            // The account's initial in an orange circle instead of the gear.
+            // The account's initial instead of the gear, as in Settings.
             TextView avatar = new TextView(this);
-            avatar.setText(email.substring(0, 1).toUpperCase());
-            avatar.setTextColor(Color.WHITE);
+            avatar.setText(email.substring(0, 1).toUpperCase(java.util.Locale.ROOT));
+            avatar.setTextColor(ClaudedroidTheme.accent(this)); // the circle is a soft one
             avatar.setTypeface(Typeface.DEFAULT_BOLD);
             avatar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             avatar.setGravity(Gravity.CENTER);
@@ -1366,13 +1494,24 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             row.addView(avatar, 0, icon.getLayoutParams());
         }
         mDrawerBottom.addView(settings);
-        fillChats();
+    }
+
+    /** The archived chats take the menu's place, or leave it. */
+    private void showArchivedChats(boolean archived) {
+        mArchivedChats = archived;
+        mChatWithButtons = null;
+        fillDrawer();
+        ((View) mDrawerChats.getParent()).scrollTo(0, 0);
     }
 
     /** Projects whose whole list of chats the menu shows (the others show the newest few). */
     private final java.util.Set<String> mExpandedProjects = new java.util.HashSet<>();
     private static final int DRAWER_CHATS = 5;
     private final Runnable mFillChats = this::fillChats;
+    /** The menu has the archived chats instead of the others. */
+    private boolean mArchivedChats;
+    /** The chat of the menu that was kept pressed, with its buttons under it: its file. */
+    @Nullable private java.io.File mChatWithButtons;
 
     /** A project in the side menu, with its chats and when a message was last sent in one. */
     private static final class ChatGroup {
@@ -1388,60 +1527,27 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     }
 
     /**
-     * The chats of every project, grouped, filtered by the search box. Chats and groups go by the
-     * last message sent: opening a chat does not move it.
+     * The chats of every project, grouped, filtered by the search box. Groups go by the last
+     * message sent, and so do the chats the user did not move: opening one does not move it.
      */
     private void fillChats() {
         mDrawerChats.removeAllViews();
-        String query = mDrawerSearch.getText().toString().trim().toLowerCase();
-        ClaudedroidProjects.Project currentProject = mChat.getProject();
-        List<ClaudedroidProjects.Project> projects = ClaudedroidProjects.list(this);
+        String query = ClaudedroidText.fold(ClaudedroidText.searchable(mDrawerSearch.getText().toString()));
+        String current = mChat.getProject().id;
         List<ChatGroup> groups = new ArrayList<>();
-        for (ClaudedroidProjects.Project project : projects) {
-            boolean current = project.id.equals(currentProject.id);
+        for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(this)) {
+            List<ClaudedroidChat.Saved> chats = mChat.getChats(project.id, mArchivedChats);
+            if (!query.isEmpty() && !mArchivedChats) chats.addAll(mChat.getChats(project.id, true)); // the search finds them all
             List<View> rows = new ArrayList<>();
-            View openRow = null;
-            long openDate = 0, newest = 0;
-            if (current) {
-                String written = query.isEmpty() ? "" : mChat.openChatOriginal();
-                if (!mChat.getItems().isEmpty() && (query.isEmpty() || written.toLowerCase().contains(query))) {
-                    String title = mChat.getTitle();
-                    View row = drawerRow(0, title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : title,
-                        excerpt(written, query), () -> {
-                            closeDrawer();
-                            showMatch(query);
-                        });
-                    row.setSelected(true);
-                    openRow = row;
-                    openDate = mChat.getDate();
-                }
-            } else {
-                ClaudedroidChat.Saved open = ClaudedroidChat.openChatOf(project.id);
-                if (open != null && (query.isEmpty() || open.text.contains(query))) {
-                    openRow = drawerRow(0, open.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : open.title,
-                        excerpt(open.original, query), () -> openChatIn(project, "open", query));
-                    openDate = open.date;
-                }
+            long newest = 0;
+            for (ClaudedroidChat.Saved chat : chats) {
+                if (!query.isEmpty() && !chat.contains(query)) continue;
+                newest = Math.max(newest, chat.date);
+                rows.add(chatRow(chat, query));
             }
-            for (ClaudedroidChat.Saved saved : ClaudedroidChat.getHistory(project.id)) {
-                if (!query.isEmpty() && !saved.text.contains(query)) continue;
-                newest = Math.max(newest, saved.date);
-                if (openRow != null && saved.date <= openDate) {
-                    rows.add(openRow);
-                    openRow = null;
-                }
-                View row = drawerRow(0, saved.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : saved.title,
-                    excerpt(saved.original, query), () -> openChatIn(project, saved.file.getName(), query));
-                row.setOnLongClickListener(v -> {
-                    savedChatOptions(saved);
-                    return true;
-                });
-                rows.add(row);
-            }
-            if (openRow != null) rows.add(openRow);
-            if (rows.isEmpty() && !(current && query.isEmpty())) continue;
             // The open project without chats goes first: it is new.
-            groups.add(new ChatGroup(project, rows, rows.isEmpty() ? Long.MAX_VALUE : Math.max(newest, openDate)));
+            boolean isNew = rows.isEmpty() && query.isEmpty() && !mArchivedChats && project.id.equals(current);
+            if (!rows.isEmpty() || isNew) groups.add(new ChatGroup(project, rows, isNew ? Long.MAX_VALUE : newest));
         }
         java.util.Collections.sort(groups, (a, b) -> Long.compare(b.date, a.date));
 
@@ -1464,7 +1570,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             }
             boolean all = !query.isEmpty() || mExpandedProjects.contains(project.id) || rows.size() <= DRAWER_CHATS + 1;
             for (int i = 0; i < rows.size(); i++)
-                if (all || i < DRAWER_CHATS || rows.get(i).isSelected()) mDrawerChats.addView(rows.get(i)); // the open chat is always there
+                if (all || i < DRAWER_CHATS || rows.get(i).isSelected()) mDrawerChats.addView(rows.get(i)); // the one in use is always there
             if (query.isEmpty() && rows.size() > DRAWER_CHATS + 1) {
                 boolean expanded = mExpandedProjects.contains(project.id);
                 View more = drawerRow(0, expanded ? getString(R.string.claudedroid_drawer_less)
@@ -1478,27 +1584,141 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         }
         if (mDrawerChats.getChildCount() == 0) {
             TextView empty = newText(14, R.attr.cdTextSecondary);
-            empty.setText(query.isEmpty() ? R.string.claudedroid_history_empty : R.string.claudedroid_drawer_no_results);
+            empty.setText(!query.isEmpty() ? R.string.claudedroid_drawer_no_results
+                : mArchivedChats ? R.string.claudedroid_archived_empty : R.string.claudedroid_history_empty);
             empty.setPadding(dp(20), dp(8), dp(20), dp(8));
             mDrawerChats.addView(empty);
         }
     }
 
-    /**
-     * Opens a chat of any project (its open one, or an earlier one by file name). From a search,
-     * it goes to the first message with the searched words.
-     */
-    private void openChatIn(ClaudedroidProjects.Project project, String key, String query) {
-        closeDrawer();
-        if ("open".equals(key) && project.id.equals(mChat.getProject().id)) showMatch(query); // already here
-        else confirmTasksEnd(() -> openChatNow(project, key, query));
+    /** A chat of the menu: a tap opens it, and a long press shows what can be done with it. */
+    private View chatRow(ClaudedroidChat.Saved chat, String query) {
+        CharSequence text = excerpt(chat.original, query);
+        if (chat.archived && !mArchivedChats) { // found among the others
+            android.text.SpannableStringBuilder where = new android.text.SpannableStringBuilder(getString(R.string.claudedroid_archived_one));
+            text = text == null ? where : where.append(" · ").append(text);
+        }
+        boolean buttons = chat.file.equals(mChatWithButtons);
+        View row = drawerRow(0, chat.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : chat.title, text,
+            () -> openChat(chat, query));
+        row.setOnLongClickListener(v -> {
+            mChatWithButtons = buttons ? null : chat.file;
+            fillChats();
+            return true;
+        });
+        row.setSelected(buttons || mChat.isOpen(chat));
+        if (!buttons) return row;
+        LinearLayout both = new LinearLayout(this);
+        both.setOrientation(LinearLayout.VERTICAL);
+        both.setBackground(row.getBackground());
+        both.setPadding(0, 0, 0, 0);
+        both.setSelected(true);
+        LinearLayout.LayoutParams apart = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        apart.setMargins(0, dp(4), 0, dp(4)); // the open chat, highlighted too, can be next to it
+        both.setLayoutParams(apart);
+        row.setBackground(null);
+        both.addView(row);
+        both.addView(chatButtons(chat, query.isEmpty()));
+        both.post(() -> both.requestRectangleOnScreen(new android.graphics.Rect(0, 0, both.getWidth(), both.getHeight())));
+        return both;
     }
 
-    private void openChatNow(ClaudedroidProjects.Project project, String key, String query) {
-        String error = mChat.openChat(project.id, key);
-        if ("busy".equals(error)) Toast.makeText(this, R.string.claudedroid_history_busy, Toast.LENGTH_LONG).show();
-        else if (error != null) Toast.makeText(this, R.string.claudedroid_history_unreadable, Toast.LENGTH_LONG).show();
-        else showMatch(query);
+    /** @param withOthers the rest of its list is on screen too: it can be moved. */
+    private View chatButtons(ClaudedroidChat.Saved chat, boolean withOthers) {
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setPadding(dp(12), 0, dp(12), dp(4));
+        if (withOthers) {
+            List<ClaudedroidChat.Saved> chats = mChat.getChats(chat.projectId, chat.archived);
+            int place = ClaudedroidChat.placeOf(chat, chats);
+            chatButton(buttons, R.drawable.claudedroid_ic_up, R.string.claudedroid_chat_up, place > 0, () -> moveChat(chat, true));
+            chatButton(buttons, R.drawable.claudedroid_ic_down, R.string.claudedroid_chat_down, place < chats.size() - 1, () -> moveChat(chat, false));
+        }
+        chatButton(buttons, R.drawable.claudedroid_ic_archive, chat.archived ? R.string.claudedroid_unarchive : R.string.claudedroid_archive,
+            true, () -> archiveChat(chat));
+        chatButton(buttons, R.drawable.claudedroid_ic_delete, R.string.claudedroid_history_delete, true, () -> deleteChat(chat));
+        chatButton(buttons, R.drawable.claudedroid_ic_more, R.string.claudedroid_chat_more, true, () -> moreChatOptions(chat));
+        return buttons;
+    }
+
+    private void chatButton(LinearLayout buttons, int icon, int text, boolean enabled, Runnable action) {
+        TextView button = newText(11, R.attr.cdText);
+        button.setText(text);
+        button.setSingleLine(true);
+        button.setGravity(Gravity.CENTER);
+        button.setCompoundDrawablesRelative(null, small(icon, R.attr.cdText), null, null);
+        button.setCompoundDrawablePadding(dp(4));
+        button.setPadding(dp(4), dp(8), dp(4), dp(8));
+        TypedValue ripple = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
+        button.setBackgroundResource(ripple.resourceId);
+        button.setOnClickListener(v -> action.run());
+        button.setEnabled(enabled);
+        button.setAlpha(enabled ? 1 : 0.35f);
+        buttons.addView(button, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+    }
+
+    private void moveChat(ClaudedroidChat.Saved chat, boolean up) {
+        mChat.move(chat, up);
+        // Past the few the menu shows, the others are shown too.
+        if (ClaudedroidChat.placeOf(chat, mChat.getChats(chat.projectId, chat.archived)) >= DRAWER_CHATS) mExpandedProjects.add(chat.projectId);
+        fillChats();
+    }
+
+    private void archiveChat(ClaudedroidChat.Saved chat) {
+        if (isAnswering(chat)) return;
+        Runnable change = () -> {
+            boolean done = mChat.setArchived(chat, !chat.archived);
+            mChatWithButtons = null;
+            Toast.makeText(this, !done ? R.string.claudedroid_history_unreadable
+                : chat.archived ? R.string.claudedroid_unarchived : R.string.claudedroid_archived_now, Toast.LENGTH_SHORT).show();
+            fillDrawer(); // with the number of archived ones
+        };
+        if (mChat.isOpen(chat) && !chat.archived) confirmTasksEnd(this, change);
+        else change.run();
+    }
+
+    private void deleteChat(ClaudedroidChat.Saved chat) {
+        if (isAnswering(chat)) return;
+        new AlertDialog.Builder(this)
+            .setMessage(getString(R.string.claudedroid_history_delete_confirm)
+                + (mChat.isOpen(chat) && mChat.hasTasks() ? "\n\n" + getString(R.string.claudedroid_tasks_end) : ""))
+            .setPositiveButton(R.string.claudedroid_history_delete, (d, w) -> {
+                if (isAnswering(chat)) return; // since the question
+                mChat.delete(chat);
+                mChatWithButtons = null;
+                fillDrawer();
+            })
+            .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+            .show();
+    }
+
+    /** Claude is answering in this chat: it cannot leave the screen (a message says so). */
+    private boolean isAnswering(ClaudedroidChat.Saved chat) {
+        if (!mChat.isOpen(chat) || !mChat.isBusy()) return false;
+        Toast.makeText(this, R.string.claudedroid_chat_answering, Toast.LENGTH_LONG).show();
+        return true;
+    }
+
+    private void moreChatOptions(ClaudedroidChat.Saved chat) {
+        new ClaudedroidSheet(this, chat.title)
+            .option(getString(R.string.claudedroid_history_rename), null, false, () -> renameChat(chat))
+            .icon(R.drawable.claudedroid_ic_edit)
+            .option(getString(R.string.claudedroid_export), getString(R.string.claudedroid_export_text), false,
+                () -> shareChat(mChat.export(chat), chat.title))
+            .icon(R.drawable.claudedroid_ic_share)
+            .show();
+    }
+
+    /** Opens a chat of any project. From a search, at the first message with the searched words. */
+    private void openChat(ClaudedroidChat.Saved chat, String query) {
+        closeDrawer();
+        if (mChat.isOpen(chat)) showMatch(query); // already here
+        else confirmTasksEnd(this, () -> {
+            String error = mChat.openChat(chat);
+            if ("busy".equals(error)) Toast.makeText(this, R.string.claudedroid_history_busy, Toast.LENGTH_LONG).show();
+            else if (error != null) Toast.makeText(this, R.string.claudedroid_history_unreadable, Toast.LENGTH_LONG).show();
+            else showMatch(query);
+        });
     }
 
     /**
@@ -1508,8 +1728,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     @Nullable
     private CharSequence excerpt(String written, String query) {
         if (query.isEmpty()) return null;
-        String text = written.replaceAll("\\s+", " ");
-        int at = indexOfIgnoreCase(text, query);
+        String text = ClaudedroidText.searchable(written);
+        int at = ClaudedroidText.indexOf(text, query);
         if (at < 0) return null; // only in the title
         int start = Math.max(0, at - 24);
         int space = text.indexOf(' ', start);
@@ -1526,28 +1746,20 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         return excerpt;
     }
 
-    /**
-     * Where query is in text, ignoring case, as an index of text itself. (Searching a lowercased
-     * copy can give another index: lowercasing changes the length of a few letters.)
-     */
-    static int indexOfIgnoreCase(String text, String query) {
-        for (int i = 0; i + query.length() <= text.length(); i++)
-            if (text.regionMatches(true, i, query, 0, query.length())) return i;
-        return -1;
-    }
-
     /** Scrolls to the first message with the searched words and makes it glow for a moment. */
     private void showMatch(String query) {
         if (query.isEmpty()) return;
-        View found = null;
-        for (ClaudedroidChat.Item item : mChat.getItems())
+        List<ClaudedroidChat.Item> items = mChat.getItems();
+        int found = -1;
+        for (int i = 0; i < items.size() && found < 0; i++) {
+            ClaudedroidChat.Item item = items.get(i);
             if ((item.type == ClaudedroidChat.Type.USER || item.type == ClaudedroidChat.Type.ASSISTANT)
-                && item.text.toString().replaceAll("\\s+", " ").toLowerCase().contains(query)) {
-                found = mViews.get(item);
-                break;
-            }
-        if (found == null) return;
-        View view = found;
+                && ClaudedroidText.indexOf(ClaudedroidText.searchable(item.text.toString()), query) >= 0) found = i;
+        }
+        if (found < 0) return;
+        showFrom(Math.max(0, found - 3)); // it may be before the messages on screen
+        View view = mViews.get(items.get(found));
+        if (view == null) return;
         // After the list is laid out (it was just rebuilt).
         mScroll.postDelayed(() -> {
             int top = 0; // inside the scrolled content
@@ -1572,25 +1784,6 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             fade.setStartDelay(250);
             fade.start();
         }, 150);
-    }
-
-    private void savedChatOptions(ClaudedroidChat.Saved saved) {
-        new ClaudedroidSheet(this, saved.title)
-            .option(getString(R.string.claudedroid_history_rename), null, false, () -> renameSaved(saved))
-            .icon(R.drawable.claudedroid_ic_edit)
-            .option(getString(R.string.claudedroid_export), getString(R.string.claudedroid_export_text), false,
-                () -> shareChat(mChat.export(saved), saved.title))
-            .icon(R.drawable.claudedroid_ic_share)
-            .option(getString(R.string.claudedroid_history_delete), null, false, () -> new AlertDialog.Builder(this)
-                .setMessage(R.string.claudedroid_history_delete_confirm)
-                .setPositiveButton(R.string.claudedroid_history_delete, (d, w) -> {
-                    mChat.deleteSaved(saved);
-                    fillChats();
-                })
-                .setNegativeButton(R.string.claudedroid_chat_cancel, null)
-                .show())
-            .icon(R.drawable.claudedroid_ic_delete)
-            .show();
     }
 
     /** A menu row: an icon (0: none, for chats), a title and an optional second line. */
@@ -1629,9 +1822,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         return row;
     }
 
-    private void renameSaved(ClaudedroidChat.Saved saved) {
+    private void renameChat(ClaudedroidChat.Saved chat) {
         android.widget.EditText name = new android.widget.EditText(this);
-        name.setText(saved.title);
+        name.setText(chat.title);
         name.setSelectAllOnFocus(true);
         name.setSingleLine(true);
         android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
@@ -1642,7 +1835,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             .setView(frame)
             .setPositiveButton(R.string.claudedroid_history_rename_button, (d, w) -> {
                 if (name.getText().toString().trim().isEmpty()) return;
-                mChat.renameSaved(saved, name.getText().toString());
+                mChat.rename(chat, name.getText().toString());
                 fillChats();
             })
             .setNegativeButton(R.string.claudedroid_chat_cancel, null)
@@ -1657,14 +1850,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         ClaudedroidSheet sheet = new ClaudedroidSheet(this, null);
         if (item.type == ClaudedroidChat.Type.USER)
             // Your message back in the box, with its pictures and files, to change it and send it again.
-            sheet.option(getString(R.string.claudedroid_message_edit), getString(R.string.claudedroid_message_edit_text), false, () -> {
-                insertText(text);
-                mPendingImages.clear();
-                mPendingImages.addAll(item.images);
-                mPendingFiles.clear();
-                mPendingFiles.addAll(item.files);
-                showAttachments();
-            }).icon(R.drawable.claudedroid_ic_edit);
+            sheet.option(getString(R.string.claudedroid_message_edit), getString(R.string.claudedroid_message_edit_text), false,
+                () -> editMessage(text, item.images, item.files)).icon(R.drawable.claudedroid_ic_edit);
         if (item.type == ClaudedroidChat.Type.USER && item.uuid != null)
             sheet.option(getString(R.string.claudedroid_rewind_title), getString(R.string.claudedroid_rewind_text), false, () -> confirmRewind(item))
                 .icon(R.drawable.claudedroid_ic_undo);
@@ -1679,6 +1866,10 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 if (speaking) ClaudedroidSpeech.stop();
                 else ClaudedroidSpeech.speak(this, text);
             }).icon(R.drawable.claudedroid_ic_speak);
+        }
+        if (text.trim().isEmpty()) { // only pictures or files: nothing to copy
+            sheet.show();
+            return;
         }
         sheet
             .option(getString(R.string.claudedroid_message_copy), null, false, () -> {
@@ -1715,12 +1906,13 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     }
 
     /** Leaving the chat ends the commands Claude left running in it: asks first when there are any. */
-    private void confirmTasksEnd(Runnable leave) {
-        if (!mChat.hasTasks() || mChat.isBusy()) { // busy: it cannot be left anyway
+    static void confirmTasksEnd(Activity activity, Runnable leave) {
+        ClaudedroidChat chat = ClaudedroidChat.get(activity);
+        if (!chat.hasTasks() || chat.isBusy()) { // busy: it cannot be left anyway
             leave.run();
             return;
         }
-        new AlertDialog.Builder(this)
+        new AlertDialog.Builder(activity)
             .setMessage(R.string.claudedroid_tasks_end)
             .setPositiveButton(R.string.claudedroid_tasks_end_continue, (dialog, which) -> leave.run())
             .setNegativeButton(R.string.claudedroid_chat_cancel, null)
@@ -1738,7 +1930,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private void chooseProject() {
         ClaudedroidProjects.showPicker(this, project -> {
             if (project.id.equals(mChat.getProject().id)) return;
-            confirmTasksEnd(() -> {
+            confirmTasksEnd(this, () -> {
                 if (!mChat.switchProject(project))
                     Toast.makeText(this, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
             });
@@ -1750,7 +1942,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         if (intent == null) return;
         if (intent.getBooleanExtra(EXTRA_NEW_CHAT, false)) {
             intent.removeExtra(EXTRA_NEW_CHAT);
-            if (!mChat.isBusy()) confirmTasksEnd(mChat::clear);
+            if (!mChat.isBusy()) confirmTasksEnd(this, mChat::clear);
         }
         String shared = intent.getStringExtra(EXTRA_SHARED_TEXT);
         if (shared != null) {
@@ -1761,12 +1953,17 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             mInput.setSelection(text.length());
             mInput.requestFocus();
         }
-        if (intent.getData() != null) {
-            Uri uri = intent.getData();
-            intent.setData(null);
-            String type = intent.getType() != null ? intent.getType() : getContentResolver().getType(uri);
-            if (type != null && type.startsWith("image/")) importImage(uri);
-            else importFile(uri);
+        ArrayList<Uri> files = intent.getParcelableArrayListExtra(EXTRA_SHARED_FILES);
+        if (files != null) {
+            intent.removeExtra(EXTRA_SHARED_FILES);
+            for (Uri uri : files) {
+                String type = null;
+                try {
+                    type = getContentResolver().getType(uri);
+                } catch (RuntimeException ignored) {} // importing it says why
+                if (type != null && type.startsWith("image/")) importImage(uri, true);
+                else importFile(uri);
+            }
         }
         if (intent.getBooleanExtra(EXTRA_VOICE, false)) {
             intent.removeExtra(EXTRA_VOICE);
@@ -1798,6 +1995,10 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     @Override
     public void onItemAdded(ClaudedroidChat.Item item) {
+        if (item.type == ClaudedroidChat.Type.USER && mChat.getItems().size() - mFirst > 3 * PAGE) {
+            rebuild(); // a long session: the oldest messages leave the screen
+            return;
+        }
         boolean atBottom = isAtBottom();
         // The answer starts where the "typing" bubble was, and grows from its size.
         boolean fromTyping = item.type == ClaudedroidChat.Type.ASSISTANT && mTyping != null && mTyping.getParent() == mList;
@@ -1815,30 +2016,31 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     @Override
     public void onItemChanged(ClaudedroidChat.Item item) {
         if (item.type == ClaudedroidChat.Type.ASSISTANT) {
-            // Streaming text: render at most every RENDER_DELAY_MS.
+            // Streaming text: render at most every RENDER_DELAY_MS, and a quarter of the time.
             if (mPendingRender.add(item)) {
                 mList.postDelayed(() -> {
                     mPendingRender.remove(item);
                     boolean atBottom = isAtBottom();
                     View view = mViews.get(item);
+                    long start = android.os.SystemClock.uptimeMillis();
                     if (view != null) bindAssistant((TextView) view, item);
+                    mRenderTime = android.os.SystemClock.uptimeMillis() - start;
                     if (atBottom) scrollToBottom();
-                }, RENDER_DELAY_MS);
+                }, Math.max(RENDER_DELAY_MS, 4 * mRenderTime));
             }
         } else if (item.type == ClaudedroidChat.Type.THINKING) {
             View view = mViews.get(item);
             TextView body = view == null ? null : view.findViewWithTag("body");
             if (body != null && mOpenThinking.contains(item)) body.setText(item.text);
         } else if (item.type == ClaudedroidChat.Type.PERMISSION || item.type == ClaudedroidChat.Type.TOOL) {
-            View old = mViews.get(item);
-            if (old == null) return;
-            int index = mList.indexOfChild(old);
-            mList.removeView(old);
-            View view = createView(item);
-            mViews.put(item, view);
-            mList.addView(view, index);
-            updateMode(); // an approved plan leaves plan mode
+            refreshView(item);
+            updateTyping(); // answered: Claude goes on
         }
+    }
+
+    @Override
+    public void onActivityChanged() {
+        updateTyping();
     }
 
     @Override
@@ -1855,10 +2057,6 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 if (!isFinishing() && hasWindowFocus()) ClaudedroidTheme.recreateIfStyleChanged(this);
             }, 400);
         }
-        // Tools without a result stop showing "working" when the answer ends.
-        if (!busy)
-            for (ClaudedroidChat.Item item : mChat.getItems())
-                if (item.type == ClaudedroidChat.Type.TOOL && item.output == null) refreshView(item);
     }
 
     @Override
@@ -1953,8 +2151,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             ? getString(R.string.claudedroid_limit_week) : getString(R.string.claudedroid_limit_5h);
         String text = "rejected".equals(status) ? getString(R.string.claudedroid_limit_reached, window)
             : getString(R.string.claudedroid_limit_near, window, (int) Math.round(Math.max(used, 0)));
-        long resets = info.optLong("resetsAt");
-        if (resets > 0) text += " · " + getString(R.string.claudedroid_limit_resets, resetTime(resets * 1000));
+        long resets = info.optLong("resetsAt") * 1000;
+        if (resets > 0 && resets < System.currentTimeMillis()) return null; // it already started over
+        if (resets > 0) text += " · " + getString(R.string.claudedroid_limit_resets, resetTime(resets));
         return text;
     }
 
@@ -2174,11 +2373,65 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     // ---------------------------------------------------------------- views
 
+    /** A long chat shows its end: the earlier messages come a page at a time. */
+    private static final int PAGE = 80;
+    /** The first item on screen. */
+    private int mFirst;
+    /** "Show earlier messages", above it, or null. */
+    @Nullable private View mEarlier;
+
     private void rebuild() {
+        List<ClaudedroidChat.Item> items = mChat.getItems();
+        mBuilt = true;
         mList.removeAllViews();
         mViews.clear();
-        for (ClaudedroidChat.Item item : mChat.getItems()) addView(item);
         mTyping = null;
+        mEarlier = null;
+        mFirst = Math.max(0, items.size() - PAGE);
+        for (int i = mFirst; i < items.size(); i++) addView(items.get(i));
+        updateEarlier();
+        refresh();
+        scrollToBottom();
+    }
+
+    private void updateEarlier() {
+        if (mEarlier != null) mList.removeView(mEarlier);
+        mEarlier = null;
+        if (mFirst == 0) return;
+        TextView more = newText(14, R.color.claudedroid_orange);
+        more.setText(R.string.claudedroid_chat_earlier);
+        more.setGravity(Gravity.CENTER);
+        more.setPadding(dp(16), dp(14), dp(16), dp(14));
+        more.setOnClickListener(v -> showFrom(Math.max(0, mFirst - PAGE)));
+        mEarlier = more;
+        mList.addView(more, 0, matchWidth());
+    }
+
+    /** Draws the messages from this one on, above the ones on screen, which do not move. */
+    private void showFrom(int first) {
+        if (first >= mFirst) return;
+        List<ClaudedroidChat.Item> items = mChat.getItems();
+        int position = mList.getHeight() - mScroll.getScrollY();
+        int index = mEarlier == null ? 0 : 1;
+        for (int i = first; i < mFirst; i++) {
+            View view = createView(items.get(i));
+            mViews.put(items.get(i), view);
+            mList.addView(view, index++);
+        }
+        mFirst = first;
+        updateEarlier();
+        mList.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                mList.getViewTreeObserver().removeOnPreDrawListener(this);
+                mScroll.scrollTo(0, mList.getHeight() - position);
+                return true;
+            }
+        });
+    }
+
+    /** Everything around the messages. */
+    private void refresh() {
         mEmptyBox.setVisibility(mChat.getItems().isEmpty() ? View.VISIBLE : View.GONE);
         fillIdeas();
         ClaudedroidProjects.Project project = mChat.getProject();
@@ -2197,20 +2450,20 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         updateBusy();
         updateUsage();
         updateStatus();
-        scrollToBottom();
     }
 
     // ---------------------------------------------------------------- "typing" bubble
 
-    /** Three dots in a bubble at the left while Claude works and has not started writing. */
+    /** Three dots in a bubble at the left while Claude works and is not writing. */
     @Nullable private View mTyping;
 
     private void updateTyping() {
-        List<ClaudedroidChat.Item> items = mChat.getItems();
-        ClaudedroidChat.Type last = items.isEmpty() ? null : items.get(items.size() - 1).type;
-        boolean show = mChat.isBusy() && last != ClaudedroidChat.Type.ASSISTANT && last != ClaudedroidChat.Type.PERMISSION;
-        if (show) {
+        if (mChat.isBusy() && !mChat.isWriting() && !mChat.isWaitingForUser()) {
             if (mTyping == null) mTyping = createTyping();
+            // What takes so long, when it is not an answer: compacting, no connection...
+            TextView activity = mTyping.findViewWithTag("activity");
+            activity.setText(mChat.getActivity());
+            activity.setVisibility(mChat.getActivity() == null ? View.GONE : View.VISIBLE);
             if (mTyping.getParent() == mList && mList.indexOfChild(mTyping) == mList.getChildCount() - 1) return;
             boolean atBottom = isAtBottom();
             if (mTyping.getParent() != null) mList.removeView(mTyping);
@@ -2226,22 +2479,12 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         bubble.setGravity(Gravity.CENTER_VERTICAL);
         bubble.setBackgroundResource(R.drawable.claudedroid_bubble_assistant);
         ClaudedroidStyle.bubble(bubble, false);
-        bubble.setPadding(dp(16), dp(15), dp(16), dp(15));
-        for (int i = 0; i < 3; i++) {
-            View dot = new View(this);
-            dot.setBackgroundResource(R.drawable.claudedroid_typing_dot);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(8), dp(8));
-            if (i > 0) params.setMarginStart(dp(5));
-            bubble.addView(dot, params);
-            // Each dot rises and brightens a little after the one before it.
-            android.animation.ObjectAnimator rise = android.animation.ObjectAnimator.ofPropertyValuesHolder(dot,
-                android.animation.PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, 0, -dp(4), 0),
-                android.animation.PropertyValuesHolder.ofFloat(View.ALPHA, 0.4f, 1f, 0.4f));
-            rise.setDuration(900);
-            rise.setStartDelay(i * 150L);
-            rise.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-            rise.start();
-        }
+        bubble.setPadding(dp(16), dp(13), dp(16), dp(13));
+        bubble.addView(new ClaudedroidDots(this, resolve(R.attr.cdTextSecondary)), wrap());
+        TextView activity = newText(13, R.attr.cdTextSecondary);
+        activity.setTag("activity");
+        activity.setPadding(dp(12), 0, 0, 0);
+        bubble.addView(activity, wrap());
         LinearLayout.LayoutParams params = wrap();
         params.topMargin = dp(8);
         params.bottomMargin = dp(4);
@@ -2347,6 +2590,10 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 params.topMargin = dp(16);
                 params.bottomMargin = dp(4);
                 message.setLayoutParams(params);
+                View.OnLongClickListener menu = v -> {
+                    showMessageMenu(item);
+                    return true;
+                };
                 for (String path : item.images) {
                     ImageView image = new ImageView(this);
                     image.setAdjustViewBounds(true);
@@ -2356,6 +2603,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                     LinearLayout.LayoutParams imageParams = wrap();
                     imageParams.bottomMargin = dp(6);
                     image.setOnClickListener(v -> ClaudedroidFiles.openAny(this, new File(path)));
+                    image.setOnLongClickListener(menu);
                     message.addView(image, imageParams);
                 }
                 for (String path : item.files) {
@@ -2369,6 +2617,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                     file.setBackgroundResource(R.drawable.claudedroid_chip);
                     file.setPadding(dp(12), dp(8), dp(12), dp(8));
                     file.setOnClickListener(v -> ClaudedroidFiles.openAny(this, new File(path)));
+                    file.setOnLongClickListener(menu);
                     LinearLayout.LayoutParams fileParams = wrap();
                     fileParams.bottomMargin = dp(6);
                     message.addView(file, fileParams);
@@ -2380,10 +2629,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                     ClaudedroidStyle.bubble(text, true);
                     text.setPadding(dp(14), dp(10), dp(14), dp(10));
                     text.setMaxWidth(getResources().getDisplayMetrics().widthPixels * 4 / 5);
-                    text.setOnLongClickListener(v -> {
-                        showMessageMenu(item);
-                        return true;
-                    });
+                    text.setOnLongClickListener(menu);
                     message.addView(text, wrap());
                 }
                 return message;
@@ -2421,6 +2667,17 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 hidden.setVisibility(View.GONE);
                 return hidden;
             }
+            case NOTICE: {
+                TextView text = newText(13, R.attr.cdTextSecondary);
+                text.setText(item.text);
+                text.setGravity(Gravity.CENTER);
+                text.setPadding(dp(24), 0, dp(24), 0);
+                LinearLayout.LayoutParams params = matchWidth();
+                params.topMargin = dp(10);
+                params.bottomMargin = dp(10);
+                text.setLayoutParams(params);
+                return text;
+            }
             case ERROR:
             default: {
                 TextView text = newText(mTextSize - 2, R.attr.cdError);
@@ -2450,7 +2707,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         row.setPadding(dp(12), dp(8), dp(14), dp(8));
         row.setOnClickListener(v -> ClaudedroidToolDetail.show(this, item));
 
-        boolean running = item.output == null && mChat.isBusy();
+        boolean running = item.output == null;
         // State: a small spinner while it works, then ✓ or ✗.
         View state;
         if (running) {
@@ -2576,6 +2833,14 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             detailParams.topMargin = dp(6);
             card.addView(detail, detailParams);
         }
+        // A long command, or what goes into a file: to read it before allowing it.
+        if (!item.isPower() && (item.hasMore() || item.input != null && item.text.length() > 240)) {
+            TextView more = newText(13, R.color.claudedroid_orange);
+            more.setText(R.string.claudedroid_chat_permission_more);
+            more.setPadding(0, dp(8), dp(16), dp(8));
+            more.setOnClickListener(v -> ClaudedroidToolDetail.showRequest(this, item));
+            card.addView(more, wrap());
+        }
 
         if (item.permission == ClaudedroidChat.PENDING) {
             LinearLayout buttons = new LinearLayout(this);
@@ -2628,23 +2893,23 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             if (!pending) continue;
 
             JSONArray options = question.optJSONArray("options");
+            List<String> own = new ArrayList<>(); // what the user wrote instead of an option
+            if (chosen != null) own.addAll(chosen);
             for (int j = 0; options != null && j < options.length(); j++) {
                 JSONObject option = options.optJSONObject(j);
                 if (option == null) continue;
                 String label = option.optString("label");
-                boolean selected = chosen != null && chosen.contains(label);
+                own.remove(label);
                 String description = option.optString("description");
-                Button button = newButton(0, selected ? R.color.claudedroid_orange : R.attr.cdText);
-                button.setText(label + (description.isEmpty() ? "" : "\n" + description));
-                button.setCompoundDrawablePadding(dp(12));
-                button.setCompoundDrawablesRelative(small(multiple
-                    ? (selected ? R.drawable.claudedroid_ic_checkbox_on : R.drawable.claudedroid_ic_checkbox_off)
-                    : (selected ? R.drawable.claudedroid_ic_radio_on : R.drawable.claudedroid_ic_radio_off),
-                    selected ? 0 : R.attr.cdTextSecondary), null, null, null);
-                button.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+                Button button = optionButton(label + (description.isEmpty() ? "" : "\n" + description), multiple,
+                    chosen != null && chosen.contains(label));
                 button.setOnClickListener(v -> mChat.chooseOption(item, index, label));
                 card.addView(button, matchWidth());
             }
+            String written = own.isEmpty() ? null : own.get(0);
+            Button other = optionButton(written == null ? getString(R.string.claudedroid_chat_question_other) : written, multiple, written != null);
+            other.setOnClickListener(v -> writeAnswer(item, index, question.optString("question"), written, multiple));
+            card.addView(other, matchWidth());
         }
 
         if (pending) {
@@ -2668,6 +2933,43 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             status.setPadding(0, dp(8), 0, dp(4));
             card.addView(status, matchWidth());
         }
+    }
+
+    private Button optionButton(String text, boolean multiple, boolean selected) {
+        Button button = newButton(0, selected ? R.color.claudedroid_orange : R.attr.cdText);
+        button.setText(text);
+        button.setCompoundDrawablePadding(dp(12));
+        button.setCompoundDrawablesRelative(small(multiple
+            ? (selected ? R.drawable.claudedroid_ic_checkbox_on : R.drawable.claudedroid_ic_checkbox_off)
+            : (selected ? R.drawable.claudedroid_ic_radio_on : R.drawable.claudedroid_ic_radio_off),
+            selected ? 0 : R.attr.cdTextSecondary), null, null, null);
+        button.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        return button;
+    }
+
+    /** "Other…": an answer in the user's own words. @param before the one written earlier, or null */
+    private void writeAnswer(ClaudedroidChat.Item item, int question, String title, @Nullable String before, boolean multiple) {
+        EditText input = new EditText(this);
+        input.setText(before);
+        input.setSelection(input.length());
+        input.setMaxLines(6);
+        FrameLayout frame = new FrameLayout(this);
+        frame.setPadding(dp(20), dp(8), dp(20), 0);
+        frame.addView(input);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(frame)
+            .setPositiveButton(android.R.string.ok, (d, w) -> {
+                String answer = input.getText().toString().trim();
+                if (answer.equals(before)) return;
+                if (before != null && multiple) mChat.chooseOption(item, question, before); // takes it out
+                if (!answer.isEmpty()) mChat.chooseOption(item, question, answer);
+            })
+            .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+            .create();
+        if (dialog.getWindow() != null)
+            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        dialog.show();
     }
 
     private void bindAssistant(TextView view, ClaudedroidChat.Item item) {

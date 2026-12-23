@@ -30,6 +30,8 @@ final class ClaudedroidToolDetail {
 
     /** Lines shown per block: a whole file would make the dialog slow. */
     private static final int MAX_LINES = 400;
+    /** The same for what is asked to be allowed: that has to be readable, even if it takes a moment. */
+    private static final int MAX_REQUEST_LINES = 3000;
 
     private ClaudedroidToolDetail() {}
 
@@ -39,9 +41,6 @@ final class ClaudedroidToolDetail {
             ClaudedroidTaskOutput.show(activity, item.taskId, "$ " + item.text);
             return;
         }
-        boolean light = ClaudedroidTheme.LIGHT.equals(ClaudedroidTheme.get(activity));
-        int added = light ? 0xFF1A7F37 : 0xFF3FB950;
-        int removed = light ? 0xFFCF222E : 0xFFF85149;
         int secondary = ClaudedroidTheme.color(activity, R.attr.cdTextSecondary);
 
         SpannableStringBuilder text = new SpannableStringBuilder();
@@ -51,45 +50,37 @@ final class ClaudedroidToolDetail {
         } catch (Exception ignored) {}
 
         String tool = item.tool == null ? "" : item.tool;
-        if (input == null) {
-            text.append(item.text);
-        } else if ("Edit".equals(tool)) {
-            header(text, ClaudedroidChat.shortenPath(input.optString("file_path")), secondary);
-            diff(text, input.optString("old_string"), input.optString("new_string"), added, removed);
-        } else if ("MultiEdit".equals(tool)) {
-            header(text, ClaudedroidChat.shortenPath(input.optString("file_path")), secondary);
-            JSONArray edits = input.optJSONArray("edits");
-            for (int i = 0; edits != null && i < edits.length(); i++) {
-                JSONObject edit = edits.optJSONObject(i);
-                if (edit == null) continue;
-                if (i > 0) text.append("\n");
-                diff(text, edit.optString("old_string"), edit.optString("new_string"), added, removed);
-            }
-        } else if ("Write".equals(tool)) {
-            header(text, ClaudedroidChat.shortenPath(input.optString("file_path")), secondary);
-            diff(text, "", input.optString("content"), added, removed);
-        } else if ("Bash".equals(tool)) {
-            colored(text, "$ " + input.optString("command") + "\n", secondary);
-        } else {
-            for (Iterator<String> keys = input.keys(); keys.hasNext(); ) {
-                String key = keys.next();
-                colored(text, key + ": ", secondary);
-                text.append(lines(ClaudedroidChat.shortenPath(String.valueOf(input.opt(key))))).append("\n");
-            }
-        }
+        if (input == null) text.append(item.text);
+        else input(activity, text, tool, input, MAX_LINES);
 
         if (item.output != null && !item.output.isEmpty()) {
             text.append("\n");
             header(text, activity.getString(item.toolError ? R.string.claudedroid_tool_detail_error : R.string.claudedroid_tool_detail_result), secondary);
             int start = text.length();
-            text.append(lines(ClaudedroidChat.shortenPath(item.output)));
-            if (item.toolError) text.setSpan(new ForegroundColorSpan(removed), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        } else if (item.output == null) {
+            text.append(lines(ClaudedroidChat.shortenPath(item.output), MAX_LINES));
+            if (item.toolError) text.setSpan(new ForegroundColorSpan(removed(activity)), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        } else if (item.output == null || item.toolError) {
             if (item.agentLog != null && item.agentLog.length() > 0) text.append("\n").append(item.agentLog);
             text.append("\n");
-            colored(text, activity.getString(R.string.claudedroid_tool_detail_no_result), secondary);
+            colored(text, activity.getString(item.output == null ? R.string.claudedroid_tool_detail_no_result
+                : R.string.claudedroid_tool_detail_cut), secondary);
         }
 
+        AlertDialog.Builder dialog = dialog(activity, tool, text);
+        File file = changedFile(item, chat.getProject().getDirectory());
+        if (file != null) dialog.setNeutralButton(R.string.claudedroid_files_open, (d, w) -> ClaudedroidFiles.openAny(activity, file));
+        dialog.show();
+    }
+
+    /** Everything Claude asks to do, before allowing it: the whole command, what goes into the file... */
+    static void showRequest(Activity activity, ClaudedroidChat.Item item) {
+        if (item.input == null) return;
+        SpannableStringBuilder text = new SpannableStringBuilder();
+        input(activity, text, item.toolName == null ? "" : item.toolName, item.input, MAX_REQUEST_LINES);
+        dialog(activity, item.tool, text).show();
+    }
+
+    private static AlertDialog.Builder dialog(Activity activity, String title, CharSequence text) {
         TextView view = new TextView(activity);
         view.setText(text);
         view.setTypeface(Typeface.MONOSPACE);
@@ -100,14 +91,49 @@ final class ClaudedroidToolDetail {
         view.setPadding(padding, padding / 2, padding, padding / 2);
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(view);
-
-        AlertDialog.Builder dialog = new AlertDialog.Builder(activity)
-            .setTitle(tool)
+        return new AlertDialog.Builder(activity)
+            .setTitle(title)
             .setView(scroll)
             .setPositiveButton(R.string.claudedroid_close, null);
-        File file = changedFile(item, chat.getProject().getDirectory());
-        if (file != null) dialog.setNeutralButton(R.string.claudedroid_files_open, (d, w) -> ClaudedroidFiles.openAny(activity, file));
-        dialog.show();
+    }
+
+    private static boolean light(Activity activity) {
+        return ClaudedroidTheme.LIGHT.equals(ClaudedroidTheme.get(activity));
+    }
+
+    private static int removed(Activity activity) {
+        return light(activity) ? 0xFFCF222E : 0xFFF85149;
+    }
+
+    /** What a tool was asked to do: a diff for the files, the command, or each field. */
+    private static void input(Activity activity, SpannableStringBuilder text, String tool, JSONObject input, int max) {
+        int added = light(activity) ? 0xFF1A7F37 : 0xFF3FB950;
+        int removed = removed(activity);
+        int secondary = ClaudedroidTheme.color(activity, R.attr.cdTextSecondary);
+        if ("Edit".equals(tool)) {
+            header(text, ClaudedroidChat.shortenPath(input.optString("file_path")), secondary);
+            diff(text, input.optString("old_string"), input.optString("new_string"), added, removed, max);
+        } else if ("MultiEdit".equals(tool)) {
+            header(text, ClaudedroidChat.shortenPath(input.optString("file_path")), secondary);
+            JSONArray edits = input.optJSONArray("edits");
+            for (int i = 0; edits != null && i < edits.length(); i++) {
+                JSONObject edit = edits.optJSONObject(i);
+                if (edit == null) continue;
+                if (i > 0) text.append("\n");
+                diff(text, edit.optString("old_string"), edit.optString("new_string"), added, removed, max);
+            }
+        } else if ("Write".equals(tool)) {
+            header(text, ClaudedroidChat.shortenPath(input.optString("file_path")), secondary);
+            diff(text, "", input.optString("content"), added, removed, max);
+        } else if ("Bash".equals(tool)) {
+            colored(text, "$ " + input.optString("command") + "\n", secondary);
+        } else {
+            for (Iterator<String> keys = input.keys(); keys.hasNext(); ) {
+                String key = keys.next();
+                colored(text, key + ": ", secondary);
+                text.append(lines(ClaudedroidChat.shortenPath(String.valueOf(input.opt(key))), max)).append("\n");
+            }
+        }
     }
 
     /** The file a tool call created or changed, if it is still there. */
@@ -126,15 +152,15 @@ final class ClaudedroidToolDetail {
         }
     }
 
-    private static void diff(SpannableStringBuilder text, String before, String after, int added, int removed) {
-        if (!before.isEmpty()) prefixed(text, before, "- ", removed);
-        if (!after.isEmpty()) prefixed(text, after, "+ ", added);
+    private static void diff(SpannableStringBuilder text, String before, String after, int added, int removed, int max) {
+        if (!before.isEmpty()) prefixed(text, before, "- ", removed, max);
+        if (!after.isEmpty()) prefixed(text, after, "+ ", added, max);
     }
 
-    private static void prefixed(SpannableStringBuilder text, String value, String prefix, int color) {
+    private static void prefixed(SpannableStringBuilder text, String value, String prefix, int color, int max) {
         int start = text.length();
         String[] lines = value.split("\n", -1);
-        int count = Math.min(lines.length, MAX_LINES);
+        int count = Math.min(lines.length, max);
         for (int i = 0; i < count; i++) text.append(prefix).append(lines[i]).append("\n");
         if (lines.length > count) text.append(prefix).append("… (+").append(String.valueOf(lines.length - count)).append(")\n");
         text.setSpan(new ForegroundColorSpan(color), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -153,11 +179,11 @@ final class ClaudedroidToolDetail {
         text.setSpan(new ForegroundColorSpan(color), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
-    private static String lines(String value) {
+    private static String lines(String value, int max) {
         String[] lines = value.split("\n", -1);
-        if (lines.length <= MAX_LINES) return value;
+        if (lines.length <= max) return value;
         StringBuilder text = new StringBuilder();
-        for (int i = 0; i < MAX_LINES; i++) text.append(lines[i]).append('\n');
-        return text.append("… (+").append(lines.length - MAX_LINES).append(")").toString();
+        for (int i = 0; i < max; i++) text.append(lines[i]).append('\n');
+        return text.append("… (+").append(lines.length - max).append(")").toString();
     }
 }

@@ -73,12 +73,39 @@ final class ClaudedroidRemoteChats {
         return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claude/projects/" + folder.replaceAll("[^A-Za-z0-9]", "-"));
     }
 
+    /** How much of each transcript was looked at without finding the mark, or -1 when it has it. */
+    private static final Map<String, Long> sLooked = new HashMap<>();
+
+    /**
+     * Whether it came through Remote Control. Most transcripts are the app's own chats, long and
+     * growing while Claude answers: only what is new in them is looked at, without parsing it.
+     */
+    static boolean isRemote(File transcript) throws java.io.IOException {
+        String mark = "\"entrypoint\":\"" + REMOTE_ENTRYPOINT + '"', path = transcript.getAbsolutePath();
+        long length = transcript.length();
+        Long looked = sLooked.get(path);
+        if (looked != null && looked < 0) return true;
+        long skip = looked == null || looked > length ? 0 : Math.max(0, looked - mark.length()); // a line can be half written
+        try (FileInputStream in = new FileInputStream(transcript)) {
+            in.getChannel().position(skip);
+            BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            String line;
+            while ((line = reader.readLine()) != null)
+                if (line.contains(mark)) {
+                    sLooked.put(path, -1L);
+                    return true;
+                }
+        }
+        sLooked.put(path, length);
+        return false;
+    }
+
     /** Returns true when the chat got a new message from the other device (not on the first look). */
     private static boolean copy(String projectId, File transcript, boolean seenBefore) throws Exception {
+        if (!isRemote(transcript)) return false;
         String sessionId = transcript.getName().substring(0, transcript.getName().length() - ".jsonl".length());
         List<JSONObject> items = new ArrayList<>();
         Map<String, JSONObject> tools = new HashMap<>();
-        boolean remote = false;
         long started = 0;
         String title = "";
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(transcript), StandardCharsets.UTF_8))) {
@@ -97,7 +124,6 @@ final class ClaudedroidRemoteChats {
                 JSONObject origin = entry.optJSONObject("origin");
                 String peer = origin != null && "peer".equals(origin.optString("kind")) ? origin.optString("body").trim() : "";
                 if (entry.optBoolean("isMeta") && peer.isEmpty()) continue;
-                if (REMOTE_ENTRYPOINT.equals(entry.optString("entrypoint"))) remote = true;
                 JSONObject message = entry.optJSONObject("message");
                 if (message == null) continue;
                 if ("user".equals(type)) {
@@ -124,15 +150,20 @@ final class ClaudedroidRemoteChats {
                 }
             }
         }
-        if (!remote || items.isEmpty() || started == 0) return false;
+        if (items.isEmpty() || started == 0) return false;
 
+        ClaudedroidChat.flush(); // the open chat's file, read below
         File history = ClaudedroidProjects.getHistoryDirectory(projectId);
-        File ours = new File(history, started + ".json");
+        File archive = ClaudedroidProjects.getArchiveDirectory(projectId);
+        File ours = new File(archive, started + ".json"); // where the user put it
+        if (!ours.isFile()) ours = new File(history, started + ".json");
         // Opened on the phone (it is the current chat, or the app saved it under another name): the app's now.
         if (sessionId.equals(sessionOf(ClaudedroidProjects.getChatFile(projectId)))) return false;
-        File[] saved = history.listFiles((dir, name) -> name.endsWith(".json"));
-        for (int i = 0; saved != null && i < saved.length; i++)
-            if (!saved[i].equals(ours) && sessionId.equals(sessionOf(saved[i]))) return false;
+        for (File folder : new File[]{history, archive}) {
+            File[] saved = folder.listFiles((dir, name) -> name.endsWith(".json"));
+            for (int i = 0; saved != null && i < saved.length; i++)
+                if (!saved[i].equals(ours) && sessionId.equals(sessionOf(saved[i]))) return false;
+        }
 
         JSONObject before = ours.isFile() ? read(ours) : null;
         int userBefore = before == null ? 0 : count(before.optJSONArray("items"), "USER");
@@ -148,6 +179,7 @@ final class ClaudedroidRemoteChats {
             .put("renamed", renamed)
             .put("date", transcript.lastModified())
             .put("items", kept);
+        if (before != null && before.has("order") && count(kept, "USER") <= userBefore) chat.put("order", before.optLong("order"));
         //noinspection ResultOfMethodCallIgnored
         history.mkdirs();
         ClaudedroidTheme.writeFile(ours, chat.toString());
@@ -177,7 +209,8 @@ final class ClaudedroidRemoteChats {
             } else if ("tool_result".equals(type)) {
                 JSONObject tool = tools.get(block.optString("tool_use_id"));
                 if (tool != null) {
-                    tool.put("output", limit(resultText(block.opt("content"))));
+                    String output = resultText(block.opt("content"));
+                    tool.put("output", ClaudedroidChat.isStopped(output) ? "" : limit(output));
                     if (block.optBoolean("is_error")) tool.put("error", true);
                 }
             }

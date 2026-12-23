@@ -1,0 +1,5 @@
+- Google Drive: iniciá sesión y todo queda guardado en tu propio Drive (cuentas de Claude y GitHub, chats, proyectos) para recuperarlo en cualquier teléfono.
+- Menú: mantené apretado un chat para moverlo, archivarlo o borrarlo.
+- Más estable: decenas de errores corregidos en el chat, el widget, la web, las copias y las tareas.
+- Ves qué está haciendo Claude, y lo que escribís no se pierde.
+- Compartí cualquier archivo desde otras apps y respondé con tus palabras con «Otra…».

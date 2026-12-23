@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Base64;
 
 import androidx.annotation.Nullable;
@@ -40,6 +41,8 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
@@ -67,6 +70,10 @@ final class ClaudedroidPc {
     private static final int MAX_CONNECTIONS = 16;
     private static final int MAX_BODY = 4 * 1024 * 1024;
     private static final int MAX_OUTPUT = 100_000;
+    /** Of a longer output, this much of the beginning is kept: what matters is usually at the end. */
+    private static final int MAX_OUTPUT_START = 20_000;
+    /** A background command's log stops growing here. */
+    private static final int MAX_LOG = 5 * 1024 * 1024;
     private static final int MAX_READ = 400_000;
     /** The tunnel's address ("api.trycloudflare.com" in its errors is not one). */
     private static final Pattern URL = Pattern.compile("https://(?!api\\.)[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.trycloudflare\\.com");
@@ -97,6 +104,9 @@ final class ClaudedroidPc {
     @Nullable private static Thread sStopping;
     @Nullable private static Runnable sListener;
     private static int sGeneration;
+    /** Commands left running (run_command with background), by the id given to the computer. */
+    private static final Map<Integer, Process> sBackground = new ConcurrentHashMap<>();
+    private static final AtomicInteger sLastBackground = new AtomicInteger();
 
     private ClaudedroidPc() {}
 
@@ -233,6 +243,8 @@ final class ClaudedroidPc {
             try { server.close(); } catch (IOException ignored) {}
         }
         stopTunnel();
+        for (Process process : sBackground.values()) ClaudedroidProcess.terminate(process, 1);
+        sBackground.clear();
     }
 
     static void setInternet(Context context, boolean on) {
@@ -371,7 +383,9 @@ final class ClaudedroidPc {
                     finally { sConnections.decrementAndGet(); }
                 }, "claudedroid-pc-call").start();
             } catch (Exception e) {
-                if (!server.isClosed()) Logger.logDebug(LOG_TAG, "accept: " + e.getMessage());
+                if (server.isClosed()) return;
+                Logger.logDebug(LOG_TAG, "accept: " + e.getMessage());
+                SystemClock.sleep(200); // too many open files, for example: it passes
             }
         }
     }
@@ -517,12 +531,17 @@ final class ClaudedroidPc {
     private static JSONArray tools() throws JSONException {
         JSONArray tools = new JSONArray();
         tools.put(tool("run_command", "Runs a bash command on the phone (Termux environment, login shell) and returns its output and exit code. "
-                + "Install packages with pkg install. Long-running servers should be started with nohup … &.",
+                + "Install packages with pkg install. Everything the command started ends with it, also with nohup or &: "
+                + "for a server or anything that must go on, set background.",
             new JSONObject()
                 .put("command", string("the bash command"))
                 .put("cwd", string("folder to run in (default ~)"))
-                .put("timeout_seconds", new JSONObject().put("type", "number").put("description", "default 120, at most 600")),
+                .put("timeout_seconds", new JSONObject().put("type", "number").put("description", "default 120, at most 600"))
+                .put("background", new JSONObject().put("type", "boolean")
+                    .put("description", "leave it running and return at once, with an id for stop_command and the file its output goes to")),
             false, "command"));
+        tools.put(tool("stop_command", "Stops a command started with run_command and background.",
+            new JSONObject().put("id", new JSONObject().put("type", "number").put("description", "the id run_command returned")), false, "id"));
         tools.put(tool("list_files", "Lists a folder of the phone: names, sizes, and / after folders.",
             new JSONObject().put("path", string("folder (default ~); /storage/emulated/0 is the shared storage")), true));
         tools.put(tool("read_file", "Reads a text file of the phone.",
@@ -552,6 +571,7 @@ final class ClaudedroidPc {
         try {
             switch (name) {
                 case "run_command": return runCommand(context, arguments);
+                case "stop_command": return stopCommand(arguments.optInt("id"));
                 case "list_files": return listFiles(arguments.optString("path", "~"));
                 case "read_file": return readFile(arguments.optString("path"));
                 case "write_file": return writeFile(arguments.optString("path"), arguments.optString("content"), arguments.optBoolean("append"));
@@ -567,19 +587,24 @@ final class ClaudedroidPc {
         if (command.trim().isEmpty()) return error("command is empty");
         File folder = toPhone(arguments.optString("cwd", "~"));
         if (!folder.isDirectory()) return error("No such folder: " + arguments.optString("cwd"));
+        if (arguments.optBoolean("background")) return runInBackground(context, folder, command);
         long timeout = Math.max(1, Math.min(600, arguments.optLong("timeout_seconds", 120)));
         Process process = ClaudedroidProcess.startBashIn(context, folder, true, "-c", command);
         process.getOutputStream().close(); // no input: commands that ask end instead of waiting
         StringBuilder output = new StringBuilder();
-        boolean[] cut = {false};
+        long[] cut = {0};
         Thread reader = new Thread(() -> {
             try (InputStreamReader stream = new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8)) {
                 char[] buffer = new char[8192];
                 int count;
                 while ((count = stream.read(buffer)) != -1) {
                     synchronized (output) {
-                        if (output.length() < MAX_OUTPUT) output.append(buffer, 0, Math.min(count, MAX_OUTPUT - output.length()));
-                        else cut[0] = true;
+                        output.append(buffer, 0, count);
+                        int extra = output.length() - MAX_OUTPUT;
+                        if (extra > 0) {
+                            output.delete(MAX_OUTPUT_START, MAX_OUTPUT_START + extra);
+                            cut[0] += extra;
+                        }
                     }
                 }
             } catch (IOException ignored) {}
@@ -589,12 +614,63 @@ final class ClaudedroidPc {
         if (!ended) ClaudedroidProcess.terminate(process, 1).join(ClaudedroidProcess.STOP_TIMEOUT_MS + 2000);
         reader.join(2000);
         String text;
-        synchronized (output) { text = output.toString(); }
-        if (cut[0]) text += "\n[output cut at " + MAX_OUTPUT + " characters]";
+        synchronized (output) {
+            if (cut[0] > 0) output.insert(MAX_OUTPUT_START, "\n[… " + cut[0] + " characters left out …]\n");
+            text = output.toString();
+        }
         text += ended ? "\n[exit code " + process.exitValue() + "]" : "\n[stopped after " + timeout + " s]";
         JSONObject result = text(text.trim());
         if (!ended || process.exitValue() != 0) result.put("isError", true);
         return result;
+    }
+
+    /**
+     * A server, or anything that has to go on after the answer. Every command runs in its own
+     * proot, which ends everything it started when it ends: "nohup … &" does not survive it.
+     */
+    private static JSONObject runInBackground(Context context, File folder, String command) throws Exception {
+        File logs = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/commands");
+        //noinspection ResultOfMethodCallIgnored
+        logs.mkdirs();
+        int id = sLastBackground.incrementAndGet();
+        File log = new File(logs, id + ".log");
+        Process process = ClaudedroidProcess.startBashIn(context, folder, true, "-c", command);
+        process.getOutputStream().close();
+        sBackground.put(id, process);
+        Thread reader = new Thread(() -> {
+            try (InputStream in = process.getInputStream(); OutputStream out = new FileOutputStream(log)) {
+                byte[] buffer = new byte[8192];
+                int count;
+                long written = 0;
+                while ((count = in.read(buffer)) != -1) {
+                    if (written >= MAX_LOG) continue; // still read, or the command would wait for ever
+                    out.write(buffer, 0, count);
+                    written += count;
+                }
+            } catch (IOException ignored) {}
+            sBackground.remove(id);
+        }, "claudedroid-pc-background");
+        reader.start();
+        // A moment, to tell at once when it fails (a port in use, a wrong name…).
+        boolean ended = waitFor(process, 2500);
+        if (ended) reader.join(2000);
+        String output = ClaudedroidTheme.readFile(log);
+        output = output == null ? "" : output.trim();
+        if (output.length() > 4000) output = output.substring(0, 4000) + "…";
+        if (ended) {
+            JSONObject result = text((output + "\n[it ended at once, exit code " + process.exitValue() + "]").trim());
+            if (process.exitValue() != 0) result.put("isError", true);
+            return result;
+        }
+        return text((output + "\n[running in the background, id " + id + "; its output goes to " + toVirtual(log)
+            + "; it ends with stop_command, or when \"Use from computer\" is turned off on the phone]").trim());
+    }
+
+    private static JSONObject stopCommand(int id) throws Exception {
+        Process process = sBackground.remove(id);
+        if (process == null) return error("No command " + id + " is running in the background");
+        ClaudedroidProcess.terminate(process, 1).join(ClaudedroidProcess.STOP_TIMEOUT_MS + 2000);
+        return text("Command " + id + " stopped");
     }
 
     /** Process.waitFor with a time limit (that one is Android 8+ only). */

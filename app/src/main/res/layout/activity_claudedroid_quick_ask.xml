@@ -103,11 +103,13 @@
                 android:src="@drawable/claudedroid_ic_close" />
         </LinearLayout>
 
-        <!-- The current turn: the question, what Claude does and its reply. -->
-        <ScrollView
+        <!-- The current turn: the question, what Claude does and its reply. The weight makes it the one that
+             gives way when the keyboard leaves little room, never the box to write in. -->
+        <com.termux.app.ClaudedroidScrollView
             android:id="@+id/claudedroid_quick_scroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:layout_marginTop="12dp"
             android:fadingEdgeLength="16dp"
             android:requiresFadingEdge="vertical"
@@ -117,9 +119,8 @@
                 android:id="@+id/claudedroid_quick_items"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:animateLayoutChanges="true"
                 android:orientation="vertical" />
-        </ScrollView>
+        </com.termux.app.ClaudedroidScrollView>
 
         <!-- Suggestions while nothing was asked yet. -->
         <HorizontalScrollView

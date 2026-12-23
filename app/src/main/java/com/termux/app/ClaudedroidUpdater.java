@@ -236,6 +236,8 @@ final class ClaudedroidUpdater {
     private static final String PREFS = "claudedroid_options";
     private static final String KEY_AUTO = "auto_update";
     private static final int JOB_PERIODIC = 1801, JOB_NOW = 1802;
+    /** The same version is notified again after this time. */
+    private static final long SAY_AGAIN_MS = 5L * 24 * 60 * 60 * 1000;
 
     /** Off when the app is installed: the user turns it on in Settings. */
     static boolean isAuto(Context context) {
@@ -253,6 +255,7 @@ final class ClaudedroidUpdater {
             return;
         }
         schedule(context);
+        context.getSharedPreferences("claudedroid_updates", Context.MODE_PRIVATE).edit().clear().apply();
         // A first look now (as soon as there is Wi-Fi), not in 12 hours.
         jobs.schedule(new JobInfo.Builder(JOB_NOW, new ComponentName(context, ClaudedroidUpdateJob.class))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
@@ -286,9 +289,14 @@ final class ClaudedroidUpdater {
         Release release = fetchLatest();
         if (release == null) return true; // no answer: try again later
         if (release.tag.isEmpty() || !isNewer(release.tag, BuildConfig.VERSION_NAME)) return false;
+        // Said already, and maybe dismissed: not twice a day.
+        android.content.SharedPreferences said = context.getSharedPreferences("claudedroid_updates", Context.MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        if (release.tag.equals(said.getString("tag", "")) && Math.abs(now - said.getLong("time", 0)) < SAY_AGAIN_MS) return false;
         try {
             File apk = downloadNow(context, release, null, null);
             ClaudedroidNotifications.notifyUpdateReady(context, release.tag, apk);
+            said.edit().putString("tag", release.tag).putLong("time", now).apply();
             return false;
         } catch (Exception e) {
             return true;

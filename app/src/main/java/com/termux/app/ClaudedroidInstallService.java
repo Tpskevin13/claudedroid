@@ -26,21 +26,32 @@ public class ClaudedroidInstallService extends Service {
     /** Asked to start and not in the foreground yet: stopping it then would crash the app (Android 8+). */
     private static boolean sStarting;
 
+    /** Installing tools (git, Python…), after Claude Code: ClaudedroidTools. */
+    private static boolean sTools;
+
+    static void setTools(Context context, boolean installing) {
+        sTools = installing;
+        if (installing) start(context);
+        else if (!ClaudedroidInstaller.get().isRunning()) stop(context);
+    }
+
     static void start(Context context) {
         ContextCompat.startForegroundService(context, new Intent(context, ClaudedroidInstallService.class));
         sStarting = true;
     }
 
     static void stop(Context context) {
-        if (!sStarting) context.stopService(new Intent(context, ClaudedroidInstallService.class));
+        if (sTools) start(context); // they go on, with their notification
+        else if (!sStarting) context.stopService(new Intent(context, ClaudedroidInstallService.class));
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        startForeground(ClaudedroidNotifications.PROGRESS_ID, ClaudedroidNotifications.progress(this, 0,
-            ClaudedroidLocale.getString(this, R.string.claudedroid_step_bootstrap)));
+        boolean installer = ClaudedroidInstaller.get().isRunning();
+        startForeground(ClaudedroidNotifications.PROGRESS_ID, sTools && !installer ? ClaudedroidNotifications.installingTools(this)
+            : ClaudedroidNotifications.progress(this, 0, ClaudedroidLocale.getString(this, R.string.claudedroid_step_bootstrap)));
         sStarting = false;
-        if (!ClaudedroidInstaller.get().isRunning()) { // ended or cancelled meanwhile
+        if (!installer && !sTools) { // ended or cancelled meanwhile
             stopSelf();
             return START_NOT_STICKY;
         }

@@ -144,13 +144,18 @@
 
   .error { color: var(--error); white-space: pre-wrap; }
   .usage { color: var(--muted); font-size: 12px; }
+  .info { color: var(--muted); font-size: 13px; text-align: center; white-space: pre-wrap; }
+  .link { border: 0; background: none; padding: 6px 0 0; color: var(--accent); cursor: pointer; font-size: 13px; }
+  .card pre { margin: 8px 0 0; padding: 8px 10px; background: var(--bg); border: 1px solid var(--track); border-radius: 8px;
+    max-height: 50vh; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 13px; }
   .card { background: var(--surface); border: 1px solid var(--track); border-radius: 14px; padding: 12px 14px; }
   .card .head { font-weight: 600; margin-bottom: 4px; }
   .card .detail-text { color: var(--muted); font-size: 13px; white-space: pre-wrap; word-wrap: break-word; max-height: 220px; overflow-y: auto; }
   .card .state { color: var(--muted); font-size: 13px; margin-top: 6px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .q { margin-top: 8px; }
-  .typing { display: flex; gap: 4px; padding: 6px 0; }
+  .typing { display: flex; align-items: center; gap: 4px; padding: 6px 0; }
+  .typing span { margin-left: 6px; color: var(--muted); font-size: 13px; }
   .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: bounce 1.2s infinite; }
   .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
   @keyframes bounce { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
@@ -163,6 +168,8 @@
   .box.drag { border-color: var(--accent); }
   .box:focus-within { border-color: var(--muted); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 6px 2px; }
+  .chips[hidden] { display: none; }
+  #queue .chip { max-width: 100%; }
   .chip { display: flex; align-items: center; gap: 6px; background: var(--raised); border-radius: 10px; padding: 3px 4px 3px 8px;
     font-size: 12px; max-width: 220px; }
   .chip img { width: 28px; height: 28px; object-fit: cover; border-radius: 6px; }
@@ -227,6 +234,7 @@
   <footer>
     <div class="notice" id="notice"></div>
     <div class="box" id="box">
+      <div class="chips" id="queue" hidden></div>
       <div class="chips" id="chips" hidden></div>
       <textarea id="input" rows="1"></textarea>
       <div class="tools">
@@ -248,7 +256,7 @@
   var T = es ? {
     send: "Enviar", stop: "Detener", placeholder: "Escribile a Claude…", connecting: "Conectando…",
     reconnecting: "Sin conexión con el celu. Reintentando…", working: "Trabajando…", ready: "Listo",
-    busy: "Claude todavía está respondiendo.", wants: "Claude quiere usar: ", question: "Claude pregunta",
+    wants: "Claude quiere usar: ", question: "Claude pregunta",
     plan: "Claude propone este plan", allow: "Permitir", deny: "Rechazar", approve: "Aprobar plan",
     allowed: "Permitido", denied: "Rechazado", onPhone: "Por seguridad, este comando solo se puede permitir en el celular.", answered: "Respondido", sendAnswers: "Enviar respuestas",
     goneTitle: "Este enlace ya no funciona", gone: "Se detuvo desde el celu o la clave no es válida. Pedí un enlace nuevo.",
@@ -268,11 +276,13 @@
     output: "Salida", command: "Comando", input: "Entrada", file: "Archivo", changes: "Cambios", content: "Contenido",
     loading: "Cargando…", noDetail: "Sin detalle", busyOpen: "Esperá a que Claude termine para cambiar de chat.",
     more: "Ver %d más", less: "Ver menos", errorGeneric: "Algo salió mal. Probá de nuevo.", chatGone: "Ese chat ya no está.",
-    remove: "Quitar", picture: "Imagen"
+    remove: "Quitar", picture: "Imagen", queueAdd: "Enviar cuando Claude termine", queued: "En espera: ",
+    seeAll: "Ver todo", other: "Otra…", skip: "Saltear",
+    tasksEnd: "Claude tiene comandos en segundo plano en este chat: se van a detener. ¿Seguir?"
   } : {
     send: "Send", stop: "Stop", placeholder: "Message Claude…", connecting: "Connecting…",
     reconnecting: "No connection to the phone. Retrying…", working: "Working…", ready: "Ready",
-    busy: "Claude is still answering.", wants: "Claude wants to use: ", question: "Claude asks",
+    wants: "Claude wants to use: ", question: "Claude asks",
     plan: "Claude proposes this plan", allow: "Allow", deny: "Deny", approve: "Approve plan", onPhone: "For safety, this command can only be allowed on the phone.",
     allowed: "Allowed", denied: "Denied", answered: "Answered", sendAnswers: "Send answers",
     goneTitle: "This link no longer works", gone: "It was stopped on the phone or its key is not valid. Ask for a new link.",
@@ -292,7 +302,9 @@
     output: "Output", command: "Command", input: "Input", file: "File", changes: "Changes", content: "Content",
     loading: "Loading…", noDetail: "No detail", busyOpen: "Wait for Claude to finish before changing the chat.",
     more: "Show %d more", less: "Show less", errorGeneric: "Something went wrong. Try again.", chatGone: "That chat is gone.",
-    remove: "Remove", picture: "Picture"
+    remove: "Remove", picture: "Picture", queueAdd: "Send when Claude finishes", queued: "Waiting: ",
+    seeAll: "See everything", other: "Other…", skip: "Skip",
+    tasksEnd: "Claude has commands running in the background in this chat: they will be stopped. Go on?"
   };
   document.documentElement.lang = es ? "es" : "en";
 
@@ -654,7 +666,6 @@
       if (button.disabled) return;
       button.disabled = true;
       run().then(function (result) {
-        if (result && result.ok === false && result.error === "busy") notice(T.busy);
       }).catch(function () {
         if (!stopped) notice(T.errorGeneric, true);
       }).then(function () { button.disabled = false; });
@@ -690,19 +701,38 @@
           if (!pending) b.disabled = true;
           row.appendChild(b);
         });
+        // The user's own answer, and the button to write one.
+        var labels = (q.options || []).map(function (option) { return option.label || ""; });
+        (chosen[String(index)] || []).forEach(function (own) {
+          if (labels.indexOf(own) >= 0) return;
+          var b = pill(own, "chosen", function () { return api("POST", "/api/choose", { id: item.id, question: index, label: own }); });
+          if (!pending) b.disabled = true;
+          row.appendChild(b);
+        });
+        if (pending) row.appendChild(pill(T.other, "", function () {
+          var own = (prompt(q.question || T.question) || "").trim();
+          return own ? api("POST", "/api/choose", { id: item.id, question: index, label: own }) : Promise.resolve();
+        }));
         box.appendChild(row);
         card.appendChild(box);
       });
-      if (pending && multiple) {
+      if (pending) {
         var send = el("div", "row");
-        send.appendChild(pill(T.sendAnswers, "primary", function () { return api("POST", "/api/answers", { id: item.id }); }));
-        send.appendChild(pill(T.deny, "", function () { return api("POST", "/api/permission", { id: item.id, allow: false }); }));
+        if (multiple) send.appendChild(pill(T.sendAnswers, "primary", function () { return api("POST", "/api/answers", { id: item.id }); }));
+        send.appendChild(pill(T.skip, "", function () { return api("POST", "/api/permission", { id: item.id, allow: false }); }));
         card.appendChild(send);
       }
     } else {
       var isPlan = item.toolName === "ExitPlanMode";
       card.appendChild(el("div", "head", isPlan ? T.plan : T.wants + item.tool));
       if (item.text) card.appendChild(el("div", "detail-text", item.text));
+      if (pending && item.full) {
+        // The text above is a summary: nothing is allowed without being able to read all of it.
+        var all = el("button", "link", T.seeAll);
+        all.type = "button";
+        all.addEventListener("click", function () { card.replaceChild(el("pre", null, item.full), all); });
+        card.appendChild(all);
+      }
       if (pending) {
         var row = el("div", "row");
         // Root and Shizuku commands: the phone refuses an "allow" that comes from the web.
@@ -798,12 +828,15 @@
       case "PERMISSION": return permission(item);
       case "ERROR": return el("div", "error", item.text);
       case "USAGE": return el("div", "usage", item.text);
+      case "NOTICE": return el("div", "info", item.text);
       default: return el("div", null, item.text);
     }
   }
 
   var typing = el("div", "typing");
   typing.appendChild(el("i")); typing.appendChild(el("i")); typing.appendChild(el("i"));
+  var doing = el("span");
+  typing.appendChild(doing);
 
   function emptyView() {
     var box = el("div", "empty");
@@ -855,20 +888,19 @@
     });
     while (list.children.length > ids.length) list.removeChild(list.lastChild);
     order = ids;
-    if (next.busy) {
-      var last = order.length ? items[order[order.length - 1]] : null;
-      if (!last || last.type !== "ASSISTANT" || !last.text) list.appendChild(typing);
-    }
+    doing.textContent = next.activity || "";
+    if (next.typing) list.appendChild(typing);
     if (!ids.length) list.appendChild(emptyView());
 
     state = next;
     version = next.version;
     var project = next.project.general ? T.general : next.project.name;
     $("title").textContent = next.title || T.newChat;
-    $("sub").textContent = project + " · " + (next.busy ? T.working : T.ready);
+    $("sub").textContent = project + " · " + (next.busy ? next.activity || T.working : T.ready);
     $("status").className = "status " + (next.busy ? "busy" : "on");
     document.title = (next.title ? next.title + " · " : "") + "Claudedroid";
     $("modeButton").textContent = (T.modes[next.mode] || next.mode) + " · " + (next.modelName || next.model) + (next.effort ? " · " + (T.efforts[next.effort] || next.effort) : "");
+    drawQueue(next.queue || [], next.busy);
     updateSend();
     if (atBottom || !before) main.scrollTop = main.scrollHeight;
 
@@ -946,7 +978,13 @@
     }).catch(function () {});
   }
 
+  /** Leaving a chat ends the commands Claude left running in it. */
+  function leave() {
+    return !state || !state.tasks || confirm(T.tasksEnd);
+  }
+
   function afterSwitch(r) {
+    if (!r) return r;
     if (r.ok === false) notice(r.error === "busy" ? T.busyOpen : T.chatGone, r.error !== "busy");
     else { notice(""); if (!wide()) toggleSide(false); }
     return r;
@@ -967,7 +1005,7 @@
       var add = el("button", "icon-btn");
       add.type = "button";
       setIcon(add, "plus", T.newIn + name);
-      action(add, function () { return api("POST", "/api/new", { project: project.id }).then(afterSwitch); });
+      action(add, function () { return leave() ? api("POST", "/api/new", { project: project.id }).then(afterSwitch) : Promise.resolve(); });
       head.appendChild(add);
       group.appendChild(head);
       var chats = project.chats;
@@ -981,7 +1019,7 @@
         if (chat.date) row.appendChild(el("span", "d", shortDate(chat.date)));
         action(row, function () {
           if (project.current && chat.key === "open") { if (!wide()) toggleSide(false); return Promise.resolve(); }
-          return api("POST", "/api/open", { project: project.id, chat: chat.key }).then(afterSwitch);
+          return leave() ? api("POST", "/api/open", { project: project.id, chat: chat.key }).then(afterSwitch) : Promise.resolve();
         });
         group.appendChild(row);
       });
@@ -1008,7 +1046,7 @@
   $("scrim").addEventListener("click", function () { toggleSide(false); });
   setIcon($("newButton"), "edit", T.newChat);
   action($("newButton"), function () {
-    if (!state) return Promise.resolve();
+    if (!state || !leave()) return Promise.resolve();
     return api("POST", "/api/new", { project: state.project.id }).then(afterSwitch);
   });
 
@@ -1154,17 +1192,52 @@
     return attachments.some(function (a) { return a.status === "uploading"; });
   }
 
+  function written() {
+    return !!input.value.trim() || attachments.some(function (a) { return a.status !== "error"; });
+  }
+  /** The button stops Claude, unless there is something written: then it is sent when Claude ends. */
+  function stops() { return !!(state && state.busy) && !written(); }
+
   var sendIcon = null;
   function updateSend() {
     var send = $("send");
-    var busy = !!(state && state.busy);
-    if (sendIcon !== busy) {
-      send.classList.toggle("stop", busy);
-      setIcon(send, busy ? "stop" : "up", busy ? T.stop : T.send);
-      sendIcon = busy;
+    var kind = stops() ? "stop" : state && state.busy ? "queue" : "send";
+    if (sendIcon !== kind) {
+      send.classList.toggle("stop", kind === "stop");
+      setIcon(send, kind === "stop" ? "stop" : "up", kind === "stop" ? T.stop : kind === "queue" ? T.queueAdd : T.send);
+      sendIcon = kind;
     }
-    var ready = attachments.some(function (a) { return a.status === "ready"; });
-    send.disabled = !busy && (uploading() || (!input.value.trim() && !ready));
+    send.disabled = kind !== "stop" && (uploading() || !written());
+  }
+
+  /** The messages waiting for Claude to finish; the cross takes one out. After a stop, the arrow sends it. */
+  var queueDrawn = "";
+  function drawQueue(queue, busy) {
+    var drawn = JSON.stringify([queue, busy]);
+    if (queueDrawn === drawn) return;
+    queueDrawn = drawn;
+    var box = $("queue");
+    box.textContent = "";
+    box.hidden = !queue.length;
+    queue.forEach(function (label, index) {
+      var chip = el("div", "chip");
+      chip.appendChild(el("span", null, T.queued + label));
+      if (!busy) {
+        var now = el("button");
+        now.type = "button";
+        now.appendChild(icon("up"));
+        now.setAttribute("aria-label", T.send + " " + label);
+        action(now, function () { return api("POST", "/api/unqueue", { index: index, label: label, send: true }); });
+        chip.appendChild(now);
+      }
+      var remove = el("button");
+      remove.type = "button";
+      remove.appendChild(icon("x"));
+      remove.setAttribute("aria-label", T.remove + " " + label);
+      action(remove, function () { return api("POST", "/api/unqueue", { index: index, label: label }); });
+      chip.appendChild(remove);
+      box.appendChild(chip);
+    });
   }
 
   function drawChips() {
@@ -1234,41 +1307,54 @@
     if (event.dataTransfer && event.dataTransfer.files.length) addFiles(event.dataTransfer.files);
   });
 
+  /** What was sent and the phone has not confirmed yet, in order. */
+  var outbox = [];
   var sending = false;
   function submit() {
-    if (sending || (state && state.busy)) return;
     if (uploading()) { notice(T.uploading); return; }
     var ready = attachments.filter(function (a) { return a.status === "ready"; });
     var text = input.value;
     if (!text.trim() && !ready.length) return;
+    if (/^\s*\/(clear|new|reset)\s*$/.test(text) && !leave()) return;
+    // The box is free at once: what is typed while this one travels is another message.
+    outbox.push({ text: text, attachments: ready });
+    input.value = "";
+    attachments = [];
+    drawChips();
+    grow();
+    sendNext();
+  }
+
+  function sendNext() {
+    if (sending || !outbox.length) return;
     sending = true;
-    $("send").disabled = true;
+    var message = outbox[0];
     api("POST", "/api/send", {
-      text: text,
-      images: ready.filter(function (a) { return a.kind === "image"; }).map(function (a) { return a.path; }),
-      files: ready.filter(function (a) { return a.kind !== "image"; }).map(function (a) { return a.path; })
+      text: message.text,
+      images: message.attachments.filter(function (a) { return a.kind === "image"; }).map(function (a) { return a.path; }),
+      files: message.attachments.filter(function (a) { return a.kind !== "image"; }).map(function (a) { return a.path; })
     }).then(function (result) {
-      if (result.ok) {
-        input.value = "";
-        attachments.forEach(function (a) { if (a.preview) URL.revokeObjectURL(a.preview); });
-        attachments = [];
-        drawChips();
-        grow();
-        notice("");
-        $("main").scrollTop = $("main").scrollHeight;
-      } else if (result.error === "busy") {
-        notice(T.busy);
-      }
-    }).catch(function () {
-      if (!stopped) notice(T.reconnecting);
-    }).then(function () {
+      if (!result.ok) throw new Error("send");
+      outbox.shift();
+      message.attachments.forEach(function (a) { if (a.preview) URL.revokeObjectURL(a.preview); });
+      notice("");
+      $("main").scrollTop = $("main").scrollHeight;
       sending = false;
-      updateSend();
+      sendNext();
+    }).catch(function () {
+      // Back to the box, before what was written meanwhile.
+      sending = false;
+      input.value = outbox.map(function (m) { return m.text; }).concat(input.value).filter(function (t) { return t.trim(); }).join("\n");
+      attachments = outbox.reduce(function (all, m) { return all.concat(m.attachments); }, []).concat(attachments);
+      outbox = [];
+      drawChips();
+      grow();
+      if (!stopped) notice(T.errorGeneric, true);
     });
   }
 
   $("send").addEventListener("click", function () {
-    if (state && state.busy) api("POST", "/api/stop").catch(function () {});
+    if (stops()) api("POST", "/api/stop").catch(function () {});
     else submit();
   });
   // Enter sends on a keyboard; on a phone it makes a new line (the button sends).

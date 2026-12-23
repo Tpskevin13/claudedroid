@@ -1,9 +1,14 @@
 package com.termux.app;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.tts.TextToSpeech;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+
+import com.termux.R;
 
 import java.util.Locale;
 
@@ -26,13 +31,8 @@ final class ClaudedroidSpeech {
         if (sSpeech == null) {
             Context app = context.getApplicationContext();
             sPending = text;
-            sSpeech = new TextToSpeech(app, status -> {
-                sReady = status == TextToSpeech.SUCCESS;
-                if (!sReady) return;
-                setLanguage(app);
-                if (sPending != null) say(sPending);
-                sPending = null;
-            });
+            // Afterwards: without a voice, some phones answer before the constructor returns.
+            sSpeech = new TextToSpeech(app, status -> new Handler(Looper.getMainLooper()).post(() -> onReady(app, status)));
             return;
         }
         if (!sReady) {
@@ -41,6 +41,21 @@ final class ClaudedroidSpeech {
         }
         setLanguage(context);
         say(text);
+    }
+
+    private static void onReady(Context app, int status) {
+        if (sSpeech == null) return;
+        sReady = status == TextToSpeech.SUCCESS;
+        String pending = sPending;
+        sPending = null;
+        if (sReady) {
+            setLanguage(app);
+            if (pending != null) say(pending);
+            return;
+        }
+        sSpeech.shutdown();
+        sSpeech = null; // the next time tries again: the user may install a voice
+        if (pending != null) Toast.makeText(app, ClaudedroidLocale.getString(app, R.string.claudedroid_speech_failed), Toast.LENGTH_LONG).show();
     }
 
     static boolean isSpeaking() {
@@ -59,7 +74,8 @@ final class ClaudedroidSpeech {
             String chunk = part.trim();
             while (!chunk.isEmpty()) {
                 int max = TextToSpeech.getMaxSpeechInputLength() - 1;
-                String piece = chunk.length() > max ? chunk.substring(0, max) : chunk;
+                int space = chunk.length() > max ? chunk.lastIndexOf(' ', max) : -1; // between two words
+                String piece = chunk.length() > max ? chunk.substring(0, space > 0 ? space : max) : chunk;
                 chunk = chunk.substring(piece.length()).trim();
                 sSpeech.speak(piece, first ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "claudedroid-" + piece.hashCode());
                 first = false;

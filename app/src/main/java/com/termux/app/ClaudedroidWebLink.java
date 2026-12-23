@@ -250,7 +250,9 @@ final class ClaudedroidWebLink {
             try {
                 socket = server.accept();
             } catch (IOException e) {
-                break;
+                if (server.isClosed()) break;
+                android.os.SystemClock.sleep(200); // too many open files, for example: it passes
+                continue;
             }
             if (sConnections.incrementAndGet() > MAX_CONNECTIONS) {
                 sConnections.decrementAndGet();
@@ -412,12 +414,21 @@ final class ClaudedroidWebLink {
                 final List<String> images = attachments(request.optJSONArray("images"));
                 final List<String> files = attachments(request.optJSONArray("files"));
                 return onMain(() -> {
-                    if (chat.isBusy()) return "{\"ok\":false,\"error\":\"busy\"}";
                     if (message.trim().isEmpty() && images.isEmpty() && files.isEmpty()) return "{\"ok\":false}";
-                    chat.send(message, images, files);
+                    chat.sendOrQueue(message, images, files); // while Claude answers, it waits its turn
                     return "{\"ok\":true}";
                 });
             }
+            case "/api/unqueue":
+                return onMain(() -> {
+                    List<ClaudedroidChat.Queued> queue = chat.getQueue();
+                    int index = request.optInt("index", -1);
+                    // The label too: another one may have been sent meanwhile.
+                    boolean there = index >= 0 && index < queue.size() && queue.get(index).label().equals(request.optString("label"));
+                    if (there && request.optBoolean("send")) chat.sendQueued(queue.get(index)); // not while Claude answers
+                    else if (there) chat.removeQueued(queue.get(index));
+                    return "{\"ok\":" + there + "}";
+                });
             case "/api/stop":
                 return onMain(() -> {
                     chat.interrupt();

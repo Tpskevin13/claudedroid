@@ -448,11 +448,23 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mProgress.setVisibility(View.VISIBLE);
         mPrimary.setEnabled(false);
         mPrimary.setText(R.string.claudedroid_setup_continue);
+        mSecondary.setVisibility(View.VISIBLE); // without a connection this can take a while
+        mSecondary.setText(R.string.claudedroid_setup_later);
+        mSecondary.setOnClickListener(v -> afterLogin());
         ClaudedroidLogin.checkStatus(this, loggedIn -> {
             if (isFinishing() || mStep != STEP_LOGIN) return;
             if (loggedIn) showLoggedIn();
             else showLoginOptions();
         });
+    }
+
+    private static final int REQUEST_DRIVE = 1831;
+
+    /** Back from Google Drive with everything recovered: the account too. */
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_DRIVE && resultCode == RESULT_OK) recreate(); // in its theme and language, and looks at the account again
     }
 
     private void showLoggedIn() {
@@ -489,6 +501,12 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mContent.addView(card(getString(R.string.claudedroid_login_pc),
             getString(R.string.claudedroid_login_pc_text),
             v -> useFromComputer()));
+        if (!mSingle) // in Settings it has its own page
+            mContent.addView(card(getString(R.string.claudedroid_login_drive),
+                getString(R.string.claudedroid_login_drive_text),
+                v -> startActivityForResult(new Intent(this, ClaudedroidSettingsActivity.class)
+                    .putExtra(ClaudedroidSettingsActivity.EXTRA_SECTION, ClaudedroidSettingsActivity.SECTION_DRIVE)
+                    .putExtra(ClaudedroidSettingsActivity.EXTRA_SETUP, true), REQUEST_DRIVE)), 0);
 
         mPrimary.setEnabled(false);
         mPrimary.setText(R.string.claudedroid_setup_continue);
@@ -677,7 +695,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
             public void onFinished(boolean success) {
                 mInstallingTools = false;
                 getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                if (isFinishing()) return;
+                if (isFinishing() || isDestroyed()) return;
                 if (success) {
                     finishTools();
                 } else {

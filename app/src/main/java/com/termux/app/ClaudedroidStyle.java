@@ -218,22 +218,40 @@ final class ClaudedroidStyle {
         return values != null && (values.containsKey("backgroundImage") || values.containsKey("backgroundEnd"));
     }
 
+    /** The last background read, while there is memory for it: every screen shows the same one. */
+    private static java.lang.ref.SoftReference<Bitmap> sPicture = new java.lang.ref.SoftReference<>(null);
+    private static String sPictureStamp = "";
+
     @Nullable
-    private static Bitmap decode(Context context, String path) {
+    private static synchronized Bitmap decode(Context context, String path) {
         File file = new File(path);
         if (!file.isFile()) return null;
+        android.util.DisplayMetrics screen = context.getResources().getDisplayMetrics();
+        int shortSide = Math.min(screen.widthPixels, screen.heightPixels), longSide = Math.max(screen.widthPixels, screen.heightPixels);
+        String stamp = path + ":" + file.lastModified() + ":" + file.length() + ":" + longSide;
+        Bitmap known = sPicture.get();
+        if (known != null && stamp.equals(sPictureStamp)) return known;
         try {
-            // Scaled down to about the screen's size: a camera photo would use too much memory.
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(path, bounds);
-            int target = Math.max(context.getResources().getDisplayMetrics().widthPixels,
-                context.getResources().getDisplayMetrics().heightPixels);
+            int rotation = ClaudedroidImages.rotationOf(context, android.net.Uri.fromFile(file)); // a camera photo
+            int width = rotation % 180 == 0 ? bounds.outWidth : bounds.outHeight;
+            int height = rotation % 180 == 0 ? bounds.outHeight : bounds.outWidth;
+            // Not much bigger than what fills the screen: a camera photo would use too much memory.
             int sample = 1;
-            while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= target) sample *= 2;
+            while (width / (sample * 2) >= shortSide * 0.6f && height / (sample * 2) >= longSide * 0.6f) sample *= 2;
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inSampleSize = sample;
-            return BitmapFactory.decodeFile(path, options);
+            Bitmap bitmap = BitmapFactory.decodeFile(path, options);
+            if (bitmap != null && rotation != 0) {
+                android.graphics.Matrix matrix = new android.graphics.Matrix();
+                matrix.postRotate(rotation);
+                bitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
+            }
+            sPicture = new java.lang.ref.SoftReference<>(bitmap);
+            sPictureStamp = stamp;
+            return bitmap;
         } catch (Throwable e) {
             return null;
         }

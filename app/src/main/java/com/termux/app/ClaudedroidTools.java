@@ -83,6 +83,8 @@ final class ClaudedroidTools {
             + "apt-get update && apt-get install -y -o Dpkg::Options::=--force-confnew" + packages;
 
         Handler handler = new Handler(Looper.getMainLooper());
+        Context app = context.getApplicationContext();
+        ClaudedroidInstallService.setTools(app, true);
         new Thread(() -> {
             int exitCode;
             ClaudedroidInstaller.awaitIdle(); // the base system, or an installation just cancelled
@@ -108,7 +110,10 @@ final class ClaudedroidTools {
                 exitCode = -1;
             }
             final boolean success = exitCode == 0;
-            handler.post(() -> listener.onFinished(success));
+            handler.post(() -> {
+                ClaudedroidInstallService.setTools(app, false);
+                listener.onFinished(success);
+            });
         }, "claudedroid-tools").start();
     }
 }

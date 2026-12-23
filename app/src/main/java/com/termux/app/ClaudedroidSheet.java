@@ -30,6 +30,8 @@ final class ClaudedroidSheet {
     private final LinearLayout mList;
     private final TextView mTitle;
     private final LinearLayout mRoot;
+    /** The search box, when there is one. */
+    private android.widget.EditText mSearch;
     /** Rows that a search filters, with the text it looks in. */
     private final java.util.Map<View, String> mSearchable = new java.util.LinkedHashMap<>();
 
@@ -38,7 +40,16 @@ final class ClaudedroidSheet {
         mDialog = new Dialog(activity, R.style.Theme_Claudedroid_Sheet);
         mDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-        LinearLayout root = mRoot = new LinearLayout(mDialog.getContext());
+        LinearLayout root = mRoot = new LinearLayout(mDialog.getContext()) {
+            /** At most 85% of the screen, and never under the keyboard: a longer list scrolls. */
+            @Override
+            protected void onMeasure(int width, int height) {
+                int max = getResources().getDisplayMetrics().heightPixels * 17 / 20;
+                if (MeasureSpec.getMode(height) == MeasureSpec.UNSPECIFIED || MeasureSpec.getSize(height) > max)
+                    height = MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST);
+                super.onMeasure(width, height);
+            }
+        };
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundResource(R.drawable.claudedroid_sheet);
         root.setPadding(dp(12), dp(10), dp(12), dp(16));
@@ -70,11 +81,6 @@ final class ClaudedroidSheet {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         }
-        // At most 75% of the screen: longer lists scroll.
-        int max = activity.getResources().getDisplayMetrics().heightPixels * 3 / 4;
-        scroll.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-            if (scroll.getHeight() > max) scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, max));
-        });
     }
 
     /**
@@ -116,7 +122,7 @@ final class ClaudedroidSheet {
      * not contain what is typed.
      */
     ClaudedroidSheet search(CharSequence hint) {
-        android.widget.EditText box = new android.widget.EditText(mDialog.getContext());
+        android.widget.EditText box = mSearch = new android.widget.EditText(mDialog.getContext());
         box.setHint(hint);
         box.setSingleLine(true);
         box.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -129,7 +135,7 @@ final class ClaudedroidSheet {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override
             public void afterTextChanged(android.text.Editable text) {
-                String query = text.toString().trim().toLowerCase();
+                String query = ClaudedroidText.fold(text.toString().trim());
                 for (java.util.Map.Entry<View, String> row : mSearchable.entrySet())
                     row.getKey().setVisibility(query.isEmpty() || row.getValue().contains(query) ? View.VISIBLE : View.GONE);
             }
@@ -140,9 +146,55 @@ final class ClaudedroidSheet {
         return this;
     }
 
-    /** What the search looks in for the last option added (lowercase). */
+    /**
+     * The search goes on with the "/" being written in a box: the keyboard stays open, the keys
+     * pressed before this panel had it are taken from there, and Enter chooses the first row left.
+     *
+     * @param closed called with the search's text when the panel is closed without choosing.
+     */
+    ClaudedroidSheet typingFrom(android.widget.EditText from, androidx.core.util.Consumer<String> closed) {
+        android.text.TextWatcher move = new android.text.TextWatcher() {
+            private int mMoved;
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(android.text.Editable text) {
+                if (!mDialog.isShowing() || text.length() == 0) return;
+                String keys = text.toString();
+                text.clear();
+                mSearch.getText().insert(Math.min(mMoved, mSearch.length()), keys);
+                mMoved += keys.length();
+            }
+        };
+        from.addTextChangedListener(move);
+        mDialog.setOnDismissListener(dialog -> from.removeTextChangedListener(move));
+        mSearch.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
+        mSearch.setOnEditorActionListener((view, action, event) -> {
+            boolean pressed = event == null || event.getAction() == android.view.KeyEvent.ACTION_DOWN;
+            if (!pressed || mSearch.length() == 0) return true;
+            String name = "/" + ClaudedroidText.fold(mSearch.getText().toString().trim());
+            View first = null;
+            for (java.util.Map.Entry<View, String> row : mSearchable.entrySet()) {
+                if (row.getKey().getVisibility() != View.VISIBLE) continue;
+                boolean named = row.getValue().startsWith(name); // before one that only mentions it
+                if (first == null || named) first = row.getKey();
+                if (named) break;
+            }
+            if (first != null) first.performClick();
+            else mDialog.cancel(); // none: what was typed is the message
+            return true;
+        });
+        mSearch.requestFocus();
+        if (mDialog.getWindow() != null)
+            mDialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        mDialog.setOnCancelListener(dialog -> closed.accept(mSearch.getText().toString()));
+        return this;
+    }
+
+    /** What the search looks in for the last option added. */
     ClaudedroidSheet searchText(String text) {
-        mSearchable.put(mList.getChildAt(mList.getChildCount() - 1), text.toLowerCase());
+        mSearchable.put(mList.getChildAt(mList.getChildCount() - 1), ClaudedroidText.fold(text));
         return this;
     }
 
@@ -172,6 +224,7 @@ final class ClaudedroidSheet {
     }
 
     void show() {
+        if (mActivity.isFinishing() || mActivity.isDestroyed()) return; // it was being prepared and the screen closed
         mDialog.show();
     }
 

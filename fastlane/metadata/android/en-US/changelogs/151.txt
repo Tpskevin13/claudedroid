@@ -1,0 +1,5 @@
+- Google Drive: sign in and everything is saved in your own Drive (Claude and GitHub accounts, chats, projects), to get it back on any phone.
+- Side menu: press and hold a chat to move, archive or delete it.
+- More stable: dozens of bugs fixed in the chat, widget, web page, backups and scheduled tasks.
+- You see what Claude is doing, and what you were writing is never lost.
+- Share any file from other apps, and answer in your own words with "Other…".

@@ -289,8 +289,9 @@ final class ClaudedroidInstaller {
 
     private String currentLabel() {
         if (!mDownloading) return ClaudedroidLocale.getString(mContext, mLabelRes);
+        long downloaded = downloadedBytes(); // each version is a bit bigger: never "250 of 233 MB"
         return ClaudedroidLocale.getString(mContext, R.string.claudedroid_step_download_mb,
-            (int) (downloadedBytes() / (1024 * 1024)), (int) (DOWNLOAD_SIZE / (1024 * 1024)));
+            (int) (downloaded / (1024 * 1024)), (int) (Math.max(downloaded, DOWNLOAD_SIZE) / (1024 * 1024)));
     }
 
     /** Every half second: slow creep inside the step, or real progress while downloading. */

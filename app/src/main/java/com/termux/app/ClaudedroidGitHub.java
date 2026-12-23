@@ -127,9 +127,9 @@ final class ClaudedroidGitHub {
                     if (sCodeDialog != null && sCodeDialog.isShowing()) sCodeDialog.dismiss();
                     sCodeDialog = null;
                     if (exit == 0) {
-                        Toast.makeText(app, app.getString(R.string.claudedroid_github_done, user()), Toast.LENGTH_LONG).show();
+                        Toast.makeText(app, ClaudedroidLocale.getString(app, R.string.claudedroid_github_done, user()), Toast.LENGTH_LONG).show();
                     } else if (activity.isFinishing() || activity.isDestroyed()) {
-                        Toast.makeText(app, R.string.claudedroid_github_failed, Toast.LENGTH_LONG).show();
+                        Toast.makeText(app, ClaudedroidLocale.getString(app, R.string.claudedroid_github_failed), Toast.LENGTH_LONG).show();
                         return;
                     } else {
                         Logger.logError(LOG_TAG, "gh auth login failed: " + output);

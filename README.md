@@ -137,7 +137,8 @@ The **[wiki](https://github.com/Tpskevin13/claudedroid/wiki)** explains every fe
 - **[Phone control](https://github.com/Tpskevin13/claudedroid/wiki/Phone-Control):** Claude sees the screen, taps and types. Optional, off by default.
 - **[MCP servers and GitHub](https://github.com/Tpskevin13/claudedroid/wiki/MCP-and-GitHub):** more tools for Claude, and your repositories.
 - **[Customization](https://github.com/Tpskevin13/claudedroid/wiki/Customization):** themes, your own colors, your profile, RAM and CPU limit.
-- **[Backups](https://github.com/Tpskevin13/claudedroid/wiki/Backups):** keep a copy or move to another phone.
+- **[Google Drive and backups](https://github.com/Tpskevin13/claudedroid/wiki/Backups):** sign in with Google and everything (accounts, chats, projects) is saved
+  each day in a hidden folder of your own Drive, to get it back on any phone. Or keep a copy in a file.
 - **[Root and Shizuku](https://github.com/Tpskevin13/claudedroid/wiki/Root-and-Shizuku):** system commands, each one with your OK. Optional, off by default.
 - **Diagnostics:** Settings checks Claude Code, your account, the connection, the battery and more, with a button to fix
   what fails, and prepares a problem report without your private data.
@@ -156,11 +157,11 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. Latest, v3.5
-(`claudedroid-v3.5-arm64.apk`, SHA-256 `b7057b316b9e33cc7f46470c48edabe7a0205351a8a380f285cf5ca3719fea28`):
+**Virus scan.** Every APK is checked before release. Latest, v3.6
+(`claudedroid-v3.6-arm64.apk`, SHA-256 `2b67a20b340ad05167e472a176426989dfae3a88b306d2661b6b05e9d1665086`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 66 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/b7057b316b9e33cc7f46470c48edabe7a0205351a8a380f285cf5ca3719fea28)).
+- **VirusTotal:** 1 of 66 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/2b67a20b340ad05167e472a176426989dfae3a88b306d2661b6b05e9d1665086)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes

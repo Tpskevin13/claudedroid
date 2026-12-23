@@ -101,29 +101,33 @@ final class ClaudedroidProjects {
     }
 
     /**
-     * A name as a folder and id: "My App" → "my-app". Dots and dashes are trimmed from the ends,
-     * so ".." (the folder above) or ".hidden" can never be one.
+     * A name as a folder and id: "Mi Canción" → "mi-cancion". Dots and dashes are trimmed from the
+     * ends, so ".." (the folder above) or ".hidden" can never be one. A name without any Latin
+     * letter or number ("日本") is "project".
      */
-    private static String slug(String name) {
-        return name.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]+", "-").replaceAll("^[.-]+|[.-]+$", "");
+    static String slug(String name) {
+        String plain = java.text.Normalizer.normalize(name.trim(), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        String slug = plain.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]+", "-").replaceAll("^[.-]+|[.-]+$", "");
+        return slug.isEmpty() ? "project" : slug;
     }
 
     /**
      * Creates the project's folder and adds it: in the phone's Claudedroid folder, where a file
-     * manager finds it, or in ~/projects without the storage permission. Returns null if the name
-     * is not usable.
+     * manager finds it, or in ~/projects without the storage permission. Returns null without a
+     * name.
      */
     @Nullable
     static Project create(Context context, String name) {
+        if (name.trim().isEmpty()) return null;
         String folder = slug(name);
-        if (folder.isEmpty()) return null;
         File shared = ClaudedroidStorage.folder(null);
         String parent = shared != null ? shared.getAbsolutePath() : "~/projects";
+        File directory = shared != null ? shared : new File(TermuxConstants.TERMUX_HOME_DIR_PATH, "projects");
         // The id is unique ("app", "app-2"...): it is also the folder, so two projects never share
         // one, and a folder that is already there (made by hand) is left alone.
         String id = folder;
         int n = 2;
-        while (exists(context, id) || (shared != null && new File(shared, id).exists())) id = folder + "-" + n++;
+        while (exists(context, id) || new File(directory, id).exists()) id = folder + "-" + n++;
         Project project = new Project(id, name.trim(), parent + "/" + id);
         //noinspection ResultOfMethodCallIgnored
         project.getDirectory().mkdirs();
@@ -143,16 +147,17 @@ final class ClaudedroidProjects {
         // The same folder twice: open the project that already has it.
         for (Project existing : list(context))
             if (!existing.isGeneral() && existing.path.equals(path)) return existing;
-        String id = slug(name);
-        Project project = new Project(uniqueId(context, id.isEmpty() ? "project" : id), name, path);
+        Project project = new Project(uniqueId(context, slug(name)), name, path);
         if (!project.getDirectory().isDirectory()) return null;
         add(project);
         return project;
     }
 
-    /** Removes the project from the list and deletes its chat (the folder is kept). */
+    /** Removes the project from the list and deletes its chats and scheduled tasks (the folder is kept). */
     static void remove(Context context, Project project) {
         if (project.isGeneral()) return;
+        ClaudedroidSchedule.removeProject(context, project.id); // they would run in General instead
+        ClaudedroidChat.flush();
         JSONObject json = readJson();
         JSONArray kept = new JSONArray();
         JSONArray array = json.optJSONArray("projects");
@@ -168,11 +173,17 @@ final class ClaudedroidProjects {
         writeJson(json);
         //noinspection ResultOfMethodCallIgnored
         getChatFile(project.id).delete();
-        File[] history = getHistoryDirectory(project.id).listFiles();
-        if (history != null) for (File file : history) //noinspection ResultOfMethodCallIgnored
-            file.delete();
-        //noinspection ResultOfMethodCallIgnored
-        getHistoryDirectory(project.id).delete();
+        deleteHistory(project.id);
+    }
+
+    /** Deletes a project's earlier chats, the archived ones too. */
+    @SuppressWarnings("ResultOfMethodCallIgnored")
+    static void deleteHistory(String projectId) {
+        for (File folder : new File[]{getArchiveDirectory(projectId), getHistoryDirectory(projectId)}) {
+            File[] files = folder.listFiles();
+            if (files != null) for (File file : files) file.delete();
+            folder.delete();
+        }
     }
 
     /** Saved chat of a project. General keeps the file of earlier versions. */
@@ -184,6 +195,11 @@ final class ClaudedroidProjects {
     /** Earlier chats of a project (one JSON file each). */
     static File getHistoryDirectory(String projectId) {
         return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/history/" + projectId);
+    }
+
+    /** The archived chats of a project: out of the lists, but kept. */
+    static File getArchiveDirectory(String projectId) {
+        return new File(getHistoryDirectory(projectId), "archived");
     }
 
     /**
@@ -294,19 +310,27 @@ final class ClaudedroidProjects {
     private static void showRemove(Activity activity, List<Project> projects) {
         ClaudedroidSheet sheet = new ClaudedroidSheet(activity, activity.getString(R.string.claudedroid_project_remove));
         for (Project project : projects)
-            sheet.option(project.name, project.path, false, () -> new AlertDialog.Builder(activity)
-                .setMessage(activity.getString(R.string.claudedroid_project_remove_confirm, project.name, project.path))
-                .setPositiveButton(R.string.claudedroid_project_remove_button, (d, w) -> {
-                    boolean wasCurrent = project.id.equals(current(activity).id);
-                    if (wasCurrent && !ClaudedroidChat.get(activity).switchProject(general(activity))) {
-                        Toast.makeText(activity, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    remove(activity, project);
-                })
-                .setNegativeButton(R.string.claudedroid_chat_cancel, null)
-                .show());
+            sheet.option(project.name, project.path, false, () -> confirmRemove(activity, project));
         sheet.show();
+    }
+
+    private static void confirmRemove(Activity activity, Project project) {
+        ClaudedroidChat chat = ClaudedroidChat.get(activity);
+        boolean open = project.id.equals(chat.getProject().id);
+        String message = activity.getString(R.string.claudedroid_project_remove_confirm, project.name, project.path);
+        if (ClaudedroidSchedule.hasTasks(project.id)) message += "\n\n" + activity.getString(R.string.claudedroid_project_remove_tasks);
+        if (open && chat.hasTasks()) message += "\n\n" + activity.getString(R.string.claudedroid_tasks_end);
+        new AlertDialog.Builder(activity)
+            .setMessage(message)
+            .setPositiveButton(R.string.claudedroid_project_remove_button, (d, w) -> {
+                if (open && !chat.switchProject(general(activity))) {
+                    Toast.makeText(activity, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                remove(activity, project);
+            })
+            .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+            .show();
     }
 
     private static EditText dialogInput(Activity activity, int hintRes) {

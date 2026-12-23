@@ -221,7 +221,7 @@
       <a class="btn" href="https://github.com/Tpskevin13/claudedroid">Source code</a>
     </div>
     <p class="release-info" id="release-info">Latest release on GitHub</p>
-    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v3.5: Windows Defender found no threats. <a href="#security">Details</a></p>
+    <p class="release-info"><svg class="shield" aria-hidden="true"><use href="#i-shield"/></svg>v3.6: Windows Defender found no threats. <a href="#security">Details</a></p>
   </header>
 
   <!-- What it is -->
@@ -285,9 +285,9 @@
         <ul>
           <li><strong>Claude subscription</strong> (Pro or Max): the login page opens in your browser. Allow access and the login usually finishes by itself; a notification takes you back to the app. If the page shows a code instead, tap <strong>Copy</strong> and go back: the app pastes it for you.</li>
           <li><strong>Anthropic Console</strong>: the same, with your Console account (pay per use with API credits).</li>
-          <li><strong>API key</strong>: paste a key from the Claude Console. It stays on your phone, inside the app.</li>
+          <li><strong>API key</strong>: paste a key from the Claude Console. It stays inside the app (and in your Google Drive copy, if you turn that on).</li>
         </ul>
-        <p>You can also skip it and log in later from Settings → Account.</p>
+        <p>If you used Claudedroid before, <strong>Recover from Google Drive</strong> brings everything back, your account too. You can also skip this step and log in later from Settings → Account.</p>
       </li>
       <li>
         <h3>Install tools (optional)</h3>
@@ -334,7 +334,7 @@
       <div class="card"><h3>Quick commands</h3><p><strong>+</strong> → <strong>Quick commands</strong>, or type <code>/</code> in the empty box: Claude Code's commands (<code>/compact</code>, <code>/usage</code>...) and texts you saved.</p></div>
       <div class="card"><h3>Project files</h3><p>Tap the title → <strong>Project files</strong> to browse the project's folder and open or share a file.</p></div>
       <div class="card"><h3>Widget and tile</h3><p>An animated home screen widget that follows the chat: suggestions that change by themselves, a turning ring and what Claude is doing, <strong>Allow</strong> / <strong>Deny</strong>, <strong>Stop</strong> and the last reply. <strong>Ask</strong> opens a floating panel over the home screen, without opening the app; the rest of the screen stays clear. Also the <strong>New chat with Claude</strong> tile for quick settings.</p></div>
-      <div class="card"><h3>Side menu</h3><p>Tap the menu button at the top left, or swipe from the left edge: search your chats (each result shows the text where your words appear and takes you to that message), grouped under General and each project (long-press to rename or delete), switch project, open the project's files, export the chat as Markdown, and reach the terminal and Settings.</p></div>
+      <div class="card"><h3>Side menu</h3><p>Tap the menu button at the top left, or swipe from the left edge: search your chats (each result shows the text where your words appear and takes you to that message), grouped under General and each project (press and hold one to move it up or down, archive it, delete it or rename it; the archived ones are at the top), switch project, open the project's files, export the chat as Markdown, and reach the terminal and Settings.</p></div>
       <div class="card"><h3>New chat</h3><p>Tap the pencil at the top right; the old chat is kept in the side menu.</p></div>
       <div class="card"><h3>What a tool did</h3><p>Tap a tool line to see the change it made (in red and green) or a command's output.</p></div>
       <div class="card"><h3>Copy and share</h3><p>Long-press a message to copy it, share it or select part of it. From any other app, <strong>Share → Claudedroid</strong> sends a text or a picture to the chat.</p></div>
@@ -357,6 +357,7 @@
       <div class="card"><h3>Scheduled tasks</h3><p>Settings → Work: Claude does something every day, or once, at a time you pick, and notifies you with the answer, also kept as a chat. It uses your default mode, since nobody is there to allow tools.</p></div>
       <div class="card"><h3>View the web</h3><p>Open the page Claude made, a server it started or an <code>index.html</code> in the project, inside the app, with reload and open in the browser.</p></div>
       <div class="card"><h3>Code injection</h3><p>Settings → Appearance → <strong>Code injection</strong>: change the app's colors, gradient, chat bubbles and background picture with a style file, <code>~/.claudedroid/style.json</code>. <strong>Ask Claude</strong> writes it from what you describe, or edit it yourself. The app only reads colors from it, it never runs code.</p></div>
+      <div class="card"><h3>Google Drive</h3><p>Settings → Google Drive: sign in and your accounts, chats, projects and settings are saved in your own Drive once a day. On a new phone, "Recover from Google Drive" brings them all back. The app cannot see your other files, and you can encrypt the copies with a password.</p></div>
       <div class="card"><h3>Backup</h3><p>Settings → Storage: save your chats, projects list, profile and settings in a .zip (optionally with the projects' files) and restore it on this or another phone. Sign-ins, keys and the lock are never in it.</p></div>
       <div class="card"><h3>Claudedroid folder</h3><p>New projects, exported chats and attachments go to <code>Claudedroid</code> in the phone's storage, so any file manager finds them.</p></div>
       <div class="card"><h3>RAM and CPU limit</h3><p>Settings → Work: <strong>Recommended</strong> gives Claude Code half the RAM and a lower priority so the phone stays smooth; <strong>Saver</strong> uses less; or <strong>No limit</strong>.</p></div>
@@ -474,7 +475,7 @@ cd claudedroid
     <ul style="color:var(--muted)">
       <li>It asks before running commands or editing files unless you change its permission settings. Read what it wants to do before approving.</li>
       <li>With the storage permission it can reach your shared files (photos, downloads…). Do not grant it if you do not need it.</li>
-      <li><strong>Virus scan:</strong> every APK is checked before release. v3.5 (SHA-256 <code style="word-break:break-all">b7057b316b9e33cc7f46470c48edabe7a0205351a8a380f285cf5ca3719fea28</code>): Windows Defender found no threats. On <a href="https://www.virustotal.com/gui/file/b7057b316b9e33cc7f46470c48edabe7a0205351a8a380f285cf5ca3719fea28">VirusTotal</a>, 1 of 66 antivirus engines flag it.</li>
+      <li><strong>Virus scan:</strong> every APK is checked before release. v3.6 (SHA-256 <code style="word-break:break-all">2b67a20b340ad05167e472a176426989dfae3a88b306d2661b6b05e9d1665086</code>): Windows Defender found no threats. On <a href="https://www.virustotal.com/gui/file/2b67a20b340ad05167e472a176426989dfae3a88b306d2661b6b05e9d1665086">VirusTotal</a>, 1 of 66 antivirus engines flag it.</li>
       <li><strong>About that one detection:</strong> Dr.Web names it <code>Tool.Linux.Proot.1</code>, a "tool" (hacktool) label, not a virus or malware. It is <a href="https://github.com/termux/proot">proot</a>, the open-source program from Termux that Claudedroid includes to run Claude Code in a Linux environment without root. Some engines list it as a tool that could be misused, because it lets programs act as if they were root inside their own folder; it does not give real root access, change the phone's system or reach other apps' data. The other 65 engines find nothing.</li>
       <li><strong>Signing:</strong> from v2.2 every APK is signed with Claudedroid's own key and is not debuggable, so other apps cannot pose as an update and a computer with debugging on cannot read the app's files. Certificate SHA-256: <code style="word-break:break-all">52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be</code>.</li>
       <li>Extra access (Termux:API, ADB) gives it control over more of your phone. Read the <a href="https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone">security notes of claude-code-android</a> first.</li>
@@ -492,7 +493,7 @@ cd claudedroid
     <h2>FAQ</h2>
     <details>
       <summary>Why does one antivirus flag Claudedroid?</summary>
-      <div class="body"><p>On <a href="https://www.virustotal.com/gui/file/b7057b316b9e33cc7f46470c48edabe7a0205351a8a380f285cf5ca3719fea28">VirusTotal</a>, 1 of 66 engines (Dr.Web) flags v3.5 as <code>Tool.Linux.Proot.1</code>. That is <a href="https://github.com/termux/proot">proot</a>, the open-source program Claudedroid uses to run Claude Code in a Linux environment without root. Dr.Web lists it as a tool that could be misused, not as a virus; it cannot give real root access or reach other apps. See <a href="#security">Security</a>.</p></div>
+      <div class="body"><p>On <a href="https://www.virustotal.com/gui/file/2b67a20b340ad05167e472a176426989dfae3a88b306d2661b6b05e9d1665086">VirusTotal</a>, 1 of 66 engines (Dr.Web) flags v3.6 as <code>Tool.Linux.Proot.1</code>. That is <a href="https://github.com/termux/proot">proot</a>, the open-source program Claudedroid uses to run Claude Code in a Linux environment without root. Dr.Web lists it as a tool that could be misused, not as a virus; it cannot give real root access or reach other apps. See <a href="#security">Security</a>.</p></div>
     </details>
     <details>
       <summary>Is this an official Anthropic app?</summary>
