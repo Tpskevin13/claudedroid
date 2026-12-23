@@ -14,6 +14,8 @@
   &nbsp;·&nbsp;
   <a href="https://tpskevin13.github.io/claudedroid/es/"><img src="docs/assets/flag-es.svg" alt="" width="24" height="16"> Español</a>
   &nbsp;·&nbsp;
+  <a href="https://tpskevin13.github.io/claudedroid/zh/"><img src="docs/assets/flag-cn.svg" alt="" width="24" height="16"> 中文</a>
+  &nbsp;·&nbsp;
   <a href="https://tpskevin13.github.io/claudedroid/wiki.html">Wiki</a>
 </p>
 

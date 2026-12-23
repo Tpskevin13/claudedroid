@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
-  The picture shown when a link to the site is shared: docs/assets/card-en.jpg and card-es.jpg (1200 x 630).
-  To make them again (card.html#es is the Spanish one), take the screenshot and save it as JPG, which weighs much less:
+  The picture shown when a link to the site is shared: docs/assets/card-en.jpg, card-es.jpg and card-zh.jpg (1200 x 630).
+  To make them again (card.html#es is the Spanish one, card.html#zh the Chinese one), take the screenshot and save it as JPG, which weighs much less:
   msedge -headless -allow-file-access-from-files -hide-scrollbars -window-size=1200,630 -screenshot=C:\path\card-en.png file:///C:/path/art/card.html
 -->
 <html lang="en" data-theme="sunset">
@@ -28,10 +28,17 @@
   </div>
   <div class="device"><img src="../docs/assets/screens/en-chat.webp" alt=""></div>
   <script>
-    if (location.hash === "#es") {
-      document.querySelector("h1").textContent = "Claude Code en tu celular Android";
-      document.querySelector("p").textContent = "Gratis y de código abierto";
-      document.querySelector(".device img").src = "../docs/assets/screens/es-chat.webp";
+    const texts = {
+      es: ["Claude Code en tu celular Android", "Gratis y de código abierto", "es-chat"],
+      zh: ["在安卓手机上用 Claude Code", "免费开源", "en-chat"], // The app is not in Chinese
+    };
+    const lang = location.hash.slice(1);
+    if (texts[lang]) {
+      const [title, line, screen] = texts[lang];
+      document.documentElement.lang = lang;
+      document.querySelector("h1").textContent = title;
+      document.querySelector("p").textContent = line;
+      document.querySelector(".device img").src = `../docs/assets/screens/${screen}.webp`;
     }
   </script>
 </body>

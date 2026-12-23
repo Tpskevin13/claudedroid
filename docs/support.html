@@ -9,16 +9,17 @@
     // The English pages are the way in: open the language chosen before or, the first time, the browser's.
     // Not when coming from another page of the site or from a link that says "English" (it ends in ?en).
     {
-      let lang = null;
-      try { lang = localStorage.getItem("claudedroid-lang"); } catch (e) { /* Storage blocked */ }
-      if (!lang && /^es/i.test(navigator.language)) lang = "es";
-      if (lang === "es" && location.search !== "?en" && !document.referrer.startsWith(location.origin + "/"))
-        location.replace("es/" + location.pathname.split("/").pop() + location.hash);
+      let lang = navigator.language;
+      try { lang = localStorage.getItem("claudedroid-lang") || lang; } catch (e) { /* Storage blocked */ }
+      lang = lang.slice(0, 2).toLowerCase();
+      if ((lang === "es" || lang === "zh") && location.search !== "?en" && !document.referrer.startsWith(location.origin + "/"))
+        location.replace(lang + "/" + location.pathname.split("/").pop() + location.hash);
     }
   </script>
   <link rel="canonical" href="https://tpskevin13.github.io/claudedroid/support.html">
   <link rel="alternate" hreflang="en" href="https://tpskevin13.github.io/claudedroid/support.html">
   <link rel="alternate" hreflang="es" href="https://tpskevin13.github.io/claudedroid/es/support.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://tpskevin13.github.io/claudedroid/zh/support.html">
   <link rel="alternate" hreflang="x-default" href="https://tpskevin13.github.io/claudedroid/support.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Claudedroid">
@@ -31,6 +32,7 @@
   <meta property="og:image:alt" content="Claudedroid: Claude Code on your Android phone">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="es_AR">
+  <meta property="og:locale:alternate" content="zh_CN">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#22112E">
   <link rel="icon" href="assets/logo.png">
@@ -54,6 +56,7 @@
     <div class="lang" role="group" aria-label="Language">
       <a href="support.html" lang="en" hreflang="en" aria-label="EN: English" aria-current="true"><img src="assets/flag-gb.svg" alt="">EN</a>
       <a href="es/support.html" lang="es" hreflang="es" aria-label="ES: Español"><img src="assets/flag-es.svg" alt="">ES</a>
+      <a href="zh/support.html" lang="zh-CN" hreflang="zh-CN" aria-label="中文（简体）"><img src="assets/flag-cn.svg" alt="">中文</a>
     </div>
     <button class="menu-button" popovertarget="menu" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#menu"/></svg></button>
   </div>

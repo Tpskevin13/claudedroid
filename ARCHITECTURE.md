@@ -139,8 +139,10 @@ version names), and `TermuxInstaller.java` (reports its progress and calls `Clau
 ## Website
 
 `docs/` is the [website](https://tpskevin13.github.io/claudedroid/): plain HTML with no build step, published by GitHub Pages.
-Each page exists twice, in English (`docs/`) and in Spanish (`docs/es/`), so a change goes in both. The style, the script and
-the pictures are shared, in `docs/assets/`. The version, size and SHA-256 come from the latest release on GitHub.
+Each page exists in English (`docs/`), Spanish (`docs/es/`) and Chinese (`docs/zh/`), so a change goes in the three. The app
+itself is in English and Spanish, so the Chinese pages give the name of each button in English, as the app shows it.
+The style, the script and the pictures are shared, in `docs/assets/`. The version, size and SHA-256 come from the latest
+release on GitHub.
 `wiki.html` explains every part of the app on one page, and links to the step-by-step guides of the
 [GitHub wiki](https://github.com/Tpskevin13/claudedroid/wiki).
 `art/card.html` makes the picture shown when a link to the site is shared.
