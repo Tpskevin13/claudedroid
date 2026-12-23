@@ -19,6 +19,9 @@ jobs:
       with:
         distribution: 'temurin'
         java-version: '17'
+    - name: Create the app's folder
+      # The tests save files where the app does, and only root can create /data
+      run: sudo install -d -o "$(id -un)" /data/data/com.claudedroid
     - name: Execute tests
       run: |
         ./gradlew test
