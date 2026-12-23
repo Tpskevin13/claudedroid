@@ -247,6 +247,8 @@ final class ClaudedroidChat {
     private double mCostBase;
     /** A name the user gave the chat, or null: then its first message. */
     @Nullable private String mTitle;
+    /** When the user last sent a message in the open chat (0: never): the order of the side menu. */
+    private long mDate;
     /** Index of the first item of the current turn, to find its reply for the notification. */
     private int mTurnStart;
     /** Id of the "initialize" request: its answer has the list of models. */
@@ -307,6 +309,7 @@ final class ClaudedroidChat {
         mChatCost = 0;
         mChatTokens = 0;
         mTitle = null;
+        mDate = 0;
         mMode = defaultModeIndex();
         resetStatus();
         mProject = project;
@@ -335,6 +338,7 @@ final class ClaudedroidChat {
         chat.mChatCost = 0;
         chat.mChatTokens = 0;
         chat.mTitle = null;
+        chat.mDate = 0;
         chat.mMode = chat.defaultModeIndex();
         chat.resetStatus();
         chat.mProject = ClaudedroidProjects.current(context);
@@ -725,6 +729,7 @@ final class ClaudedroidChat {
      */
     boolean send(String text, List<String> images, List<String> files) {
         if (mBusy || text.trim().isEmpty() && images.isEmpty() && files.isEmpty()) return false;
+        mDate = System.currentTimeMillis(); // the chat goes up in the side menu
         if (mRestartPending) stopProcess(); // this message already uses the new account or settings
         if (mProcess == null && !startProcess()) {
             // The message is kept in the chat, before the reason.
@@ -932,6 +937,7 @@ final class ClaudedroidChat {
         mChatCost = 0;
         mChatTokens = 0;
         mTitle = null;
+        mDate = 0;
         mMode = defaultModeIndex();
         resetStatus();
         setBusy(false);
@@ -1889,18 +1895,29 @@ final class ClaudedroidChat {
         for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mContext)) {
             boolean current = project.id.equals(mProject.id);
             JSONArray chats = new JSONArray();
+            // The open chat goes in its place by date, as in the side menu.
+            JSONObject openChat = null;
+            long openDate = 0;
             if (current) {
                 if (!mItems.isEmpty() && (find.isEmpty() || openChatText().contains(find)))
-                    chats.put(new JSONObject().put("key", "open").put("title", getTitle()).put("open", true));
+                    openChat = new JSONObject().put("key", "open").put("title", getTitle()).put("open", true);
+                openDate = mDate;
             } else {
                 Saved open = savedChat(project.id, ClaudedroidProjects.getChatFile(project.id));
-                if (open != null && (find.isEmpty() || open.text.contains(find)))
-                    chats.put(new JSONObject().put("key", "open").put("title", open.title).put("date", open.date).put("open", true));
+                if (open != null && (find.isEmpty() || open.text.contains(find))) {
+                    openChat = new JSONObject().put("key", "open").put("title", open.title).put("date", open.date).put("open", true);
+                    openDate = open.date;
+                }
             }
             for (Saved saved : getHistory(project.id)) {
                 if (!find.isEmpty() && !saved.text.contains(find)) continue;
+                if (openChat != null && saved.date <= openDate) {
+                    chats.put(openChat);
+                    openChat = null;
+                }
                 chats.put(new JSONObject().put("key", saved.file.getName()).put("title", saved.title).put("date", saved.date));
             }
+            if (openChat != null) chats.put(openChat);
             if (!find.isEmpty() && chats.length() == 0) continue;
             projects.put(new JSONObject()
                 .put("id", project.id)
@@ -2030,7 +2047,7 @@ final class ClaudedroidChat {
             .put("renamed", mTitle != null)
             .put("cost", mChatCost)
             .put("tokens", mChatTokens)
-            .put("date", System.currentTimeMillis())
+            .put("date", mDate > 0 ? mDate : System.currentTimeMillis())
             .put("todos", todosJson())
             .put("queue", queueJson())
             .put("items", items);
@@ -2135,6 +2152,7 @@ final class ClaudedroidChat {
             mMode = Math.max(0, Math.min(MODES.length - 1, chat.optInt("mode")));
             mChatCost = chat.optDouble("cost", 0);
             mChatTokens = chat.optLong("tokens");
+            mDate = chat.optLong("date");
             mTitle = chat.optBoolean("renamed") ? chat.optString("title") : null;
             JSONArray items = chat.optJSONArray("items");
             if (items == null) return;
@@ -2185,6 +2203,11 @@ final class ClaudedroidChat {
         return mChatCost;
     }
 
+    /** When the user last sent a message in the open chat. */
+    long getDate() {
+        return mDate;
+    }
+
     /** The open chat's title: the user's name for it, or the start of the first message. */
     String getTitle() {
         return mTitle != null ? mTitle : title();
@@ -2233,11 +2256,16 @@ final class ClaudedroidChat {
     private void archive() {
         if (mItems.isEmpty()) return;
         File directory = getHistoryDirectory();
-        writeChat(new File(directory, System.currentTimeMillis() + ".json"));
-        // Only the newest ones.
+        File kept = new File(directory, System.currentTimeMillis() + ".json");
+        writeChat(kept);
+        // Only the newest ones, and never the one just left: it may be an old chat the user was reading.
         List<Saved> saved = getHistory();
-        for (int i = MAX_HISTORY; i < saved.size(); i++) //noinspection ResultOfMethodCallIgnored
+        for (int i = saved.size() - 1, extra = saved.size() - MAX_HISTORY; i >= 0 && extra > 0; i--) {
+            if (saved.get(i).file.equals(kept)) continue;
+            //noinspection ResultOfMethodCallIgnored
             saved.get(i).file.delete();
+            extra--;
+        }
     }
 
     /** Earlier chats of the current project, newest first. */
@@ -2294,6 +2322,7 @@ final class ClaudedroidChat {
         mChatCost = 0;
         mChatTokens = 0;
         mTitle = null;
+        mDate = 0;
         mMode = 0;
         resetStatus();
         loadJson(json);

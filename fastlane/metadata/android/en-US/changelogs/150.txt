@@ -1,0 +1,3 @@
+- Your chats stay in place: in the menu, a chat goes up only when you send it a message, not when you open it.
+- Claude has its own page in Settings: model, mode, profile and more.
+- Session panel: it scrolls, so every button can be reached, and it no longer darkens the chat.

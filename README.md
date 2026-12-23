@@ -156,17 +156,17 @@ cannot pose as an update and a computer with USB or Wi-Fi debugging cannot read 
 The signing certificate's SHA-256 is `52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be`
 (check it with `apksigner verify --print-certs`).
 
-**Virus scan.** Every APK is checked before release. Latest, v3.4
-(`claudedroid-v3.4-arm64.apk`, SHA-256 `610c572d630f775e199566ddbd529ed53e02c43e062103e1250c4c6c7236587c`):
+**Virus scan.** Every APK is checked before release. Latest, v3.5
+(`claudedroid-v3.5-arm64.apk`, SHA-256 `b7057b316b9e33cc7f46470c48edabe7a0205351a8a380f285cf5ca3719fea28`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 64 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/610c572d630f775e199566ddbd529ed53e02c43e062103e1250c4c6c7236587c)).
+- **VirusTotal:** 1 of 66 antivirus engines flag it ([full report](https://www.virustotal.com/gui/file/b7057b316b9e33cc7f46470c48edabe7a0205351a8a380f285cf5ca3719fea28)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
 (`assets/proot/` in the APK) to run Claude Code in a Linux environment without root. Some antivirus engines list
 proot as a tool that could be misused, because it lets programs act as if they were root inside their own folder;
-it does not give real root access, change the phone's system or reach other apps' data. The other 63 engines
+it does not give real root access, change the phone's system or reach other apps' data. The other 65 engines
 find nothing, and neither does Windows Defender. You can check that the file is the same one by comparing its SHA-256.
 
 ## Support

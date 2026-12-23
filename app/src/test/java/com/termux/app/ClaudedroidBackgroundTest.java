@@ -211,6 +211,26 @@ public class ClaudedroidBackgroundTest {
         assertEquals("my notes.md", text.subSequence(text.getSpanStart(spans[0]), text.getSpanEnd(spans[0])).toString());
     }
 
+    /** Opening a chat keeps its date (its place in the side menu), also when another one is opened after it. */
+    @Test
+    public void openingAChatKeepsItsDate() throws Exception {
+        java.io.File directory = ClaudedroidProjects.getHistoryDirectory(ClaudedroidProjects.GENERAL);
+        directory.mkdirs();
+        java.io.File[] old = directory.listFiles();
+        if (old != null) for (java.io.File file : old) file.delete(); // chats of an earlier run
+        for (int i = 1; i <= 2; i++)
+            ClaudedroidTheme.writeFile(new java.io.File(directory, i + ".json"), "{\"title\":\"chat " + i + "\",\"date\":" + i * 1000
+                + ",\"items\":[{\"type\":\"USER\",\"text\":\"hi " + i + "\"}]}");
+        assertTrue(mChat.openSaved(mChat.getHistory().get(1)));
+        assertEquals(1000, mChat.getDate());
+        assertTrue(mChat.openSaved(mChat.getHistory().get(0)));
+        assertEquals(2000, mChat.getDate());
+        assertEquals(1000, mChat.getHistory().get(0).date);
+        mChat.clear();
+        assertEquals(2000, mChat.getHistory().get(0).date);
+        assertEquals(1000, mChat.getHistory().get(1).date);
+    }
+
     /** Linkify takes "notes.md" for a web address: the file wins, but not over a link Claude wrote. */
     @Test
     public void guessedLinksAreReplaced() throws Exception {

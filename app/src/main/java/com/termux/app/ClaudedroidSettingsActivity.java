@@ -39,7 +39,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     static final String EXTRA_INSTALL_UPDATE = "install_update";
     /** The page to show (SECTION_*); none: the list of pages. */
     static final String EXTRA_SECTION = "section";
-    static final String SECTION_ACCOUNT = "account", SECTION_SECURITY = "security", SECTION_APPEARANCE = "appearance",
+    static final String SECTION_ACCOUNT = "account", SECTION_CLAUDE = "claude", SECTION_SECURITY = "security", SECTION_APPEARANCE = "appearance",
         SECTION_CHAT = "chat", SECTION_WORK = "work", SECTION_STORAGE = "storage", SECTION_POWER = "power", SECTION_ABOUT = "about";
     private static final int REQUEST_SECTION = 1813;
     /** A page asks the list under it to close too (back to the chat). */
@@ -104,10 +104,11 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     /**
-     * Claude and the AI (in Account): model and effort, the mode new chats start in, the user's
+     * The Claude page: model and effort, the mode new chats start in, the user's
      * profile (.md) and Claude Code's settings.json.
      */
     private void buildClaude() {
+        section(0);
         ClaudedroidChat chat = ClaudedroidChat.get(this);
         View model = row(R.drawable.claudedroid_ic_tune, getString(R.string.claudedroid_claude_model), modelSummary(chat), null);
         setClick(model, v -> chooseModel(model.findViewWithTag("text")));
@@ -232,6 +233,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         }
         switch (mSection) {
             case SECTION_ACCOUNT: buildAccount(); break;
+            case SECTION_CLAUDE: buildClaude(); break;
             case SECTION_SECURITY: buildSecurity(); break;
             case SECTION_APPEARANCE: buildAppearance(); break;
             case SECTION_CHAT: buildChat(); break;
@@ -255,6 +257,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         mAccountTitle.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
 
         section(0);
+        menuRow(R.drawable.claudedroid_ic_claudedroid, SECTION_CLAUDE, getString(R.string.claudedroid_page_claude_text));
         menuRow(R.drawable.claudedroid_ic_lock, SECTION_SECURITY, getString(R.string.claudedroid_page_security_text));
         menuRow(R.drawable.claudedroid_ic_theme, SECTION_APPEARANCE, getString(R.string.claudedroid_page_appearance_text));
         menuRow(R.drawable.claudedroid_ic_text, SECTION_CHAT, getString(R.string.claudedroid_page_chat_text));
@@ -275,6 +278,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     private int pageTitle(String section) {
         switch (section) {
             case SECTION_ACCOUNT: return R.string.claudedroid_page_account;
+            case SECTION_CLAUDE: return R.string.claudedroid_page_claude;
             case SECTION_SECURITY: return R.string.claudedroid_page_security;
             case SECTION_APPEARANCE: return R.string.claudedroid_page_appearance;
             case SECTION_CHAT: return R.string.claudedroid_page_chat;
@@ -291,7 +295,7 @@ public class ClaudedroidSettingsActivity extends Activity {
 
     // ---------------------------------------------------------------- pages
 
-    /** Account: who is logged in, log out, GitHub, then Claude (model, mode, profile, settings.json, use from computer). */
+    /** Account: who is logged in, log out, GitHub. */
     private void buildAccount() {
         section(0);
         View account = row(0, getString(R.string.claudedroid_setup_login_checking), "…", v -> openStep(ClaudedroidSetupActivity.STEP_LOGIN));
@@ -305,8 +309,6 @@ public class ClaudedroidSettingsActivity extends Activity {
         mLogout.<TextView>findViewWithTag("title").setTextColor(ClaudedroidTheme.color(this, R.attr.cdError));
         mLogout.setVisibility(View.GONE);
         buildGitHub();
-        section(R.string.claudedroid_settings_claude);
-        buildClaude();
     }
 
     private void buildAppearance() {

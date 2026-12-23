@@ -507,7 +507,7 @@
     <string name="claudedroid_idea_project_next">What could I improve in this project?</string>
     <string name="claudedroid_news_title">New in Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Got it</string>
-    <string name="claudedroid_news_text">- **Commands no longer cut off**: what Claude leaves running goes on after its answer and with the screen off, for up to a day. You can watch what it writes, and a notification tells you when it ends.\n- **Tap a file to open it**, with a preview for pages, pictures, Markdown and code. What Claude creates or edits has an Open button.\n- **Queue messages**: write the next one while Claude answers.</string>
+    <string name="claudedroid_news_text">- **Your chats stay in place**: in the menu, a chat goes up only when you send it a message, not when you open it.\n- **Claude has its own page** in Settings: model, mode, profile and more.\n- **Session panel**: it scrolls, so every button can be reached, and it no longer darkens the chat.</string>
     <string name="claudedroid_message_read">Read aloud</string>
     <string name="claudedroid_message_stop_reading">Stop reading</string>
     <string name="claudedroid_options_speak">Read answers aloud</string>
@@ -766,7 +766,7 @@
     <string name="claudedroid_assistant_text">Open the floating panel by holding the home button</string>
     <string name="claudedroid_assistant_hint">Choose Claudedroid as the assist app (Default apps › Assist). Not every phone lists it there.</string>
     <string name="claudedroid_schedule_title">Scheduled tasks</string>
-    <string name="claudedroid_schedule_note">Claude runs them at that time, in the project, and notifies you. Nobody is there to allow tools, so it uses the default mode of Settings › Account: in Ask, what needs permission is refused.</string>
+    <string name="claudedroid_schedule_note">Claude runs them at that time, in the project, and notifies you. Nobody is there to allow tools, so it uses the default mode of Settings › Claude: in Ask, what needs permission is refused.</string>
     <string name="claudedroid_schedule_muted">Claudedroid notifications are off, so the answer only shows up in the project\'s recent chats.</string>
     <string name="claudedroid_schedule_none">Ask Claude something every day at a set time</string>
     <string name="claudedroid_schedule_next">next %1$s</string>
@@ -804,8 +804,9 @@
         <item quantity="other">%1$d tasks</item>
     </plurals>
     <!-- Settings pages: the first screen lists them, each opens its own screen. -->
-    <string name="claudedroid_settings_claude">CLAUDE</string>
     <string name="claudedroid_page_account">Account</string>
+    <string name="claudedroid_page_claude">Claude</string>
+    <string name="claudedroid_page_claude_text">Model, mode, your profile, settings.json, use from computer</string>
     <string name="claudedroid_page_security">Security</string>
     <string name="claudedroid_page_security_text">App lock, notifications, delete chats</string>
     <string name="claudedroid_page_appearance">Appearance</string>

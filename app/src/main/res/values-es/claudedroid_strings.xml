@@ -504,7 +504,7 @@
     <string name="claudedroid_idea_project_next">¿Qué podría mejorar de este proyecto?</string>
     <string name="claudedroid_news_title">Novedades de Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Entendido</string>
-    <string name="claudedroid_news_text">- **Los comandos ya no se cortan**: lo que Claude deja corriendo sigue después de su respuesta y con la pantalla apagada, hasta un día. Podés ver lo que escribe, y una notificación te avisa cuando termina.\n- **Tocá un archivo para abrirlo**, con vista previa de páginas, imágenes, Markdown y código. Lo que Claude crea o edita tiene un botón Abrir.\n- **Mensajes en cola**: escribí el siguiente mientras Claude responde.</string>
+    <string name="claudedroid_news_text">- **Tus chats no cambian de lugar**: en el menú, un chat sube solo cuando le mandás un mensaje, no al abrirlo.\n- **Claude tiene su propia página** en Configuración: modelo, modo, perfil y más.\n- **Panel de la sesión**: se puede deslizar para llegar a todos los botones, y ya no oscurece el chat.</string>
     <string name="claudedroid_message_read">Leer en voz alta</string>
     <string name="claudedroid_message_stop_reading">Dejar de leer</string>
     <string name="claudedroid_options_speak">Leer las respuestas en voz alta</string>
@@ -763,7 +763,7 @@
     <string name="claudedroid_assistant_text">Abrí el panel flotante manteniendo apretado el botón de inicio</string>
     <string name="claudedroid_assistant_hint">Elegí Claudedroid como app de asistencia (Apps predeterminadas › Asistencia). No todos los teléfonos la muestran ahí.</string>
     <string name="claudedroid_schedule_title">Tareas programadas</string>
-    <string name="claudedroid_schedule_note">Claude las hace a esa hora, en el proyecto, y te avisa. No hay nadie para permitir herramientas, así que usa el modo por defecto de Ajustes › Cuenta: en Preguntar, lo que pide permiso se rechaza.</string>
+    <string name="claudedroid_schedule_note">Claude las hace a esa hora, en el proyecto, y te avisa. No hay nadie para permitir herramientas, así que usa el modo por defecto de Ajustes › Claude: en Preguntar, lo que pide permiso se rechaza.</string>
     <string name="claudedroid_schedule_muted">Las notificaciones de Claudedroid están apagadas: la respuesta solo va a aparecer en los chats recientes del proyecto.</string>
     <string name="claudedroid_schedule_none">Pedile algo a Claude todos los días a una hora</string>
     <string name="claudedroid_schedule_next">próxima %1$s</string>
@@ -801,8 +801,9 @@
         <item quantity="other">%1$d tareas</item>
     </plurals>
     <!-- Páginas de Configuración: la primera pantalla las lista, cada una abre su pantalla. -->
-    <string name="claudedroid_settings_claude">CLAUDE</string>
     <string name="claudedroid_page_account">Cuenta</string>
+    <string name="claudedroid_page_claude">Claude</string>
+    <string name="claudedroid_page_claude_text">Modelo, modo, tu perfil, settings.json, usar desde la compu</string>
     <string name="claudedroid_page_security">Seguridad</string>
     <string name="claudedroid_page_security_text">Bloqueo, notificaciones, borrar chats</string>
     <string name="claudedroid_page_appearance">Apariencia</string>

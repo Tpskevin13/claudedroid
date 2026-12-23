@@ -1,0 +1,3 @@
+- Tus chats no cambian de lugar: en el menú, un chat sube solo cuando le mandás un mensaje, no al abrirlo.
+- Claude tiene su propia página en Configuración: modelo, modo, perfil y más.
+- Panel de la sesión: se puede deslizar para llegar a todos los botones, y ya no oscurece el chat.

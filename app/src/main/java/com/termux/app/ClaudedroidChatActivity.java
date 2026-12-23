@@ -900,11 +900,15 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     /** Unfolds under the top bar: the working folder, its Git branch and phone control. */
     private LinearLayout mPanel;
+    /** What unfolds: it scrolls when the rows do not fit. */
+    private android.widget.ScrollView mPanelBox;
     private View mPanelScrim;
     private ImageButton mPanelButton;
 
     private void setUpPanel() {
         mPanel = findViewById(R.id.claudedroid_panel);
+        mPanelBox = findViewById(R.id.claudedroid_panel_box);
+        mPanelBox.setClipToOutline(true); // the rows stay inside the round corners
         mPanelScrim = findViewById(R.id.claudedroid_panel_scrim);
         mPanelButton = findViewById(R.id.claudedroid_chat_panel_button);
         mPanelButton.setOnClickListener(v -> {
@@ -916,7 +920,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     }
 
     private boolean isPanelOpen() {
-        return mPanel != null && mPanel.getVisibility() == View.VISIBLE;
+        return mPanelBox != null && mPanelBox.getVisibility() == View.VISIBLE;
     }
 
     /** The sliders get a dot while Claude can use the phone. */
@@ -931,27 +935,28 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         hideKeyboard();
         if (mDrawer != null && mDrawer.isDrawerOpen(androidx.core.view.GravityCompat.START)) closeDrawer();
         fillPanel();
+        mPanelBox.scrollTo(0, 0);
         mPanelScrim.setVisibility(View.VISIBLE);
         mPanelScrim.setAlpha(0f);
         mPanelScrim.animate().alpha(1f).setDuration(180).start();
-        mPanel.setVisibility(View.VISIBLE);
+        mPanelBox.setVisibility(View.VISIBLE);
         // It unfolds from the button, at the top right.
-        mPanel.post(() -> {
-            mPanel.setPivotX(mPanel.getWidth() - dp(60));
-            mPanel.setPivotY(0);
+        mPanelBox.post(() -> {
+            mPanelBox.setPivotX(mPanelBox.getWidth() - dp(60));
+            mPanelBox.setPivotY(0);
         });
-        mPanel.setAlpha(0f);
-        mPanel.setScaleY(0.6f);
-        mPanel.setScaleX(0.92f);
-        mPanel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220)
+        mPanelBox.setAlpha(0f);
+        mPanelBox.setScaleY(0.6f);
+        mPanelBox.setScaleX(0.92f);
+        mPanelBox.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220)
             .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
     private void closePanel() {
         if (!isPanelOpen()) return;
         mPanelScrim.animate().alpha(0f).setDuration(150).withEndAction(() -> mPanelScrim.setVisibility(View.GONE)).start();
-        mPanel.animate().alpha(0f).scaleY(0.6f).scaleX(0.92f).setDuration(150)
-            .withEndAction(() -> mPanel.setVisibility(View.GONE)).start();
+        mPanelBox.animate().alpha(0f).scaleY(0.6f).scaleX(0.92f).setDuration(150)
+            .withEndAction(() -> mPanelBox.setVisibility(View.GONE)).start();
     }
 
     private void fillPanel() {
@@ -1369,21 +1374,34 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private static final int DRAWER_CHATS = 5;
     private final Runnable mFillChats = this::fillChats;
 
+    /** A project in the side menu, with its chats and when a message was last sent in one. */
+    private static final class ChatGroup {
+        final ClaudedroidProjects.Project project;
+        final List<View> rows;
+        final long date;
+
+        ChatGroup(ClaudedroidProjects.Project project, List<View> rows, long date) {
+            this.project = project;
+            this.rows = rows;
+            this.date = date;
+        }
+    }
+
     /**
-     * The chats of every project, grouped: the open project first, then General and the others.
-     * Each group has its open chat and its earlier ones, filtered by the search box.
+     * The chats of every project, grouped, filtered by the search box. Chats and groups go by the
+     * last message sent: opening a chat does not move it.
      */
     private void fillChats() {
         mDrawerChats.removeAllViews();
         String query = mDrawerSearch.getText().toString().trim().toLowerCase();
         ClaudedroidProjects.Project currentProject = mChat.getProject();
         List<ClaudedroidProjects.Project> projects = ClaudedroidProjects.list(this);
-        for (int i = 0; i < projects.size(); i++)
-            if (projects.get(i).id.equals(currentProject.id)) projects.add(0, projects.remove(i));
-
+        List<ChatGroup> groups = new ArrayList<>();
         for (ClaudedroidProjects.Project project : projects) {
             boolean current = project.id.equals(currentProject.id);
             List<View> rows = new ArrayList<>();
+            View openRow = null;
+            long openDate = 0, newest = 0;
             if (current) {
                 String written = query.isEmpty() ? "" : mChat.openChatOriginal();
                 if (!mChat.getItems().isEmpty() && (query.isEmpty() || written.toLowerCase().contains(query))) {
@@ -1394,16 +1412,24 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                             showMatch(query);
                         });
                     row.setSelected(true);
-                    rows.add(row);
+                    openRow = row;
+                    openDate = mChat.getDate();
                 }
             } else {
                 ClaudedroidChat.Saved open = ClaudedroidChat.openChatOf(project.id);
-                if (open != null && (query.isEmpty() || open.text.contains(query)))
-                    rows.add(drawerRow(0, open.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : open.title,
-                        excerpt(open.original, query), () -> openChatIn(project, "open", query)));
+                if (open != null && (query.isEmpty() || open.text.contains(query))) {
+                    openRow = drawerRow(0, open.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : open.title,
+                        excerpt(open.original, query), () -> openChatIn(project, "open", query));
+                    openDate = open.date;
+                }
             }
             for (ClaudedroidChat.Saved saved : ClaudedroidChat.getHistory(project.id)) {
                 if (!query.isEmpty() && !saved.text.contains(query)) continue;
+                newest = Math.max(newest, saved.date);
+                if (openRow != null && saved.date <= openDate) {
+                    rows.add(openRow);
+                    openRow = null;
+                }
                 View row = drawerRow(0, saved.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : saved.title,
                     excerpt(saved.original, query), () -> openChatIn(project, saved.file.getName(), query));
                 row.setOnLongClickListener(v -> {
@@ -1412,7 +1438,16 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 });
                 rows.add(row);
             }
+            if (openRow != null) rows.add(openRow);
             if (rows.isEmpty() && !(current && query.isEmpty())) continue;
+            // The open project without chats goes first: it is new.
+            groups.add(new ChatGroup(project, rows, rows.isEmpty() ? Long.MAX_VALUE : Math.max(newest, openDate)));
+        }
+        java.util.Collections.sort(groups, (a, b) -> Long.compare(b.date, a.date));
+
+        for (ChatGroup group : groups) {
+            ClaudedroidProjects.Project project = group.project;
+            List<View> rows = group.rows;
 
             TextView header = newText(12, R.attr.cdTextSecondary);
             header.setText(project.isGeneral() ? getString(R.string.claudedroid_project_general) : project.name);
@@ -1428,7 +1463,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 continue;
             }
             boolean all = !query.isEmpty() || mExpandedProjects.contains(project.id) || rows.size() <= DRAWER_CHATS + 1;
-            for (int i = 0; i < rows.size() && (all || i < DRAWER_CHATS); i++) mDrawerChats.addView(rows.get(i));
+            for (int i = 0; i < rows.size(); i++)
+                if (all || i < DRAWER_CHATS || rows.get(i).isSelected()) mDrawerChats.addView(rows.get(i)); // the open chat is always there
             if (query.isEmpty() && rows.size() > DRAWER_CHATS + 1) {
                 boolean expanded = mExpandedProjects.contains(project.id);
                 View more = drawerRow(0, expanded ? getString(R.string.claudedroid_drawer_less)

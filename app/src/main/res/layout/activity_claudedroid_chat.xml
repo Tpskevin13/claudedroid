@@ -141,28 +141,34 @@
                 android:paddingEnd="28dp" />
         </LinearLayout>
 
-        <!-- The session panel unfolds over the chat; a tap outside folds it. -->
+        <!-- The session panel unfolds over the chat; a tap outside folds it (the scrim is transparent). -->
         <View
             android:id="@+id/claudedroid_panel_scrim"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#66000000"
             android:visibility="gone" />
 
-        <LinearLayout
-            android:id="@+id/claudedroid_panel"
+        <ScrollView
+            android:id="@+id/claudedroid_panel_box"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="top"
             android:layout_marginStart="12dp"
             android:layout_marginTop="4dp"
             android:layout_marginEnd="12dp"
+            android:layout_marginBottom="8dp"
             android:background="@drawable/claudedroid_panel"
             android:elevation="8dp"
-            android:orientation="vertical"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:visibility="gone" />
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/claudedroid_panel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp" />
+        </ScrollView>
     </FrameLayout>
 
 
