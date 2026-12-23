@@ -186,6 +186,15 @@ dependencies {
     coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:1.1.5"
 }
 
+// Claudedroid: the tests save and delete files in the app's own folder. Where the app is installed
+// (a phone, inside Claudedroid) that is the user's home, so they refuse to start there.
+tasks.withType(Test).configureEach {
+    doFirst {
+        if (new File("/data/data/com.claudedroid/files/usr").exists())
+            throw new GradleException("The tests delete the app's home folder, and here it is a real one. Run them on a computer, not inside Claudedroid.")
+    }
+}
+
 task versionName {
     doLast {
         print android.defaultConfig.versionName
