@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="sunset">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claudedroid: política de privacidad</title>
+  <meta name="description" content="Qué datos guarda Claudedroid, qué copia en Google Drive y a qué servicios se conecta.">
+  <link rel="canonical" href="https://tpskevin13.github.io/claudedroid/es/privacy.html">
+  <link rel="alternate" hreflang="en" href="https://tpskevin13.github.io/claudedroid/privacy.html">
+  <link rel="alternate" hreflang="es" href="https://tpskevin13.github.io/claudedroid/es/privacy.html">
+  <link rel="alternate" hreflang="x-default" href="https://tpskevin13.github.io/claudedroid/privacy.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Claudedroid">
+  <meta property="og:title" content="Claudedroid: política de privacidad">
+  <meta property="og:description" content="Qué datos guarda Claudedroid, qué copia en Google Drive y a qué servicios se conecta.">
+  <meta property="og:url" content="https://tpskevin13.github.io/claudedroid/es/privacy.html">
+  <meta property="og:image" content="https://tpskevin13.github.io/claudedroid/assets/card-es.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Claudedroid: Claude Code en tu celular Android">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#22112E">
+  <link rel="icon" href="../assets/logo.png">
+  <link rel="preload" href="../assets/fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="../assets/logo.png" alt="" width="32" height="32"><span>Claudedroid</span></a>
+    <nav class="menu" id="menu" popover aria-label="Menú">
+      <a href="./#features">Qué hace</a>
+      <a href="./#install">Instalar</a>
+      <a href="./#security">Seguridad</a>
+      <a href="./#faq">Preguntas</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="https://github.com/Tpskevin13/claudedroid">GitHub</a>
+      <a href="support.html">Apoyar</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Idioma">
+      <a href="../privacy.html" lang="en" hreflang="en" aria-label="EN: English"><img src="../assets/flag-gb.svg" alt="">EN</a>
+      <a href="privacy.html" lang="es" hreflang="es" aria-label="ES: Español" aria-current="true"><img src="../assets/flag-es.svg" alt="">ES</a>
+    </div>
+    <button class="menu-button" popovertarget="menu" aria-label="Menú"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#menu"/></svg></button>
+  </div>
+</header>
+
+<main>
+
+  <article class="wrap">
+    <h1>Política de privacidad</h1>
+    <p class="date">Última actualización: 23 de diciembre de 2026</p>
+
+    <h2>1. Resumen</h2>
+    <p>Claudedroid es una app de Android de código abierto que ejecuta Claude Code en tu teléfono. Es un proyecto no oficial: no es un producto de Anthropic ni de Google, y no está afiliada a ellos.</p>
+    <ul>
+      <li>La app no tiene servidor propio y no le envía nada al desarrollador por su cuenta.</li>
+      <li>No tiene publicidad, analíticas ni informes de errores automáticos.</li>
+      <li>Sí se conecta a otros servicios para funcionar (sección 4), y cada uno aplica su propia política de privacidad.</li>
+    </ul>
+
+    <h2>2. Datos en tu teléfono</h2>
+    <p>La app guarda en el teléfono tus chats y sus adjuntos, proyectos, perfil, instrucciones y ajustes, tus inicios de sesión de Claude y GitHub, la clave de API y los servidores MCP que agregues (con sus tokens). Si usás Google Drive, también el nombre de la cuenta elegida y, si ponés una contraseña, la clave derivada de ella (no la contraseña).</p>
+    <p>Algunos adjuntos y archivos de proyectos pueden estar en el almacenamiento compartido del teléfono, donde otras apps con acceso al almacenamiento pueden verlos. La copia automática de apps de Android está desactivada para Claudedroid.</p>
+    <p>Para borrarlos: <strong>Ajustes → Seguridad → Borrar todos los chats</strong> borra los chats; borrar los datos de la app o desinstalarla elimina lo que está dentro de la app. Los archivos del almacenamiento compartido y las copias en Google Drive quedan.</p>
+    <p>También podés hacer una <strong>copia en .zip</strong> y guardarla donde quieras. No incluye tus inicios de sesión, claves de API ni servidores MCP, pero tiene tus chats, <strong>no está cifrada</strong> y, si incluís los archivos de los proyectos, se lleva los secretos que haya escritos en ellos.</p>
+
+    <h2>3. Google Drive (optativo)</h2>
+    <p>No se guarda nada en Google Drive salvo que inicies sesión desde <strong>Ajustes → Google Drive</strong> o elijas recuperar una copia durante la configuración. El inicio de sesión pasa por el sistema de cuentas de Google de Android: la app nunca ve tu contraseña.</p>
+    <h3>Permiso</h3>
+    <p>La app pide un solo permiso: <code>https://www.googleapis.com/auth/drive.appdata</code>. Da acceso a la carpeta oculta propia de la app en tu Drive. Con él, Claudedroid no puede ver tus demás archivos.</p>
+    <h3>Qué se guarda</h3>
+    <p>Una copia de <strong>todo, también tus cuentas</strong>:</p>
+    <ul>
+      <li>Inicios de sesión de Claude y GitHub, la clave de API y los servidores MCP con sus tokens.</li>
+      <li>Chats y sus adjuntos, la lista de proyectos, instrucciones, habilidades, tareas programadas y ajustes.</li>
+      <li>Los archivos de la carpeta personal de la app, incluidos los ocultos: si creaste <strong>claves SSH</strong> u otros secretos ahí, también se copian.</li>
+      <li>Los archivos de tus proyectos (activado de fábrica; lo podés desactivar).</li>
+    </ul>
+    <p>Quedan afuera: el bloqueo de la app, los programas instalados y las cachés, carpetas como <code>node_modules</code> y los archivos de más de 200 MB.</p>
+    <p>Junto a cada archivo la app guarda además algunos datos que <strong>la contraseña no cifra</strong>: el nombre (o modelo) del teléfono, identificadores generados para el teléfono y la instalación, la fecha, la versión de la app y la cantidad de chats y proyectos.</p>
+    <h3>Cuándo</h3>
+    <p>Si la cuenta todavía no tiene copias, la primera se hace apenas iniciás sesión. Después, de fábrica, una vez por día con Wi-Fi si algo cambió; los inicios de sesión además se vuelven a guardar cuando cambian. Podés permitir datos móviles o apagar la copia automática y guardar solo a mano.</p>
+    <h3>Cifrado</h3>
+    <p>Las copias viajan por HTTPS. Cifrar su contenido es <strong>optativo y viene desactivado</strong>. Sin contraseña, quien entre a tu cuenta de Google podría recuperarlas. Si activás <strong>Contraseña de las copias</strong> (8 caracteres o más), se cifran en el teléfono antes de subirlas (AES-256 con verificación HMAC-SHA256; la clave se deriva de tu contraseña con PBKDF2). La contraseña no se sube: si la olvidás, esas copias no se pueden abrir. Se aplica desde la copia siguiente; después de esa copia se borran las anteriores de esta instalación. Las de otros teléfonos o instalaciones anteriores quedan como estaban.</p>
+    <h3>Cuántas quedan y cómo borrarlas</h3>
+    <ul>
+      <li>Quedan las dos últimas copias de cada instalación de la app (más, a veces, un archivo con inicios de sesión más nuevos). Las de instalaciones anteriores quedan hasta que las borres.</li>
+      <li>Para borrar una copia: <strong>Ajustes → Google Drive → Recuperar una copia</strong>, elegila y borrala. Se elimina definitivamente.</li>
+      <li>Para borrar todas: cerrá sesión desde <strong>Ajustes → Google Drive</strong> y marcá <strong>Borrar también todas las copias de mi Drive</strong>.</li>
+      <li>Cerrar sesión sin marcarlo, o desinstalar la app, <strong>deja las copias</strong> en tu Drive.</li>
+    </ul>
+    <p>Cerrar sesión en la app no quita el permiso que diste en tu cuenta de Google. Para quitarlo, entrá en <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Si no querés conservar las copias, borralas antes.</p>
+    <h3>Uso de los datos de Google</h3>
+    <p>Los datos recibidos de Google se usan solo para guardar, listar, recuperar y borrar tus propias copias. El desarrollador no los recibe.</p>
+    <p class="note">El uso y la transferencia que Claudedroid haga de la información recibida de las API de Google cumplirán con la <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Datos del Usuario de los Servicios de API de Google</a>, incluidos los requisitos de Uso Limitado.</p>
+
+    <h2>4. Servicios a los que se conecta la app</h2>
+    <ul>
+      <li><strong>Anthropic:</strong> lo que escribís en el chat, y los archivos y demás contenido que Claude lee para responder (incluidas las capturas de pantalla, si usás el control del teléfono), van a Anthropic. Se aplica la <a href="https://www.anthropic.com/legal/privacy">política de privacidad de Anthropic</a>. Claude Code es un programa de Anthropic. Con Remote Control podés seguir una sesión desde claude.ai o la app de Claude.</li>
+      <li><strong>Google:</strong> Google Drive, solo si lo usás.</li>
+      <li><strong>GitHub:</strong> para buscar versiones nuevas (al abrir Ajustes, o sola si activás la actualización automática) y descargarlas, para bajar el script que instala Claude Code y, si iniciás sesión, para tu cuenta de GitHub. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">Declaración de privacidad de GitHub</a>.</li>
+      <li><strong>Descargas:</strong> el instalador y el gestor de paquetes bajan Claude Code, herramientas y bibliotecas desde sus servidores (por ejemplo, los repositorios de paquetes de Termux).</li>
+      <li><strong>Cloudflare:</strong> solo si activás <em>Enlace web</em> o el enlace por internet de <em>Usar desde la compu</em>; la conexión pasa por un túnel de Cloudflare. <a href="https://www.cloudflare.com/privacypolicy/">Política de privacidad de Cloudflare</a>. Quien tenga el enlace o la clave puede entrar: no los compartas.</li>
+      <li><strong>Lo que elijas vos o Claude:</strong> los servidores MCP que agregues, los comandos que ejecute Claude y los enlaces que abras (por ejemplo, Ko-fi) pueden conectarse a cualquier otro sitio.</li>
+      <li><strong>Voz:</strong> el dictado y la lectura en voz alta usan los servicios de voz de tu teléfono, con la política de su proveedor.</li>
+      <li><strong>Informes de problemas:</strong> solo si hacés uno. La app quita lo que parece privado, vos revisás y editás el texto, y se abre una página de GitHub para crear un issue con él. Se publica solo si lo enviás ahí, y los issues son públicos.</li>
+      <li><strong>Este sitio web:</strong> está alojado en GitHub Pages y no tiene publicidad ni analíticas. La página principal le pide a GitHub la última versión. Tu navegador recuerda el idioma que elegís.</li>
+    </ul>
+
+    <h2>5. Permisos del teléfono</h2>
+    <ul>
+      <li><strong>Internet y estado de la red:</strong> para comunicarse con los servicios de arriba.</li>
+      <li><strong>Almacenamiento, incluidos todos los archivos:</strong> para que Claude trabaje con tus archivos. Optativo; con él puede acceder a tus fotos y descargas.</li>
+      <li><strong>Micrófono:</strong> dictado por voz.</li>
+      <li><strong>Servicio de accesibilidad (control del teléfono):</strong> apagado hasta que lo actives. Permite que Claude vea la pantalla, toque, escriba y abra apps. Las acciones piden permiso salvo que lo desactives; mirar la pantalla no pide permiso. No funciona con el teléfono bloqueado.</li>
+      <li><strong>Huella o rostro:</strong> el bloqueo optativo de la app.</li>
+      <li><strong>Instalar apps:</strong> para instalar las actualizaciones de la app.</li>
+      <li><strong>Trabajar en segundo plano, iniciarse con el teléfono e ignorar la optimización de batería:</strong> para seguir funcionando y ejecutar las tareas programadas.</li>
+      <li><strong>Heredados de Termux</strong> (leer registros, volcado del sistema, ajustes seguros, acceso de uso, mostrarse sobre otras apps): la app no te los pide; tendrías que darlos a mano.</li>
+      <li><strong>Root o Shizuku:</strong> solo si activás el acceso avanzado, que les da a los comandos más control sobre el teléfono.</li>
+    </ul>
+
+    <h2>6. Cambios y contacto</h2>
+    <p>Si esta política cambia, se actualiza esta página con una fecha nueva. Consultas: <a href="mailto:claudedroid.oficial@gmail.com">claudedroid.oficial@gmail.com</a> o <a href="https://github.com/Tpskevin13/claudedroid/issues">un issue en GitHub</a> (los issues son públicos: no pongas datos privados).</p>
+  </article>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <a href="https://github.com/Tpskevin13/claudedroid">GitHub</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="https://github.com/Tpskevin13/claudedroid/releases">Todas las versiones</a>
+      <a href="https://www.tiktok.com/@claudroid6">TikTok</a>
+      <a href="support.html">Apoyar</a>
+      <a href="privacy.html" aria-current="page">Política de privacidad</a>
+    </div>
+    <p>Proyecto no oficial, sin relación con Anthropic, Google ni Termux. Claude y Claude Code son marcas de Anthropic.</p>
+    <p>Basada en <a href="https://github.com/termux/termux-app">Termux</a> (GPLv3). Claude Code se instala con <a href="https://github.com/ferrumclaudepilgrim/claude-code-android">claude-code-android</a> (MIT).</p>
+  </div>
+</footer>
+
+<script src="../assets/site.js"></script>
+</body>
+</html>

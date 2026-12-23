@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="sunset">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support Claudedroid</title>
+  <meta name="description" content="Claudedroid is free and has no ads. Buy the developer a coffee, or help without spending anything.">
+  <script>
+    // The English pages are the way in: open the language chosen before or, the first time, the browser's.
+    // Not when coming from another page of the site or from a link that says "English" (it ends in ?en).
+    {
+      let lang = null;
+      try { lang = localStorage.getItem("claudedroid-lang"); } catch (e) { /* Storage blocked */ }
+      if (!lang && /^es/i.test(navigator.language)) lang = "es";
+      if (lang === "es" && location.search !== "?en" && !document.referrer.startsWith(location.origin + "/"))
+        location.replace("es/" + location.pathname.split("/").pop() + location.hash);
+    }
+  </script>
+  <link rel="canonical" href="https://tpskevin13.github.io/claudedroid/support.html">
+  <link rel="alternate" hreflang="en" href="https://tpskevin13.github.io/claudedroid/support.html">
+  <link rel="alternate" hreflang="es" href="https://tpskevin13.github.io/claudedroid/es/support.html">
+  <link rel="alternate" hreflang="x-default" href="https://tpskevin13.github.io/claudedroid/support.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Claudedroid">
+  <meta property="og:title" content="Support Claudedroid">
+  <meta property="og:description" content="Claudedroid is free and has no ads. Buy the developer a coffee, or help without spending anything.">
+  <meta property="og:url" content="https://tpskevin13.github.io/claudedroid/support.html">
+  <meta property="og:image" content="https://tpskevin13.github.io/claudedroid/assets/card-en.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Claudedroid: Claude Code on your Android phone">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="es_AR">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#22112E">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preload" href="assets/fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/logo.png" alt="" width="32" height="32"><span>Claudedroid</span></a>
+    <nav class="menu" id="menu" popover aria-label="Menu">
+      <a href="./#features">What it does</a>
+      <a href="./#install">Install</a>
+      <a href="./#security">Security</a>
+      <a href="./#faq">Questions</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="https://github.com/Tpskevin13/claudedroid">GitHub</a>
+      <a href="support.html" aria-current="page">Support</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <a href="support.html" lang="en" hreflang="en" aria-label="EN: English" aria-current="true"><img src="assets/flag-gb.svg" alt="">EN</a>
+      <a href="es/support.html" lang="es" hreflang="es" aria-label="ES: Español"><img src="assets/flag-es.svg" alt="">ES</a>
+    </div>
+    <button class="menu-button" popovertarget="menu" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#menu"/></svg></button>
+  </div>
+</header>
+
+<main>
+
+  <section>
+    <div class="wrap">
+      <h1>Support Claudedroid</h1>
+      <p class="lead">The app is free and has no ads. If it saved you the hassle of setting up Claude Code on your phone, any of these helps.</p>
+      <div class="ways">
+        <div class="panel big"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#coffee"/></svg>
+          <h2>Buy me a coffee</h2>
+          <p>It is on Ko-fi. It does not unlock anything: everybody gets the same app.</p>
+          <a class="btn" href="https://ko-fi.com/kevindibella" target="_blank" rel="noopener">Open Ko-fi</a>
+        </div>
+      </div>
+      <h2 class="section-title">Help without spending anything</h2>
+      <div class="ways">
+        <div class="panel"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#star"/></svg>
+          <h3>Leave a star on GitHub</h3>
+          <p>It takes a second with a GitHub account, and it helps other people find the project.</p>
+          <a class="btn" href="https://github.com/Tpskevin13/claudedroid" target="_blank" rel="noopener">Star on GitHub</a>
+        </div>
+        <div class="panel"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#share"/></svg>
+          <h3>Share it</h3>
+          <p>Send it to someone who uses Claude, or post it wherever you like.</p>
+          <button class="btn" data-share="https://tpskevin13.github.io/claudedroid/" data-text="Claude Code on your Android phone" data-done="Link copied">Share the page</button>
+        </div>
+        <div class="panel"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#flag"/></svg>
+          <h3>Report what fails</h3>
+          <p>In the app, <b>Settings → Diagnostics → Report a problem</b> writes it for you, without your private data. You read it before sending it.</p>
+          <a class="btn" href="https://github.com/Tpskevin13/claudedroid/issues/new" target="_blank" rel="noopener">Report it on GitHub</a>
+        </div>
+        <div class="panel"><svg class="icon solid" aria-hidden="true"><use href="assets/icons.svg#tiktok"/></svg>
+          <h3>Follow the project</h3>
+          <p>Short videos about the app on TikTok. A comment or a share there also counts.</p>
+          <a class="btn" href="https://www.tiktok.com/@claudroid6" target="_blank" rel="noopener">@claudroid6</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <a href="https://github.com/Tpskevin13/claudedroid">GitHub</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="https://github.com/Tpskevin13/claudedroid/releases">All versions</a>
+      <a href="https://www.tiktok.com/@claudroid6">TikTok</a>
+      <a href="support.html" aria-current="page">Support</a>
+      <a href="privacy.html">Privacy policy</a>
+    </div>
+    <p>Unofficial project, not affiliated with Anthropic, Google or Termux. Claude and Claude Code are trademarks of Anthropic.</p>
+    <p>Based on <a href="https://github.com/termux/termux-app">Termux</a> (GPLv3). Claude Code is installed with <a href="https://github.com/ferrumclaudepilgrim/claude-code-android">claude-code-android</a> (MIT).</p>
+  </div>
+</footer>
+
+<script src="assets/site.js"></script>
+</body>
+</html>

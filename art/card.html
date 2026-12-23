@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!--
+  The picture shown when a link to the site is shared: docs/assets/card-en.jpg and card-es.jpg (1200 x 630).
+  To make them again (card.html#es is the Spanish one), take the screenshot and save it as JPG, which weighs much less:
+  msedge -headless -allow-file-access-from-files -hide-scrollbars -window-size=1200,630 -screenshot=C:\path\card-en.png file:///C:/path/art/card.html
+-->
+<html lang="en" data-theme="sunset">
+<head>
+  <meta charset="utf-8">
+  <title>Claudedroid card</title>
+  <link rel="stylesheet" href="../docs/assets/site.css">
+  <style>
+    body { width: 1200px; height: 630px; overflow: hidden; position: relative; }
+    .text { position: absolute; left: 72px; top: 0; height: 630px; width: 640px; display: flex; flex-direction: column; justify-content: center; }
+    .name { display: flex; align-items: center; gap: 18px; font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
+    .name img { width: 68px; height: 68px; border-radius: 18px; }
+    h1 { margin: 34px 0 26px; font-size: 76px; line-height: 1.03; }
+    p { font-size: 28px; line-height: 1.4; }
+    .device { position: absolute; right: 76px; top: 62px; width: 350px; padding: 11px; border-radius: 52px; background: #0B0B0B; box-shadow: 0 0 0 1.5px #ffffff30, 0 40px 90px #0009; }
+    .device img { display: block; width: 100%; border-radius: 42px; }
+  </style>
+</head>
+<body>
+  <div class="text">
+    <div class="name"><img src="logo.png" alt="">Claudedroid</div>
+    <h1>Claude Code on your Android phone</h1>
+    <p>Free and open source</p>
+  </div>
+  <div class="device"><img src="../docs/assets/screens/en-chat.webp" alt=""></div>
+  <script>
+    if (location.hash === "#es") {
+      document.querySelector("h1").textContent = "Claude Code en tu celular Android";
+      document.querySelector("p").textContent = "Gratis y de código abierto";
+      document.querySelector(".device img").src = "../docs/assets/screens/es-chat.webp";
+    }
+  </script>
+</body>
+</html>

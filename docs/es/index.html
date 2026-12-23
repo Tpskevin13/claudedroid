@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="sunset">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claudedroid: Claude Code en tu celular Android</title>
+  <meta name="description" content="App de Android gratis y de código abierto que abre directo en un chat con Claude Code. Escribe código, ejecuta comandos y edita archivos en tu celular, y antes te pregunta.">
+  <link rel="canonical" href="https://tpskevin13.github.io/claudedroid/es/">
+  <link rel="alternate" hreflang="en" href="https://tpskevin13.github.io/claudedroid/">
+  <link rel="alternate" hreflang="es" href="https://tpskevin13.github.io/claudedroid/es/">
+  <link rel="alternate" hreflang="x-default" href="https://tpskevin13.github.io/claudedroid/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Claudedroid">
+  <meta property="og:title" content="Claude Code en tu celular Android">
+  <meta property="og:description" content="Abrís la app y ya estás en un chat con Claude. Gratis y de código abierto.">
+  <meta property="og:url" content="https://tpskevin13.github.io/claudedroid/es/">
+  <meta property="og:image" content="https://tpskevin13.github.io/claudedroid/assets/card-es.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Claudedroid: Claude Code en tu celular Android">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#22112E">
+  <link rel="icon" href="../assets/logo.png">
+  <link rel="preload" href="../assets/fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="../assets/logo.png" alt="" width="32" height="32"><span>Claudedroid</span></a>
+    <nav class="menu" id="menu" popover aria-label="Menú">
+      <a href="#features">Qué hace</a>
+      <a href="#install">Instalar</a>
+      <a href="#security">Seguridad</a>
+      <a href="#faq">Preguntas</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="https://github.com/Tpskevin13/claudedroid">GitHub</a>
+      <a href="support.html">Apoyar</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Idioma">
+      <a href="../" lang="en" hreflang="en" aria-label="EN: English"><img src="../assets/flag-gb.svg" alt="">EN</a>
+      <a href="./" lang="es" hreflang="es" aria-label="ES: Español" aria-current="true"><img src="../assets/flag-es.svg" alt="">ES</a>
+    </div>
+    <button class="menu-button" popovertarget="menu" aria-label="Menú"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#menu"/></svg></button>
+  </div>
+</header>
+
+<main>
+
+  <div class="wrap hero">
+    <div>
+      <h1>Claude Code en tu celular Android</h1>
+      <p class="lead">Abrís la app y ya estás en un chat con Claude. Escribe código, ejecuta comandos y edita archivos en tu celular, y antes te pregunta. No hay que configurar ninguna terminal.</p>
+      <div class="row">
+        <a class="btn main" data-apk href="https://github.com/Tpskevin13/claudedroid/releases/latest"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg>Descargar el APK</a>
+        <a class="btn" href="#install">Cómo instalarla</a>
+      </div>
+      <p class="facts"><span data-latest>Última versión, desde GitHub</span><br>Gratis y de código abierto, para Android 8 o más nuevo. No es oficial: no la hace Anthropic.</p>
+      <p class="scan"><img src="../assets/qr.svg" alt="Código QR de esta página" width="96" height="96">¿Estás en la compu? Escaneá el código para abrir esta página en tu celular.</p>
+    </div>
+
+    <div class="try">
+      <div class="phone" id="demo" data-now="ask" role="group" aria-label="Demostración del chat">
+        <div class="screen">
+          <div class="bar" aria-hidden="true">
+            <svg class="icon"><use href="../assets/icons.svg#lines"/></svg>
+            <b>General <svg class="icon"><use href="../assets/icons.svg#down"/></svg></b>
+            <span><svg class="icon"><use href="../assets/icons.svg#sliders"/></svg><svg class="icon"><use href="../assets/icons.svg#pencil"/></svg></span>
+          </div>
+          <div class="chat" aria-live="polite">
+            <p class="me">Hacé una página web simple con un botón que cambie de color</p>
+            <p class="tool"><i class="spin"></i><svg class="icon ok" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><svg class="icon bad" aria-hidden="true"><use href="../assets/icons.svg#cross"/></svg><b>Write</b> <span>~/boton-color/index.html</span></p>
+            <div class="ask">
+              <p>Claude quiere usar Write</p>
+              <span>~/boton-color/index.html</span>
+              <div class="choice">
+                <button data-go="wait">Permitir siempre</button>
+                <button class="no" data-go="no">Rechazar</button>
+                <button class="yes" data-go="wait">Permitir</button>
+              </div>
+              <em class="yes-note">Permitido</em><em class="no-note">Rechazado</em>
+            </div>
+            <p class="dots" aria-label="Claude está escribiendo"><i></i><i></i><i></i></p>
+            <p class="bot made">Listo, la página tiene un botón que cambia de color cada vez que lo tocás. Tocá el archivo para verla: <button class="file" data-go="page">~/boton-color/index.html</button></p>
+            <p class="bot refused">Dale, no creé nada. ¿Querés que lo haga de otra forma?</p>
+          </div>
+          <div class="box" aria-hidden="true">
+            Escribile a Claude
+            <div><svg class="icon"><use href="../assets/icons.svg#plus"/></svg><small>Preguntar <svg class="icon"><use href="../assets/icons.svg#down"/></svg></small><small>Opus <svg class="icon"><use href="../assets/icons.svg#down"/></svg></small><span class="send"><svg class="icon"><use href="../assets/icons.svg#up"/></svg></span></div>
+          </div>
+          <div class="page">
+            <div class="bar"><button data-go="done" aria-label="Volver al chat"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#back"/></svg></button><b>index.html</b></div>
+            <button id="made">Cambiar color</button>
+          </div>
+        </div>
+      </div>
+      <p>Es una demostración: tocá Permitir o Rechazar. <button class="again" hidden>Empezar de nuevo</button></p>
+      <div class="themes" role="group" aria-label="Temas de la app">
+        <button data-theme="dark" aria-label="Oscuro" aria-pressed="false"></button>
+        <button data-theme="black" aria-label="Negro" aria-pressed="false"></button>
+        <button data-theme="light" aria-label="Claro" aria-pressed="false"></button>
+        <button data-theme="midnight" aria-label="Medianoche" aria-pressed="false"></button>
+        <button data-theme="nebula" aria-label="Nebulosa" aria-pressed="false"></button>
+        <button data-theme="aurora" aria-label="Aurora" aria-pressed="false"></button>
+        <button data-theme="sunset" aria-label="Atardecer" aria-pressed="true"></button>
+        <button data-theme="ocean" aria-label="Océano" aria-pressed="false"></button>
+      </div>
+      <p>La app trae estos ocho temas. Ahora: <b id="theme-name" aria-live="polite">Atardecer</b></p>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Qué podés hacer</h2>
+      <div class="what">
+        <ul class="feats">
+          <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#chat"/></svg><h3>Chatear en vez de escribir comandos</h3>
+            <p>Escribí, dictá o mandá fotos y archivos. Si la querés, la terminal Linux completa está a un toque. <a href="wiki.html#chat">El chat</a></p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#shield"/></svg><h3>Decidir qué puede hacer</h3>
+            <p>Claude te muestra el comando o el cambio y espera tu respuesta. También podés deshacer lo que editó desde cualquiera de tus mensajes. <a href="wiki.html#permissions">Permisos</a></p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#bell"/></svg><h3>Dejarlo trabajando</h3>
+            <p>Sigue con la pantalla apagada. Respondé, permití o detenelo desde la notificación o el widget. <a href="wiki.html#outside">Fuera de la app</a></p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#folder"/></svg><h3>Separar cada proyecto</h3>
+            <p>Cada uno tiene su carpeta y sus chats. Las páginas web que hace Claude se abren dentro de la app. <a href="wiki.html#projects">Proyectos</a></p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#computer"/></svg><h3>Seguir desde la compu</h3>
+            <p>Abrí los mismos chats en cualquier navegador con un enlace privado, o dejá que el Claude de tu compu use el celular. <a href="wiki.html#devices">Cuál te conviene</a></p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#clock"/></svg><h3>Programar tareas</h3>
+            <p>Claude hace algo una vez o todos los días, a la hora que elijas, y te manda la respuesta. <a href="wiki.html#tasks">Tareas programadas</a></p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#hand"/></svg><h3>Dejar que use el celular</h3>
+            <p>Puede ver la pantalla, tocar, escribir y abrir apps cuando se lo pedís. Viene apagado. <a href="wiki.html#phone">Control del celular</a></p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#cloud"/></svg><h3>Cambiar de celular sin perder nada</h3>
+            <p>Iniciá sesión con Google y tus cuentas, chats y proyectos se guardan en tu propio Drive una vez por día. <a href="wiki.html#copies">Copias de seguridad</a></p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#branch"/></svg><h3>Conectar GitHub y otras herramientas</h3>
+            <p>Claude puede clonar tus repositorios, hacer commit y push, y usar los servidores MCP que agregues. <a href="wiki.html#mcp">MCP y GitHub</a></p></li>
+          <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#sliders"/></svg><h3>Ponerla a tu gusto</h3>
+            <p>Tus propios colores, un perfil que Claude lee en todos los chats y un límite para la RAM y la CPU que usa. <a href="wiki.html#settings">Personalización</a></p></li>
+        </ul>
+        <div class="shots">
+          <figure><img src="../assets/screens/es-chat.webp" width="540" height="1118" loading="lazy" alt="Captura: Claude crea una página web después de que se lo permiten y explica qué hizo."><figcaption>Un chat real: Claude pide permiso, crea la página y la explica. Tema Claro.</figcaption></figure>
+          <figure><img src="../assets/screens/es-inicio.webp" width="540" height="1118" loading="lazy" alt="Captura: un chat vacío con cuatro ideas para empezar."><figcaption>Si no sabés por dónde empezar, el chat vacío te da ideas.</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Cómo instalarla</h2>
+      <p class="lead">Lleva entre cinco y diez minutos, y casi todo es la descarga.</p>
+      <div class="split">
+        <ol class="steps">
+          <li><h3>Descargá el APK en tu celular</h3>
+            <p>Usá <a data-apk href="https://github.com/Tpskevin13/claudedroid/releases/latest">este enlace</a> o el botón de arriba. Viene de GitHub, el único lugar donde se publica Claudedroid.</p></li>
+          <li><h3>Abrilo y permití la instalación</h3>
+            <p>Android te pregunta una vez si tu navegador puede instalar apps: activá <b>Permitir desde esta fuente</b>. Si Play Protect te avisa, tocá <b>Más detalles</b> y después <b>Instalar de todas formas</b>. Lo hace con las apps que no son de Play Store.</p></li>
+          <li><h3>Elegí el idioma e instalá Claude Code</h3>
+            <p>No se descarga nada hasta que tocás <b>Instalar Claude Code</b>. Mientras tanto podés salir de la app: una notificación te avisa cuando está listo.</p></li>
+          <li><h3>Iniciá sesión en Claude</h3>
+            <p>Con tu plan de Claude, Anthropic Console o una API key. Si ya usaste Claudedroid, <b>Recuperar de Google Drive</b> trae lo que tenías guardado.</p></li>
+          <li><h3>Mandá tu primer mensaje</h3>
+            <p>Git, Python, Node.js y otras herramientas son opcionales. Las podés agregar en ese momento o después, en Configuración.</p></li>
+        </ol>
+        <div class="panel" id="requirements">
+          <h3>Qué necesitás</h3>
+          <ul>
+            <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#phone"/></svg><span>Un celular de 64 bits (<code>arm64</code>) con Android 8 o más nuevo. Casi todos los de los últimos años lo son.</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#storage"/></svg><span>Unos 1,2 GB libres.</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#wifi"/></svg><span>Internet, mejor por Wi-Fi: solo Claude Code pesa unos 233 MB.</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#key"/></svg><span>Un plan Claude Pro o Max, o créditos de la API. Sin cuenta, igual podés <a href="wiki.html#pc">usar el celular desde el Claude de tu compu</a>.</span></li>
+          </ul>
+          <p class="links"><a href="wiki.html#install">Guía de instalación completa</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="security">
+    <div class="wrap">
+      <h2>Sabé qué estás instalando</h2>
+      <p class="lead">Claude Code es un agente: ejecuta comandos y edita archivos en tu celular. Así mantenés el control.</p>
+      <div class="split">
+        <div class="points">
+          <div><h3>Pregunta antes de actuar</h3>
+            <p>En <b>Preguntar</b>, el modo inicial, no edita ni ejecuta nada sin tu OK. Leé el comando antes de permitirlo.</p></div>
+          <div><h3>Vos elegís a qué puede llegar</h3>
+            <p>El acceso a tus archivos, el control del celular y el root son opcionales. Con el permiso de almacenamiento puede llegar a tus fotos y descargas: dáselo solo si lo necesitás.</p></div>
+          <div><h3>Tus datos no pasan por nosotros</h3>
+            <p>La app no tiene servidor propio, publicidad ni analíticas. Lo que escribís y los archivos que lee Claude van a Anthropic para obtener la respuesta. <a href="privacy.html">Política de privacidad</a></p></div>
+          <div id="virus"><h3>Un antivirus la marca, y sabemos por qué</h3>
+            <p>Cada versión se analiza antes de publicarla. Windows Defender no encuentra nada. En VirusTotal, uno de más de 60 motores, Dr.Web, la marca como <code>Tool.Linux.Proot.1</code>: es una etiqueta de "herramienta", no un virus. Se trata de <a href="https://github.com/termux/proot">proot</a>, el programa de código abierto que permite ejecutar Claude Code en su propio entorno Linux sin root. No da acceso root real ni puede llegar a los datos de otras apps.</p></div>
+        </div>
+        <div class="panel">
+          <h3>Comprobá el APK</h3>
+          <p class="soft small">Compará estos datos con el archivo que descargaste.</p>
+          <div class="hash" data-needs-sha hidden>
+            <div><b class="small">SHA-256 de la <span data-version></span></b><button class="copy" data-copy="sha" data-done="Copiado">Copiar</button></div>
+            <code id="sha"></code>
+          </div>
+          <div class="hash">
+            <div><b class="small">Certificado de la firma</b><button class="copy" data-copy="cert" data-done="Copiado">Copiar</button></div>
+            <code id="cert">52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be</code>
+          </div>
+          <p class="links">
+            <a data-needs-sha data-virustotal hidden href="https://www.virustotal.com/">Informe de VirusTotal de esta versión</a>
+            <a href="https://github.com/Tpskevin13/claudedroid/releases/latest">Notas de la versión y análisis (en inglés)</a>
+            <a href="https://github.com/Tpskevin13/claudedroid">Código fuente</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <h2>Preguntas y problemas</h2>
+      <p class="lead">Si algo falla, empezá por <b>Configuración → Diagnóstico</b> en la app: revisa lo que Claude necesita y te ayuda a arreglarlo.</p>
+      <div class="faq">
+        <div>
+          <details><summary>¿Es una app oficial de Anthropic?</summary><div>
+            <p>No. Es un proyecto no oficial y de código abierto, basado en Termux. Instala el Claude Code oficial que publica Anthropic, que no es de código abierto.</p></div></details>
+          <details><summary>¿Es gratis?</summary><div>
+            <p>La app sí, con licencia GPLv3. Claude Code necesita un plan de Claude o créditos de la API.</p></div></details>
+          <details><summary>¿Necesita root?</summary><div>
+            <p>No. El root es opcional y solo sirve para <a href="wiki.html#advanced">comandos del sistema</a>.</p></div></details>
+          <details><summary>¿Funciona sin internet?</summary><div>
+            <p>La terminal sí. El chat no: las respuestas de Claude vienen de los servidores de Anthropic.</p></div></details>
+          <details><summary>¿Está en Play Store o F-Droid?</summary><div>
+            <p>Por ahora no. Descargala solo desde <a href="https://github.com/Tpskevin13/claudedroid/releases">GitHub</a>.</p></div></details>
+          <details id="termux"><summary>¿Puedo tener también Termux?</summary><div>
+            <p>Sí. Son apps separadas y no comparten nada. Para pasar archivos de una a otra usá <code>~/storage/shared</code> en las dos. Los complementos de Termux, como Termux:API, no funcionan con Claudedroid.</p></div></details>
+          <details id="update"><summary>¿Cómo la actualizo?</summary><div>
+            <p>En <b>Configuración → Acerca de</b>, tocá la versión nueva. La app la descarga, la comprueba y abre el instalador de Android. Tus chats, la sesión y los archivos se conservan. Claude Code busca sus propias actualizaciones una vez por día.</p></div></details>
+        </div>
+        <div id="troubleshooting">
+          <details><summary>La instalación falló</summary><div>
+            <p>Revisá tu conexión y tocá <b>Reintentar</b>: es seguro. Para ver qué pasó, abrí la terminal y ejecutá:</p>
+            <pre>cat ~/.claudedroid/install.log</pre></div></details>
+          <details><summary>Claude se detiene cuando salgo de la app</summary><div>
+            <p>Android la está limitando. En <b>Ajustes → Aplicaciones → Claudedroid → Batería</b>, elegí <b>Sin restricciones</b>. Xiaomi, Samsung, Huawei, Honor y otras marcas también tienen su propia lista de apps que "duermen": sacá a Claudedroid de ahí.</p></div></details>
+          <details><summary>Play Protect no me deja instalarla</summary><div>
+            <p>Tocá <b>Más detalles → Instalar de todas formas</b>. Si tu celular no muestra esa opción, desactivá <b>Analizar apps con Play Protect</b> en Play Store, instalá Claudedroid y volvé a activarlo enseguida.</p></div></details>
+          <details><summary>No se instala sobre la versión que tengo</summary><div>
+            <p>La clave de firma cambió en la v2.2, así que primero hay que desinstalar la v2.1 o anterior. Eso borra tus chats y la sesión: antes exportá lo que quieras conservar.</p></div></details>
+          <details><summary>Dice "aarch64 only"</summary><div>
+            <p>Tu celular, o su Android, es de 32 bits. Claude Code no lo admite, así que Claudedroid no puede funcionar ahí.</p></div></details>
+          <details id="uninstall"><summary>¿Cómo la desinstalo?</summary><div>
+            <p>Como cualquier app. Se borra todo lo que tiene adentro, también los chats y la sesión. Quedan los archivos del almacenamiento del celular y las copias en Google Drive.</p></div></details>
+          <details><summary>Mi problema no está acá</summary><div>
+            <p>Mirá la guía de <a href="wiki.html#troubleshooting">solución de problemas</a>. Si tampoco está ahí, <b>Configuración → Diagnóstico → Reportar un problema</b> escribe un informe sin tus datos privados, para que lo leas antes de mandarlo.</p></div></details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="support" id="support">
+    <div class="wrap">
+      <div>
+        <h2>Ayudá a que Claudedroid crezca</h2>
+        <p class="lead">Es gratis y no tiene publicidad. Si te ahorró trabajo, podés invitarme un café o ayudar <a href="support.html">sin gastar nada</a>.</p>
+      </div>
+      <div class="row">
+        <a class="btn main" href="https://ko-fi.com/kevindibella" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#coffee"/></svg>Invitarme un café</a>
+        <a class="btn" href="https://github.com/Tpskevin13/claudedroid" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#star"/></svg>Estrella en GitHub</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <a href="https://github.com/Tpskevin13/claudedroid">GitHub</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="https://github.com/Tpskevin13/claudedroid/releases">Todas las versiones</a>
+      <a href="https://www.tiktok.com/@claudroid6">TikTok</a>
+      <a href="support.html">Apoyar</a>
+      <a href="privacy.html">Política de privacidad</a>
+    </div>
+    <p>Proyecto no oficial, sin relación con Anthropic, Google ni Termux. Claude y Claude Code son marcas de Anthropic.</p>
+    <p>Basada en <a href="https://github.com/termux/termux-app">Termux</a> (GPLv3). Claude Code se instala con <a href="https://github.com/ferrumclaudepilgrim/claude-code-android">claude-code-android</a> (MIT).</p>
+  </div>
+</footer>
+
+<script src="../assets/site.js"></script>
+</body>
+</html>
