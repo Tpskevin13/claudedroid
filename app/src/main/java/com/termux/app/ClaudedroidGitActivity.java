@@ -8,10 +8,8 @@ import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.format.DateUtils;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -70,10 +68,7 @@ public final class ClaudedroidGitActivity extends ClaudedroidScreen {
         LinearLayout root = createScreen(mProject.name);
         addButton(R.drawable.claudedroid_ic_refresh, R.string.claudedroid_git_fetch, this::fetch);
 
-        mProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        mProgress.setIndeterminate(true);
-        mProgress.setIndeterminateTintList(ColorStateList.valueOf(ClaudedroidTheme.accent(this)));
-        mProgress.setVisibility(View.INVISIBLE);
+        mProgress = newProgress();
         root.addView(mProgress, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)));
 
         mContent = new LinearLayout(this);
@@ -142,11 +137,11 @@ public final class ClaudedroidGitActivity extends ClaudedroidScreen {
                 askIdentity(() -> run(command, done, onDone));
                 return;
             } else if (result.isSignIn()) {
-                askSignIn(() -> run(command, done, onDone));
+                askSignIn(this, () -> run(command, done, onDone));
             } else if (result.isBehind()) {
                 askPull();
             } else if (!result.output.contains("CONFLICT")) { // the conflicts are shown with the files
-                showError(result.output);
+                showError(this, result.output);
             }
             refresh();
         });
@@ -154,8 +149,7 @@ public final class ClaudedroidGitActivity extends ClaudedroidScreen {
 
     /** What changes the files waits for Claude to end, if it is working on them. */
     private boolean isClaudeWorking() {
-        ClaudedroidChat chat = ClaudedroidChat.get(this);
-        if (!chat.isBusy() || !chat.getProject().id.equals(mProject.id)) return false;
+        if (!ClaudedroidChat.isBusyIn(mProject.id)) return false;
         Toast.makeText(this, R.string.claudedroid_chat_busy, Toast.LENGTH_LONG).show();
         return true;
     }
@@ -237,6 +231,11 @@ public final class ClaudedroidGitActivity extends ClaudedroidScreen {
         } else if (state.branch != null && !state.commits.isEmpty()) {
             addChip(buttons, R.drawable.claudedroid_ic_up, state.ahead > 0 ? getString(R.string.claudedroid_git_push) + " " + state.ahead
                 : getString(R.string.claudedroid_git_push), this::push);
+        }
+        if (!state.remotes.isEmpty()) {
+            LinearLayout github = newRow(R.drawable.claudedroid_ic_github, getString(R.string.claudedroid_issues_row), null, () -> ClaudedroidIssuesActivity.open(this, mProject));
+            github.addView(chevron());
+            mContent.addView(github);
         }
     }
 
@@ -403,12 +402,12 @@ public final class ClaudedroidGitActivity extends ClaudedroidScreen {
             .show();
     }
 
-    private void askSignIn(Runnable onDone) {
-        new AlertDialog.Builder(this)
+    static void askSignIn(Activity activity, Runnable onDone) {
+        new AlertDialog.Builder(activity)
             .setTitle(R.string.claudedroid_git_sign_in)
             .setMessage(R.string.claudedroid_git_sign_in_text)
-            .setPositiveButton(R.string.claudedroid_git_sign_in, (d, w) -> ClaudedroidGitHub.login(this, () -> {
-                if (!isDestroyed() && ClaudedroidGitHub.user() != null) onDone.run();
+            .setPositiveButton(R.string.claudedroid_git_sign_in, (d, w) -> ClaudedroidGitHub.login(activity, () -> {
+                if (!activity.isDestroyed() && ClaudedroidGitHub.user() != null) onDone.run();
             }))
             .setNegativeButton(R.string.claudedroid_chat_cancel, null)
             .show();
@@ -425,7 +424,7 @@ public final class ClaudedroidGitActivity extends ClaudedroidScreen {
     private void publish() {
         String user = ClaudedroidGitHub.user();
         if (user == null) {
-            askSignIn(this::publish);
+            askSignIn(this, this::publish);
             return;
         }
         EditText name = newInput(R.string.claudedroid_project_name_hint, ClaudedroidProjects.slug(mProject.name));
@@ -441,14 +440,14 @@ public final class ClaudedroidGitActivity extends ClaudedroidScreen {
             .show();
     }
 
-    private void showError(String output) {
-        new AlertDialog.Builder(this)
+    static void showError(Activity activity, String output) {
+        new AlertDialog.Builder(activity)
             .setTitle(R.string.claudedroid_git_failed)
             .setMessage(output.trim().isEmpty() ? "?" : ClaudedroidToolText.shortenPath(output.trim()))
             .setPositiveButton(R.string.claudedroid_close, null)
             .setNeutralButton(R.string.claudedroid_git_ask_error, (d, w) -> {
-                ClaudedroidChatActivity.ask(this, getString(R.string.claudedroid_git_ask_error_message) + "\n\n" + output.trim());
-                finish();
+                ClaudedroidChatActivity.ask(activity, activity.getString(R.string.claudedroid_git_ask_error_message) + "\n\n" + output.trim());
+                activity.finish();
             })
             .show();
     }
@@ -473,47 +472,15 @@ public final class ClaudedroidGitActivity extends ClaudedroidScreen {
     // ---------------------------------------------------------------- pieces
 
     private TextView addNote(CharSequence text) {
-        TextView note = ClaudedroidViews.newText(this, 14, R.attr.cdTextSecondary);
-        note.setText(text);
-        note.setPadding(dp(20), dp(6), dp(20), dp(6));
+        TextView note = newNote(text);
         mContent.addView(note);
         return note;
     }
 
     private LinearLayout addButtons() {
-        LinearLayout buttons = new LinearLayout(this);
-        buttons.setGravity(Gravity.CENTER_VERTICAL);
-        buttons.setPadding(dp(16), dp(8), dp(16), dp(6));
+        LinearLayout buttons = newButtons();
         mContent.addView(buttons);
         return buttons;
-    }
-
-    private void addMain(LinearLayout buttons, String text, Runnable action) {
-        Button button = ClaudedroidViews.newButton(this, 0, R.attr.cdText);
-        button.setText(text);
-        button.setTextColor(0xFFFFFFFF);
-        button.setBackgroundResource(R.drawable.claudedroid_lock_button);
-        button.setMinHeight(0);
-        button.setMinimumHeight(0);
-        button.setPadding(dp(20), 0, dp(20), 0);
-        button.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
-        params.setMarginEnd(dp(8));
-        buttons.addView(button, params);
-    }
-
-    private void addChip(LinearLayout buttons, int icon, String text, Runnable action) {
-        TextView chip = ClaudedroidViews.newText(this, 14, R.attr.cdText);
-        chip.setText(text);
-        chip.setGravity(Gravity.CENTER);
-        chip.setCompoundDrawablesRelative(ClaudedroidViews.small(this, icon, R.attr.cdText), null, null, null);
-        chip.setCompoundDrawablePadding(dp(6));
-        chip.setBackgroundResource(R.drawable.claudedroid_chip_outline);
-        chip.setPadding(dp(14), 0, dp(16), 0);
-        chip.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
-        params.setMarginEnd(dp(8));
-        buttons.addView(chip, params);
     }
 
     private View chevron() {

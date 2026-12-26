@@ -419,7 +419,7 @@ public class ClaudedroidChatTest {
 
     private int buttons() {
         android.app.NotificationManager manager = (android.app.NotificationManager) mContext.getSystemService(Context.NOTIFICATION_SERVICE);
-        android.app.Notification notification = org.robolectric.Shadows.shadowOf(manager).getNotification(ClaudedroidNotifications.PERMISSION_ID);
+        android.app.Notification notification = org.robolectric.Shadows.shadowOf(manager).getNotification(mChat.getStableId(), ClaudedroidNotifications.PERMISSION_ID);
         return notification.actions == null ? 0 : notification.actions.length;
     }
 

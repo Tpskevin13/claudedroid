@@ -229,6 +229,5 @@ final class ClaudedroidHandsFree extends ClaudedroidChatPart {
         if (state == State.LISTENING) mText.setText(R.string.claudedroid_hands_free_listening);
         else if (state == State.WAITING) mText.setText(mChat.isWaitingForUser() ? R.string.claudedroid_hands_free_asks : R.string.claudedroid_hands_free_waiting);
         else if (state == State.SPEAKING) mText.setText(R.string.claudedroid_hands_free_speaking);
-        mBar.setContentDescription(mText.getText());
     }
 }

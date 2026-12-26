@@ -99,9 +99,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:backgroundTint="@color/claudedroid_orange"
+            android:backgroundTint="?attr/cdAccent"
             android:text="@string/claudedroid_retry"
-            android:textColor="@android:color/white" />
+            android:textColor="?attr/cdOnAccent" />
 
         <Button
             android:id="@+id/claudedroid_install_skip"

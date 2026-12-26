@@ -84,7 +84,7 @@ final class ClaudedroidPhone {
     static void setEnabled(Context context, boolean on) {
         prefs(context).edit().putBoolean(KEY_ENABLED, on).apply();
         updateIndicator(context);
-        ClaudedroidChat.get(context).restart(); // the tools come and go with Claude Code's next start
+        ClaudedroidChat.restart(); // the tools come and go with Claude Code's next start
     }
 
     /** Ask before each action (tap, type…). Looking at the screen is never asked. */
@@ -94,7 +94,7 @@ final class ClaudedroidPhone {
 
     static void setAsk(Context context, boolean ask) {
         prefs(context).edit().putBoolean(KEY_ASK, ask).apply();
-        ClaudedroidChat.get(context).restart();
+        ClaudedroidChat.restart();
     }
 
     /** On in Settings > Accessibility (the service may take a moment to start). */
@@ -119,9 +119,31 @@ final class ClaudedroidPhone {
 
     /** The phone's MCP server for Claude Code's config, or null when off. See {@link ClaudedroidMcp#claudeArguments}. */
     @Nullable
-    static JSONObject serverConfig(Context context) throws JSONException {
+    static JSONObject serverConfig(Context context, int chat) throws JSONException {
         if (!isEnabled(context)) return null;
-        return configFor("/mcp");
+        return configFor("/mcp?" + CHAT + chat);
+    }
+
+    private static final String CHAT = "chat=";
+
+    /** The chat that uses the screen, and when it last did. */
+    private static int sUser;
+    private static long sUsedAt;
+    private static final long USE_MS = 60_000;
+
+    /** Two chats on the same screen would undo each other's steps: the second one waits for the first to end, or to leave it for a while. */
+    private static synchronized boolean takeScreen(int chat) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (sUser != 0 && chat != sUser && now - sUsedAt < USE_MS && ClaudedroidChat.isWorking(sUser)) return false;
+        sUser = chat;
+        sUsedAt = now;
+        return true;
+    }
+
+    /** From "POST /mcp?chat=3 HTTP/1.1". */
+    private static int chatOf(String requestLine) {
+        java.util.regex.Matcher chat = java.util.regex.Pattern.compile("[?&]" + CHAT + "([0-9]{1,9})\\b").matcher(requestLine);
+        return chat.find() ? Integer.parseInt(chat.group(1)) : 0;
     }
 
     /** The phone tools that need no question: looking only, or all of them when the panel says so. */
@@ -215,7 +237,7 @@ final class ClaudedroidPhone {
                 read += count;
             }
             JSONObject request = new JSONObject(new String(body, 0, read, StandardCharsets.UTF_8));
-            JSONObject answer = handle(request, requestLine.startsWith("POST " + ClaudedroidPower.PATH + " "));
+            JSONObject answer = handle(request, requestLine.startsWith("POST " + ClaudedroidPower.PATH + " "), chatOf(requestLine));
             respond(out, answer == null ? 202 : 200, answer); // a notification gets no answer
         } catch (Exception e) {
             Logger.logDebug(LOG_TAG, "call: " + e.getMessage());
@@ -249,7 +271,7 @@ final class ClaudedroidPhone {
     // ---------------------------------------------------------------- MCP
 
     @Nullable
-    private static JSONObject handle(JSONObject request, boolean power) throws JSONException {
+    private static JSONObject handle(JSONObject request, boolean power, int chat) throws JSONException {
         if (!request.has("id")) return null; // notifications/initialized and the like
         Object id = request.get("id");
         String method = request.optString("method");
@@ -272,7 +294,7 @@ final class ClaudedroidPhone {
                 break;
             case "tools/call":
                 result = power ? ClaudedroidPower.call(params.optString("name"), params.optJSONObject("arguments"))
-                    : call(params.optString("name"), params.optJSONObject("arguments"));
+                    : call(params.optString("name"), params.optJSONObject("arguments"), chat);
                 break;
             default:
                 return new JSONObject().put("jsonrpc", "2.0").put("id", id)
@@ -285,6 +307,7 @@ final class ClaudedroidPhone {
         + "Look first: call screenshot (or read_screen, cheaper and exact) before acting, and again after acting to check the result. "
         + "Coordinates are the screenshot's pixels; read_screen gives the same coordinates. "
         + "Prefer open_app to open an app. To write, tap the text field, then use type. "
+        + "battery, copy, share_file and set_alarm do not need the screen: use them instead of opening apps for that. "
         + "Before sending a message, posting, buying, paying, deleting or changing settings, ask the user in the chat and wait. "
         + "Never type passwords, card numbers or codes; ask the user to do it. Stop if the phone is locked.";
 
@@ -310,6 +333,7 @@ final class ClaudedroidPhone {
         tools.put(tool("open_app", "Opens an app by its name (as on the home screen) or its package.",
             new JSONObject().put("name", new JSONObject().put("type", "string")), false, "name"));
         tools.put(tool("list_apps", "Lists the apps that can be opened: name and package.", new JSONObject(), true));
+        ClaudedroidDevice.addTools(tools);
         return tools;
     }
 
@@ -327,10 +351,13 @@ final class ClaudedroidPhone {
 
     // ---------------------------------------------------------------- tools
 
-    private static JSONObject call(String name, @Nullable JSONObject arguments) throws JSONException {
+    private static JSONObject call(String name, @Nullable JSONObject arguments, int chat) throws JSONException {
         Context context = ClaudedroidChat.appContext();
         if (context == null || !isEnabled(context))
             return error("Phone control is off in Claudedroid (chat panel > Phone control).");
+        boolean screen = ClaudedroidDevice.has(name) ? ClaudedroidDevice.usesScreen(name) : !java.util.Arrays.asList(READ_ONLY).contains(name);
+        if (screen && !takeScreen(chat))
+            return error("Another chat of Claudedroid is using the phone's screen now. Do something else meanwhile, or tell the user and stop.");
         return run(context, name, arguments, "Ask the user to turn it on from the chat panel.");
     }
 
@@ -344,12 +371,12 @@ final class ClaudedroidPhone {
 
     private static JSONObject run(Context context, String name, @Nullable JSONObject arguments, String howToTurnOn) throws JSONException {
         if (arguments == null) arguments = new JSONObject();
+        if (ClaudedroidDevice.has(name))
+            return "battery".equals(name) || !isLocked(context) ? ClaudedroidDevice.run(context, name, arguments) : error(LOCKED);
         ClaudedroidPhoneService service = ClaudedroidPhoneService.get();
         if (service == null)
             return error("Claudedroid is not on in the phone's Settings > Accessibility. " + howToTurnOn);
-        KeyguardManager keyguard = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
-        if (keyguard != null && keyguard.isKeyguardLocked())
-            return error("The phone is locked. Ask the user to unlock it; do not try to unlock it.");
+        if (isLocked(context)) return error(LOCKED);
 
         float scale = scale(context);
         switch (name) {
@@ -415,6 +442,13 @@ final class ClaudedroidPhone {
             default:
                 return error("Unknown tool " + name + ".");
         }
+    }
+
+    private static final String LOCKED = "The phone is locked. Ask the user to unlock it; do not try to unlock it.";
+
+    private static boolean isLocked(Context context) {
+        KeyguardManager keyguard = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
+        return keyguard != null && keyguard.isKeyguardLocked();
     }
 
     /** Screenshot pixels per screen pixel: the long side at most {@link #MAX_SIDE}. */

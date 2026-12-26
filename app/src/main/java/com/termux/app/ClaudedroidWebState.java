@@ -43,8 +43,13 @@ final class ClaudedroidWebState {
         JSONArray queued = new JSONArray();
         for (ClaudedroidChat.Queued message : chat.getQueue()) queued.put(message.label());
         ClaudedroidProjects.Project project = chat.getProject();
+        JSONArray others = new JSONArray(); // the chats that go on by themselves
+        for (ClaudedroidChat apart : ClaudedroidChat.getApart())
+            others.put(new JSONObject().put("id", apart.id).put("title", apart.getTitle())
+                .put("waiting", apart.getDoing() == ClaudedroidChat.Doing.WAITING));
         return new JSONObject()
-            .put("version", chat.getVersion())
+            .put("others", others)
+            .put("version", ClaudedroidChat.getVersion())
             .put("busy", chat.isBusy())
             .put("activity", chat.getActivity() == null ? "" : chat.getActivity())
             .put("typing", chat.isBusy() && !chat.isWriting() && !chat.isWaitingForUser())
@@ -135,7 +140,8 @@ final class ClaudedroidWebState {
                 if (!find.isEmpty() && !saved.contains(find)) continue;
                 boolean open = saved.file.equals(ClaudedroidProjects.getChatFile(project.id));
                 chats.put(new JSONObject().put("key", open ? "open" : saved.file.getName()).put("title", saved.title)
-                    .put("date", saved.date).put("open", open));
+                    .put("date", saved.date).put("open", open)
+                    .put("doing", ClaudedroidChat.doing(saved).name()));
             }
             if (!find.isEmpty() && chats.length() == 0) continue;
             projects.put(new JSONObject()

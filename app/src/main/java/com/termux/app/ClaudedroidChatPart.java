@@ -11,10 +11,15 @@ import android.widget.TextView;
 abstract class ClaudedroidChatPart {
 
     final ClaudedroidChatActivity mActivity;
-    final ClaudedroidChat mChat;
+    /** The chat on screen: another one can take its place ({@link #setChat}). */
+    ClaudedroidChat mChat;
 
     ClaudedroidChatPart(ClaudedroidChatActivity activity, ClaudedroidChat chat) {
         mActivity = activity;
+        mChat = chat;
+    }
+
+    void setChat(ClaudedroidChat chat) {
         mChat = chat;
     }
 

@@ -84,7 +84,7 @@ final class ClaudedroidMcp {
                     .put("token", server.token).put("enabled", server.enabled));
         } catch (JSONException ignored) {}
         prefs(context).edit().putString(KEY_SERVERS, array.toString()).apply();
-        ClaudedroidChat.get(context).restart(); // the next message connects to the new list
+        ClaudedroidChat.restart(); // the next message connects to the new list
     }
 
     static int countEnabled(Context context) {
@@ -113,8 +113,11 @@ final class ClaudedroidMcp {
 
     // ---------------------------------------------------------------- Claude Code
 
-    /** --mcp-config with the phone's server (if on) and the enabled servers, and the phone's allowed tools. */
-    static List<String> claudeArguments(Context context) {
+    /**
+     * --mcp-config with the phone's server (if on) and the enabled servers, and the phone's allowed tools.
+     * @param chat which chat starts it: two cannot use the phone's screen at once
+     */
+    static List<String> claudeArguments(Context context, int chat) {
         List<String> arguments = new ArrayList<>();
         try {
             JSONObject servers = new JSONObject();
@@ -125,7 +128,7 @@ final class ClaudedroidMcp {
                     config.put("headers", new JSONObject().put("Authorization", "Bearer " + server.token));
                 servers.put(server.name, config);
             }
-            JSONObject phone = ClaudedroidPhone.serverConfig(context);
+            JSONObject phone = ClaudedroidPhone.serverConfig(context, chat);
             if (phone != null) servers.put(ClaudedroidPhone.SERVER, phone);
             JSONObject power = ClaudedroidPower.serverConfig(context); // never in --allowedTools: every command asks
             if (power != null) servers.put(ClaudedroidPower.SERVER, power);

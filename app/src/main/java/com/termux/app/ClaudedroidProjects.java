@@ -346,16 +346,13 @@ final class ClaudedroidProjects {
     }
 
     private static void confirmRemove(Activity activity, Project project) {
-        ClaudedroidChat chat = ClaudedroidChat.get(activity);
-        boolean open = project.id.equals(chat.getProject().id);
         String message = activity.getString(R.string.claudedroid_project_remove_confirm, project.name, project.path);
         if (ClaudedroidSchedule.hasTasks(project.id)) message += "\n\n" + activity.getString(R.string.claudedroid_project_remove_tasks);
-        if (open && chat.hasTasks()) message += "\n\n" + activity.getString(R.string.claudedroid_tasks_end);
+        if (ClaudedroidChat.hasTasksIn(project.id)) message += "\n\n" + activity.getString(R.string.claudedroid_tasks_end);
         new AlertDialog.Builder(activity)
             .setMessage(message)
             .setPositiveButton(R.string.claudedroid_project_remove_button, (d, w) -> {
-                // Now, not when it was asked: another screen can have opened it meanwhile.
-                if (project.id.equals(chat.getProject().id) && !chat.switchProject(general(activity))) {
+                if (!ClaudedroidChat.leaveProject(activity, project.id, general(activity))) {
                     Toast.makeText(activity, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
                     return;
                 }

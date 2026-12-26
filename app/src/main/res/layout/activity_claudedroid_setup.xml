@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="32dp"
-        android:textColor="@color/claudedroid_orange"
+        android:textColor="?attr/cdAccent"
         android:textSize="13sp" />
 
     <TextView
@@ -94,12 +94,12 @@
             android:id="@+id/claudedroid_setup_primary"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
-            android:backgroundTint="@color/claudedroid_orange"
+            android:backgroundTint="?attr/cdAccent"
             android:minWidth="140dp"
             android:paddingStart="24dp"
             android:paddingEnd="24dp"
             android:textAllCaps="false"
-            android:textColor="@android:color/white"
+            android:textColor="?attr/cdOnAccent"
             android:textSize="15sp" />
     </LinearLayout>
 </LinearLayout>

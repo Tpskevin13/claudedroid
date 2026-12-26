@@ -111,7 +111,7 @@ public final class ClaudedroidScheduleService extends Service {
             }
             command.addAll(ClaudedroidRules.claudeArguments(this, project.id));
             command.add("--permission-mode");
-            command.add(ClaudedroidChat.get(this).getDefaultMode());
+            command.add(ClaudedroidChat.getDefaultMode(this));
             String model = ClaudedroidModels.getChosen(this);
             if (!"default".equals(model)) {
                 command.add("--model");

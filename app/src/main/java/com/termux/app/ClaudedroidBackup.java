@@ -64,6 +64,7 @@ final class ClaudedroidBackup {
         ClaudedroidStyle.FILE, ClaudedroidBackup.SCHEDULES, ClaudedroidUsage.FILE};
     private static final String[] HOME_FOLDERS = {
         ".claudedroid/chats/", ".claudedroid/history/", ".claudedroid/attachments/"};
+    private static final String[] SKILL_FOLDERS = {".claude/skills/", ".claude/agents/"};
     /** In the zip: the attachments that are in the phone's storage (see ClaudedroidImages). */
     private static final String ATTACHMENTS = "attachments/";
     private static final String CLAUDE_SETTINGS = ".claude/settings.json";
@@ -151,6 +152,8 @@ final class ClaudedroidBackup {
         File home = home();
         for (String name : HOME_FILES) content.add("home/" + name, new File(home, name));
         for (String name : HOME_FOLDERS) content.addFolder("home/" + name, new File(home, name), "", (path, file) -> false);
+        for (String name : SKILL_FOLDERS) // their texts: what runs is only in the complete copy
+            content.addFolder("home/" + name, new File(home, name), "", (path, file) -> file.isFile() && !file.getName().endsWith(".md"));
         String safe = safeSettings(ClaudedroidTheme.readFile(new File(home, CLAUDE_SETTINGS)));
         if (safe != null) content.items.add(new Item("home/" + CLAUDE_SETTINGS, null, safe.getBytes(StandardCharsets.UTF_8)));
         content.addAttachments();
@@ -505,6 +508,12 @@ final class ClaudedroidBackup {
                     }
                     continue;
                 }
+                if (!complete && isSkill(name.substring(name.indexOf('/') + 1)) && name.startsWith("home/")) {
+                    String skill = new String(readAll(zip, 4 * 1024 * 1024), StandardCharsets.UTF_8);
+                    if (ClaudedroidSkills.isOnlyText(skill)) ClaudedroidTheme.writeFile(target, skill);
+                    else Logger.logError(LOG_TAG, "Left out " + name + ": it can run commands");
+                    continue;
+                }
                 if (!writeEntry(zip, target)) failed++;
                 else if (Arrays.equals(entry.getExtra(), EXECUTABLE)) //noinspection ResultOfMethodCallIgnored
                     target.setExecutable(true);
@@ -607,8 +616,13 @@ final class ClaudedroidBackup {
         return Arrays.asList(name.split("/")).contains("..");
     }
 
+    private static boolean isSkill(String path) {
+        for (String folder : SKILL_FOLDERS) if (path.startsWith(folder) && path.endsWith(".md")) return true;
+        return false;
+    }
+
     private static boolean allowedHomeFile(String path) {
-        if (path.equals(CLAUDE_SETTINGS)) return true;
+        if (path.equals(CLAUDE_SETTINGS) || isSkill(path)) return true;
         for (String file : HOME_FILES) if (file.equals(path)) return true;
         for (String folder : HOME_FOLDERS) if (path.startsWith(folder) && path.length() > folder.length()) return true;
         return false;

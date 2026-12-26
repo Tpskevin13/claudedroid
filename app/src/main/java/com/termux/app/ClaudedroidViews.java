@@ -4,6 +4,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.util.TypedValue;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -25,8 +26,7 @@ final class ClaudedroidViews {
 
     /** @param color a theme attribute (R.attr.cdText...) or the orange color resource. */
     static int resolve(Context context, int color) {
-        return color == R.color.claudedroid_orange ? androidx.core.content.ContextCompat.getColor(context, color)
-            : ClaudedroidTheme.color(context, color);
+        return color == R.color.claudedroid_orange ? ClaudedroidTheme.accent(context) : ClaudedroidTheme.color(context, color);
     }
 
     /** @param color as in {@link #resolve} */
@@ -68,6 +68,24 @@ final class ClaudedroidViews {
 
     static LinearLayout.LayoutParams wrap() {
         return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    /** The name of a part of a screen: with TalkBack one goes from one to the next. */
+    static void heading(View view) {
+        androidx.core.view.ViewCompat.setAccessibilityHeading(view, true);
+    }
+
+    /** What TalkBack says before a text (who wrote it), and what keeping it pressed does. The text itself stays the same. */
+    static void say(TextView view, String before, String longPress) {
+        view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setText(android.text.TextUtils.concat(before, ": ", view.getText()));
+                info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
+                    android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK, longPress));
+            }
+        });
     }
 
     static void copy(Context context, String label, String text) {

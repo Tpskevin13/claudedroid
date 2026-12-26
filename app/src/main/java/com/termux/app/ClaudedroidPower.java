@@ -107,7 +107,7 @@ final class ClaudedroidPower {
         synchronized (sApprovals) {
             sApprovals.clear();
         }
-        ClaudedroidChat.get(context).restart(); // the tools come and go with Claude Code's next start
+        ClaudedroidChat.restart(); // the tools come and go with Claude Code's next start
     }
 
     // ---------------------------------------------------------------- the user's OK

@@ -62,10 +62,8 @@ final class ClaudedroidShortcuts {
     static void onOpen(Activity activity, String projectId, @Nullable String chat) {
         ClaudedroidChat current = ClaudedroidChat.get(activity);
         if (current.isShortcut(projectId, chat)) return; // on screen already
-        ClaudedroidChatActivity.confirmTasksEnd(activity, () -> {
-            String error = current.openShortcut(projectId, chat);
-            if (error != null) Toast.makeText(activity, "busy".equals(error) ? R.string.claudedroid_history_busy
-                : R.string.claudedroid_shortcut_gone, Toast.LENGTH_LONG).show();
-        });
+        String error = current.openShortcut(projectId, chat);
+        if (error != null) Toast.makeText(activity, "busy".equals(error) ? R.string.claudedroid_restore_wait
+            : R.string.claudedroid_shortcut_gone, Toast.LENGTH_LONG).show();
     }
 }

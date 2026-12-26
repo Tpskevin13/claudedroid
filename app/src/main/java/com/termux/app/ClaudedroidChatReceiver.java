@@ -26,10 +26,15 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
     static final String EXTRA_REPLY = "reply";
     private static final String EXTRA_REQUEST_ID = "request_id";
     private static final String EXTRA_ALLOW = "allow";
+    /** The chat's {@link ClaudedroidChat#stableId} and its project. */
+    private static final String EXTRA_CHAT = "chat";
+    private static final String EXTRA_PROJECT = "project";
 
-    static PendingIntent answer(Context context, String requestId, boolean allow) {
+    static PendingIntent answer(Context context, ClaudedroidChat chat, String requestId, boolean allow) {
         Intent intent = new Intent(context, ClaudedroidChatReceiver.class)
             .setAction(ACTION_ANSWER)
+            .setData(ClaudedroidNotifications.uri(chat.stableId())) // each chat has its own notification
+            .putExtra(EXTRA_CHAT, chat.stableId())
             .putExtra(EXTRA_REQUEST_ID, requestId)
             .putExtra(EXTRA_ALLOW, allow);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
@@ -106,8 +111,11 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
     }
 
     /** Reply of the "Claude answered" notification: the text typed there is the next message. */
-    static PendingIntent reply(Context context) {
-        Intent intent = new Intent(context, ClaudedroidChatReceiver.class).setAction(ACTION_REPLY);
+    static PendingIntent reply(Context context, ClaudedroidChat chat) {
+        Intent intent = new Intent(context, ClaudedroidChatReceiver.class).setAction(ACTION_REPLY)
+            .setData(ClaudedroidNotifications.uri(chat.stableId()))
+            .putExtra(EXTRA_CHAT, chat.stableId())
+            .putExtra(EXTRA_PROJECT, chat.getProject().id);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         // The typed text is added to the intent: it must be mutable.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) flags |= PendingIntent.FLAG_MUTABLE;
@@ -129,13 +137,12 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
             return;
         }
         if (ACTION_WIDGET_NEW_CHAT.equals(intent.getAction())) {
-            ClaudedroidChat chat = ClaudedroidChat.get(context);
-            if (!chat.isBusy() && !chat.hasTasks()) chat.clear();
+            ClaudedroidChat.get(context).clear(); // if Claude is working in it, it goes on by itself
             ClaudedroidWidget.changed(context);
             return;
         }
         if (ACTION_STOP_TASKS.equals(intent.getAction())) {
-            ClaudedroidChat.get(context).stopTasks();
+            ClaudedroidChat.stopAllTasks();
             return;
         }
         if (ACTION_STOP_REMOTE.equals(intent.getAction())) {
@@ -153,19 +160,21 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
         if (ACTION_REPLY.equals(intent.getAction())) {
             android.os.Bundle results = androidx.core.app.RemoteInput.getResultsFromIntent(intent);
             CharSequence text = results == null ? null : results.getCharSequence(EXTRA_REPLY);
-            if (text == null || text.toString().trim().isEmpty() || !ClaudedroidSecurity.hasNotificationButtons(context)) {
-                ClaudedroidNotifications.cancelChat(context);
+            String id = intent.getStringExtra(EXTRA_CHAT);
+            ClaudedroidChat chat = text == null || text.toString().trim().isEmpty() || !ClaudedroidSecurity.hasNotificationButtons(context) ? null
+                : ClaudedroidChat.find(context, intent.getStringExtra(EXTRA_PROJECT), id);
+            if (chat == null) { // nothing to send, or the chat was deleted
+                ClaudedroidNotifications.cancelChat(context, id);
                 return;
             }
-            ClaudedroidChat chat = ClaudedroidChat.get(context);
             // Busy with something else: it waits its turn. When it cannot be sent, the chat notifies why.
             if (chat.sendOrQueue(text.toString().trim(), new java.util.ArrayList<>(), new java.util.ArrayList<>()))
-                ClaudedroidNotifications.notifyReplySent(context, text.toString().trim());
+                ClaudedroidNotifications.notifyReplySent(context, chat, text.toString().trim());
             return;
         }
         if (ACTION_STOP_PHONE.equals(intent.getAction())) {
             ClaudedroidPhone.setEnabled(context, false);
-            ClaudedroidChat.get(context).interrupt(); // whatever it was doing on the phone
+            ClaudedroidChat.stopPhone(); // whatever it was doing on the phone
             return;
         }
         if (!ACTION_ANSWER.equals(intent.getAction())) return;
@@ -173,7 +182,7 @@ public class ClaudedroidChatReceiver extends BroadcastReceiver {
         boolean allow = intent.getBooleanExtra(EXTRA_ALLOW, false);
         // Turned off in Settings > Security after the notification was shown: only the app answers.
         if (!ClaudedroidSecurity.hasNotificationButtons(context)) return;
-        ClaudedroidNotifications.cancelPermission(context);
-        if (requestId != null) ClaudedroidChat.get(context).answerPermission(requestId, allow);
+        ClaudedroidNotifications.cancelPermission(context, intent.getStringExtra(EXTRA_CHAT));
+        if (requestId != null) ClaudedroidChat.answerAny(requestId, allow);
     }
 }

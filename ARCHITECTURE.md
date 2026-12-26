@@ -45,7 +45,7 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 
 | Class | What it does |
 | --- | --- |
-| `Chat` | The conversation with Claude Code |
+| `Chat` | The conversation with Claude Code. The one on screen, and up to two more that go on by themselves, each with its own process |
 | `Chats` | The chats kept in files: the open one in `~/.claudedroid/chat.json`, earlier and archived ones in `~/.claudedroid/history` |
 | `Models` | The models, effort levels and commands Claude Code offers |
 | `ChatActivity` | The chat's screen. Its parts are the next five, which share `ChatPart` |
@@ -57,6 +57,9 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | `ChatShare` | What another app shares, with what to do with it: summarize, translate, explain or save |
 | `ChatExport` | A chat as a Markdown document |
 | `ToolText`, `ToolDetail`, `TaskOutput` | What a tool does in a few words, what it did (edits as a diff, commands with their output), and the live output of a running command |
+| `ChatSearch` | Looks for words in the open chat |
+| `Changes` | The files Claude created or edited in a chat, from what its tools say they did |
+| `Skills` | Claude Code's skills and agents: their files, and the screen to see, make and delete them |
 | `Snippets` | Saved messages, with blanks to fill in |
 | `FileLinks` | File names in the messages that open with a tap |
 | `Images` | Pictures from the camera, the gallery or another app, scaled down to `~/.claudedroid/attachments` |
@@ -75,6 +78,7 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | `Files` | Browser of the project's files |
 | `EditorActivity`, `Code` | Editor for those files, and the colors of the code |
 | `Git`, `GitActivity` | Git without the terminal: changes, commit, push, pull, branches and history |
+| `Issues`, `IssuesActivity` | Pull requests and issues of the project's repository, through `gh` |
 | `WebActivity` | The pages and local servers Claude makes, inside the app. Also the preview of files |
 | `Pdf`, `Csv` | In that preview: the pages of a PDF, and a table saved as text (`.csv`, `.tsv`) |
 | `Rules` | Safe mode: what Claude may never do in a project, as `deny` rules for Claude Code (`--settings`) |
@@ -108,6 +112,7 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | Class | What it does |
 | --- | --- |
 | `Phone`, `PhoneService` | Tools to see the screen, tap and type: the local MCP server, and the accessibility service that does it |
+| `Device` | What the same server does without the screen: battery, clipboard, sharing a file and setting an alarm |
 | `Power`, `PowerService` | Commands with root or Shizuku. The user approves each one |
 
 ### Copies

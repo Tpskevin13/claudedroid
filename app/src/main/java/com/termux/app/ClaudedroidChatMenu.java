@@ -29,19 +29,37 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
     private final androidx.drawerlayout.widget.DrawerLayout mDrawer;
     private final LinearLayout mDrawerTop, mDrawerChats, mDrawerBottom;
     private final EditText mDrawerSearch;
+    /** The menu itself: in the drawer or, on a wide screen, in the box at the side. */
+    private final View mMenu;
+    private final ViewGroup mSideBox;
+    private boolean mSide;
+    private final android.widget.ScrollView mScroll;
+    private final View mRecent;
+    /** The screen is so low that the whole menu scrolls, and not only the chats. */
+    private boolean mLow;
     private final TextView mProjectFilter, mDateFilter;
 
     ClaudedroidChatMenu(ClaudedroidChatActivity activity, ClaudedroidChat chat) {
         super(activity, chat);
         mDrawer = mActivity.findViewById(R.id.claudedroid_chat_drawer);
+        mMenu = mActivity.findViewById(R.id.claudedroid_drawer);
+        mSideBox = mActivity.findViewById(R.id.claudedroid_chat_side);
         mDrawerTop = mActivity.findViewById(R.id.claudedroid_drawer_top);
         mDrawerChats = mActivity.findViewById(R.id.claudedroid_drawer_chats);
         mDrawerBottom = mActivity.findViewById(R.id.claudedroid_drawer_bottom);
+        mScroll = mActivity.findViewById(R.id.claudedroid_drawer_scroll);
+        mRecent = mActivity.findViewById(R.id.claudedroid_drawer_recent);
         mDrawerSearch = mActivity.findViewById(R.id.claudedroid_drawer_search);
         mDrawerSearch.setCompoundDrawablesRelative(small(R.drawable.claudedroid_ic_search, R.attr.cdTextSecondary), null, null, null);
         mActivity.findViewById(R.id.claudedroid_chat_menu).setOnClickListener(v -> {
             mActivity.hideKeyboard();
+            if (mSide) {
+                mActivity.getPreferences(Context.MODE_PRIVATE).edit().putBoolean(KEY_SIDE_HIDDEN, isOpen()).apply();
+                mActivity.fitWidth();
+                return;
+            }
             fill();
+            scrollToChats();
             mDrawer.openDrawer(androidx.core.view.GravityCompat.START);
         });
         mDrawerSearch.addTextChangedListener(new android.text.TextWatcher() {
@@ -65,6 +83,7 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
                 if (state == androidx.drawerlayout.widget.DrawerLayout.STATE_DRAGGING && !isOpen()) {
                     mActivity.hideKeyboard();
                     fill();
+                    scrollToChats();
                 }
             }
 
@@ -79,6 +98,72 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
         mProjectFilter = filterButton(filters, this::chooseProjectFilter);
         mDateFilter = filterButton(filters, this::chooseDateFilter);
         updateFilters();
+    }
+
+    // ---------------------------------------------------------------- over the chat, or next to it
+
+    /** From this width on (a tablet, or the phone on its side) the menu has its own place. */
+    private static final int WIDE_DP = 680;
+    private static final int WIDTH_DP = 300;
+    /** Below this height the actions and the settings would leave no room for the chats. */
+    private static final int LOW_DP = 560;
+    private static final String KEY_SIDE_HIDDEN = "side_hidden";
+
+    /** Puts the menu where the screen's size says, and returns how much of its width the menu takes from the chat. */
+    int place(int screenWidth, int screenHeight) {
+        boolean low = screenHeight < LOW_DP, turned = low != mLow;
+        if (turned) {
+            mLow = low;
+            LinearLayout menu = (LinearLayout) mMenu, rows = mActivity.findViewById(R.id.claudedroid_drawer_rows);
+            for (View part : new View[]{mDrawerTop, mDrawerBottom, mRecent}) ((ViewGroup) part.getParent()).removeView(part);
+            if (low) {
+                rows.addView(mDrawerTop, 0);
+                rows.addView(mDrawerBottom, 1);
+                rows.addView(mRecent, 2);
+            } else {
+                menu.addView(mDrawerTop, menu.indexOfChild(mScroll));
+                menu.addView(mRecent, menu.indexOfChild(mScroll));
+                menu.addView(mDrawerBottom);
+            }
+            showDrawerParts();
+        }
+        boolean side = screenWidth >= WIDE_DP;
+        if (side != mSide) {
+            if (side) mDrawer.closeDrawer(androidx.core.view.GravityCompat.START, false); // or the chat stays under its shadow
+            mSide = side;
+            ((ViewGroup) mMenu.getParent()).removeView(mMenu);
+            if (side) {
+                mSideBox.addView(mMenu, new android.widget.FrameLayout.LayoutParams(dp(WIDTH_DP), ViewGroup.LayoutParams.MATCH_PARENT));
+                mMenu.setVisibility(View.VISIBLE); // the drawer hides it while it is closed, from TalkBack too
+                mMenu.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+            } else {
+                androidx.drawerlayout.widget.DrawerLayout.LayoutParams params =
+                    new androidx.drawerlayout.widget.DrawerLayout.LayoutParams(dp(WIDTH_DP), ViewGroup.LayoutParams.MATCH_PARENT);
+                params.gravity = androidx.core.view.GravityCompat.START;
+                mDrawer.addView(mMenu, params);
+                endSearch();
+                mArchivedChats = false;
+            }
+        }
+        boolean shown = side && !mActivity.getPreferences(Context.MODE_PRIVATE).getBoolean(KEY_SIDE_HIDDEN, false);
+        boolean appears = shown && mSideBox.getVisibility() != View.VISIBLE;
+        mSideBox.setVisibility(shown ? View.VISIBLE : View.GONE);
+        if (appears) fill();
+        if (appears || turned) scrollToChats();
+        return shown ? dp(WIDTH_DP) : 0;
+    }
+
+    /** On a low screen the chats go first: the rest of the menu is just above, and its last row (the settings) is in sight. */
+    private void scrollToChats() {
+        mScroll.post(() -> {
+            View last = mDrawerBottom.getChildAt(mDrawerBottom.getChildCount() - 1);
+            mScroll.scrollTo(0, mLow && mRecent.getVisibility() == View.VISIBLE && last != null ? mDrawerBottom.getTop() + last.getTop() : 0);
+        });
+    }
+
+    /** Next to the chat it is always seen: what changes in the chat changes in it. */
+    void update() {
+        if (mSide && isOpen()) fill();
     }
 
     private boolean isSearchingChats() {
@@ -169,8 +254,8 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
         int others = searching ? View.GONE : View.VISIBLE;
         mDrawerTop.setVisibility(others);
         mDrawerBottom.setVisibility(others);
-        mActivity.findViewById(R.id.claudedroid_drawer_line).setVisibility(others);
-        mActivity.findViewById(R.id.claudedroid_drawer_recent).setVisibility(searching || mArchivedChats ? View.GONE : View.VISIBLE);
+        mActivity.findViewById(R.id.claudedroid_drawer_line).setVisibility(mLow ? View.GONE : others);
+        mRecent.setVisibility(searching || mArchivedChats ? View.GONE : View.VISIBLE);
         mActivity.findViewById(R.id.claudedroid_drawer_search_end).setVisibility(searching ? View.VISIBLE : View.GONE);
         mActivity.findViewById(R.id.claudedroid_drawer_filters).setVisibility(searching ? View.VISIBLE : View.GONE);
     }
@@ -187,6 +272,10 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
     }
 
     void close() {
+        if (mSide) {
+            mChatWithButtons = null;
+            return;
+        }
         mDrawer.closeDrawer(androidx.core.view.GravityCompat.START);
     }
 
@@ -257,7 +346,7 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
             // The account's initial instead of the gear, as in Settings.
             TextView avatar = new TextView(mActivity);
             avatar.setText(email.substring(0, 1).toUpperCase(java.util.Locale.ROOT));
-            avatar.setTextColor(ClaudedroidTheme.accent(mActivity)); // the circle is a soft one
+            avatar.setTextColor(ClaudedroidTheme.color(mActivity, R.attr.cdText)); // the circle is a soft one
             avatar.setTypeface(Typeface.DEFAULT_BOLD);
             avatar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             avatar.setGravity(Gravity.CENTER);
@@ -276,7 +365,7 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
         mArchivedChats = archived;
         mChatWithButtons = null;
         fill();
-        ((View) mDrawerChats.getParent()).scrollTo(0, 0);
+        scrollToChats();
     }
 
     /** Projects whose whole list of chats the menu shows (the others show the newest few). */
@@ -306,6 +395,7 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
      * message sent, and so do the chats the user did not move: opening one does not move it.
      */
     private void fillChats() {
+        mDoings = ClaudedroidChat.doings();
         mDrawerChats.removeAllViews();
         String query = ClaudedroidText.fold(ClaudedroidText.searchable(mDrawerSearch.getText().toString()));
         String current = mChat.getProject().id;
@@ -375,11 +465,22 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
         }
     }
 
+    /** What the chats were doing when the list was filled. */
+    private String mDoings = "";
+
+    /** Claude started, ended or asked something in a chat, maybe not the one on screen. */
+    void onDoingChanged() {
+        if (!isOpen() || mDoings.equals(ClaudedroidChat.doings())) return;
+        if (mSide) fill(); // sharing the chat comes with its first message
+        else fillChats();
+    }
+
     private void addHeader(String title) {
         TextView header = newText(12, R.attr.cdTextSecondary);
         header.setText(title);
         header.setTypeface(Typeface.DEFAULT_BOLD);
         header.setAllCaps(true);
+        ClaudedroidViews.heading(header);
         header.setPadding(dp(20), dp(mDrawerChats.getChildCount() == 0 ? 6 : 16), dp(20), dp(4));
         mDrawerChats.addView(header);
     }
@@ -396,9 +497,16 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
             text = text == null ? where : where.append(" · ").append(text);
         }
         if (chat.pinned && text == null) text = projectName(chat.projectId); // it is not under its project
+        ClaudedroidChat.Doing doing = ClaudedroidChat.doing(chat);
+        if (doing != ClaudedroidChat.Doing.NOTHING) {
+            android.text.SpannableStringBuilder now = new android.text.SpannableStringBuilder(getString(doing == ClaudedroidChat.Doing.WAITING
+                ? R.string.claudedroid_doing_waiting : R.string.claudedroid_doing_working));
+            now.setSpan(new android.text.style.ForegroundColorSpan(ClaudedroidTheme.accent(mActivity)), 0, now.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text = text == null ? now : now.append(" · ").append(text);
+        }
         boolean buttons = chat.file.equals(mChatWithButtons);
         View row = drawerRow(0, chat.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : chat.title, text,
-            () -> openChat(chat, query));
+            () -> openChat(chat, query.isEmpty() ? "" : mDrawerSearch.getText().toString().trim()));
         row.setOnLongClickListener(v -> {
             mChatWithButtons = buttons ? null : chat.file;
             fillChats();
@@ -479,15 +587,14 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
                 : chat.archived ? R.string.claudedroid_unarchived : R.string.claudedroid_archived_now, Toast.LENGTH_SHORT).show();
             fill(); // with the number of archived ones
         };
-        if (mChat.isOpen(chat) && !chat.archived) ClaudedroidChatActivity.confirmTasksEnd(mActivity, change);
-        else change.run();
+        ClaudedroidChatActivity.confirmTasksEnd(mActivity, !chat.archived && ClaudedroidChat.doing(chat) != ClaudedroidChat.Doing.NOTHING, change);
     }
 
     private void deleteChat(ClaudedroidChats.Saved chat) {
         if (isAnswering(chat)) return;
         new AlertDialog.Builder(mActivity)
             .setMessage(getString(R.string.claudedroid_history_delete_confirm)
-                + (mChat.isOpen(chat) && mChat.hasTasks() ? "\n\n" + getString(R.string.claudedroid_tasks_end) : ""))
+                + (ClaudedroidChat.doing(chat) != ClaudedroidChat.Doing.NOTHING ? "\n\n" + getString(R.string.claudedroid_tasks_end) : ""))
             .setPositiveButton(R.string.claudedroid_history_delete, (d, w) -> {
                 if (isAnswering(chat)) return; // since the question
                 mChat.delete(chat);
@@ -498,9 +605,9 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
             .show();
     }
 
-    /** Claude is answering in this chat: it cannot leave the screen (a message says so). */
+    /** Claude is answering in this chat: it cannot be archived or deleted (a message says so). */
     private boolean isAnswering(ClaudedroidChats.Saved chat) {
-        if (!mChat.isOpen(chat) || !mChat.isBusy()) return false;
+        if (!ClaudedroidChat.isAnswering(chat)) return false;
         Toast.makeText(mActivity, R.string.claudedroid_chat_answering, Toast.LENGTH_LONG).show();
         return true;
     }
@@ -528,15 +635,17 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
     }
 
     /** Opens a chat of any project. From a search, at the first message with the searched words. */
-    private void openChat(ClaudedroidChats.Saved chat, String query) {
+    /** @param words looked for in the list: the chat opens where it has them. */
+    private void openChat(ClaudedroidChats.Saved chat, String words) {
         close();
-        if (mChat.isOpen(chat)) mActivity.mMessages.showMatch(query); // already here
-        else ClaudedroidChatActivity.confirmTasksEnd(mActivity, () -> {
-            String error = mChat.openChat(chat);
-            if ("busy".equals(error)) Toast.makeText(mActivity, R.string.claudedroid_history_busy, Toast.LENGTH_LONG).show();
-            else if (error != null) Toast.makeText(mActivity, R.string.claudedroid_history_unreadable, Toast.LENGTH_LONG).show();
-            else mActivity.mMessages.showMatch(query);
-        });
+        if (!mChat.isOpen(chat)) {
+            if (ClaudedroidChatActivity.waitsForCopy(mActivity)) return;
+            if (mChat.openChat(chat) != null) {
+                Toast.makeText(mActivity, R.string.claudedroid_history_unreadable, Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
+        if (!words.isEmpty()) mActivity.mSearch.open(words);
     }
 
     /**
@@ -621,7 +730,7 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
     }
 
     boolean isOpen() {
-        return mDrawer.isDrawerOpen(androidx.core.view.GravityCompat.START);
+        return mSide ? mSideBox.getVisibility() == View.VISIBLE : mDrawer.isDrawerOpen(androidx.core.view.GravityCompat.START);
     }
 
     /** Back: from the search or the archived chats to the whole menu, and from there to the chat. False when it was closed. */
@@ -629,6 +738,7 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
         if (!isOpen()) return false;
         if (isSearchingChats()) endSearch();
         else if (mArchivedChats) showArchivedChats(false);
+        else if (mSide) return false;
         else close();
         return true;
     }

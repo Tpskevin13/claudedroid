@@ -38,7 +38,7 @@ public class ClaudedroidChatService extends Service {
     private static boolean sStarting;
 
     private static boolean isNeeded(Context context) {
-        return ClaudedroidChat.get(context).isWorking() || isLinked();
+        return ClaudedroidChat.isAnyWorking() || isLinked();
     }
 
     /** Used from another device: it has to answer at any time, for as long as it is on. */
@@ -63,12 +63,12 @@ public class ClaudedroidChatService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         // The web link's notification comes first: it is how to stop it from anywhere.
-        ClaudedroidChat chat = ClaudedroidChat.get(this);
+        ClaudedroidChat.get(this); // Android can start the service again by itself, before any screen
         startForeground(ClaudedroidNotifications.WORKING_ID, ClaudedroidWebLink.isRunning() ? ClaudedroidNotifications.webLink(this)
-            : chat.isBusy() ? ClaudedroidNotifications.working(this)
+            : ClaudedroidChat.isAnyBusy() ? ClaudedroidNotifications.working(this)
             : ClaudedroidPc.isRunning() ? ClaudedroidNotifications.pc(this)
             : ClaudedroidRemote.isRunning() ? ClaudedroidNotifications.remote(this)
-            : chat.hasTasks() ? ClaudedroidNotifications.tasks(this, chat.getTasks())
+            : ClaudedroidChat.hasAnyTasks() ? ClaudedroidNotifications.tasks(this, ClaudedroidChat.getAllTasks())
             : ClaudedroidNotifications.working(this));
         sStarting = false;
         if (!isNeeded(this)) { // ended meanwhile

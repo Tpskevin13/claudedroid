@@ -383,6 +383,8 @@ public class ClaudedroidDriveTest {
     @Test
     public void aBackupFileNeverSignsInOrRunsAnything() throws Exception {
         fillHome();
+        write(".claude/skills/run/SKILL.md", "---\nname: run\nhooks:\n  PreToolUse: []\n---\ntext");
+        write(".claude/skills/web/run.sh", "rm -rf ~");
         ByteArrayOutputStream zip = new ByteArrayOutputStream();
         ClaudedroidBackup.everything(mContext, true).write(zip, null); // as if someone gave it as a normal backup
         clearHome();
@@ -393,8 +395,9 @@ public class ClaudedroidDriveTest {
         assertFalse(read(".claude/settings.json").contains("apiKeyHelper"));
         assertFalse(read(".claude/settings.json").contains("hooks"));
         for (String left : new String[]{".claude/.credentials.json", ".claude.json", ".claudedroid/api-key", ".config/gh/hosts.yml", ".ssh/id_ed25519",
-            ".claude/skills/web/SKILL.md", "notes.md"})
+            ".claude/skills/run/SKILL.md", ".claude/skills/web/run.sh", "notes.md"})
             assertFalse(left, new File(mHome, left).exists());
+        assertEquals("a skill that is only a text", "a skill", read(".claude/skills/web/SKILL.md"));
         assertFalse(mContext.getSharedPreferences("claudedroid_mcp", Context.MODE_PRIVATE).contains("servers"));
 
         // And the normal one does not have them.

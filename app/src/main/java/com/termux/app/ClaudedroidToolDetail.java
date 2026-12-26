@@ -123,7 +123,7 @@ final class ClaudedroidToolDetail {
     }
 
     static int removed(Activity activity) {
-        return light(activity) ? 0xFFCF222E : 0xFFF85149;
+        return light(activity) ? 0xFFCF222E : 0xFFFF7B72;
     }
 
     static int added(Activity activity) {

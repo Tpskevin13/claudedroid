@@ -173,6 +173,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
         super.onResume();
         if (mChat == null) return;
         ClaudedroidSecurity.onResume(this);
+        mChat = ClaudedroidChat.get(this); // it can have changed from another screen
         mChat.setListener(this);
         render();
     }
@@ -221,7 +222,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
 
     private void send() {
         String text = mInput.getText().toString().trim();
-        if (text.isEmpty() || ClaudedroidChatActivity.waitsForCopy(this)) return;
+        if (text.isEmpty() || ClaudedroidChatActivity.waitsForCopy(this) || ClaudedroidChatActivity.waitsForOthers(this, mChat)) return;
         mVoice.cancel();
         mChat.sendOrQueue(text, new ArrayList<>(), new ArrayList<>());
         mInput.setText("");
@@ -282,7 +283,10 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
     @Override public void onItemAdded(ClaudedroidChat.Item item) { scheduleRender(); }
     @Override public void onItemChanged(ClaudedroidChat.Item item) { scheduleRender(); }
     @Override public void onBusyChanged(boolean busy) { scheduleRender(); }
-    @Override public void onCleared() { scheduleRender(); }
+    @Override public void onCleared(ClaudedroidChat chat) {
+        mChat = chat;
+        scheduleRender();
+    }
     @Override public void onModelsChanged() {}
     @Override public void onStatusChanged() { scheduleRender(); }
     @Override public void onActivityChanged() { scheduleRender(); }
@@ -459,7 +463,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
     }
 
     private TextView button(String label, boolean primary, View.OnClickListener listener) {
-        TextView button = text(14, primary ? 0xFFFFFFFF : 0xFFF2EFE9);
+        TextView button = text(14, primary ? androidx.core.content.ContextCompat.getColor(this, R.color.claudedroid_on_orange) : 0xFFF2EFE9);
         button.setText(label);
         button.setTypeface(Typeface.DEFAULT_BOLD);
         button.setGravity(Gravity.CENTER);

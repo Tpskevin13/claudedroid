@@ -30,16 +30,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Claudedroid: the chat with Claude Code. Runs "claude -p" in stream-json mode (the same protocol
  * the Claude Agent SDK uses) and turns its JSON lines into chat items. Permission requests arrive
  * as "can_use_tool" control requests and are answered with the chat's Allow / Deny buttons.
  *
- * It is a singleton, so the conversation survives the screen being closed or recreated. The
- * visible items are saved to ~/.claudedroid/chat.json and the Claude Code session id is used with
- * --resume, so the chat also continues after the app is restarted.
+ * The one on screen is {@link #get}: it survives the screen being closed or recreated. When another
+ * chat takes its place while it is working, it goes on apart, with its own Claude Code, until it
+ * ends. The visible items are saved to ~/.claudedroid/chat.json and the Claude Code session id is
+ * used with --resume, so the chat also continues after the app is restarted.
  *
  * Everything except the process I/O runs on the main thread.
  */
@@ -84,6 +84,10 @@ final class ClaudedroidChat {
         String toolInput;
         String output;
         boolean toolError;
+        /** TOOL: what it did to the files, also the ones a subagent changed. */
+        final List<ClaudedroidChanges.Change> changes = new ArrayList<>();
+        /** TOOL: the user undid what it changed. */
+        boolean undone;
         /**
          * The message's uuid in Claude Code's session. USER: to undo the file changes made after it
          * (rewind_files). USER and ASSISTANT: where a copy of the chat ends.
@@ -112,7 +116,7 @@ final class ClaudedroidChat {
 
         /** PERMISSION: there is more to read than its text (what is written in a file, other fields). */
         boolean hasMore() {
-            if (input == null || isPlan() || isQuestion() || input.has("x") || input.has("x1")) return false;
+            if (input == null || isPlan() || isQuestion() || !partial && ClaudedroidToolText.describeNumbers(input) != null) return false;
             int fields = 0;
             for (java.util.Iterator<String> keys = input.keys(); keys.hasNext(); )
                 if (!SMALL_FIELDS.contains(keys.next())) fields++;
@@ -129,7 +133,8 @@ final class ClaudedroidChat {
         void onItemAdded(Item item);
         void onItemChanged(Item item);
         void onBusyChanged(boolean busy);
-        void onCleared();
+        /** Another chat is on screen (maybe in another object), or this one was emptied: it is drawn from the start. */
+        void onCleared(ClaudedroidChat chat);
         /** Claude Code sent its list of models. */
         void onModelsChanged();
         /** The mode, model or effort changed elsewhere (the web link). */
@@ -217,19 +222,34 @@ final class ClaudedroidChat {
     static final String PREFS = "claudedroid";
     private static final String KEY_DEFAULT_MODE = "default_mode";
 
+    /** The chat on screen. */
     private static volatile ClaudedroidChat sInstance;
+    /** The ones that work while another one is on screen, and those that have just ended. Changed on the main thread only. */
+    private static final List<ClaudedroidChat> sApart = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** Each chat that works is a Claude Code, with its own memory. */
+    private static final int MAX_WORKING = 3;
+    /**
+     * How long a chat apart keeps its Claude Code once it is done: when a command ends in the
+     * background, Claude goes on by itself a moment later.
+     */
+    private static final long APART_END_MS = 30_000;
+    private static int sNextId;
 
+    /** Which chat it is, while the app runs. */
+    final int id = ++sNextId;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     /** Writes to claude's stdin off the main thread, in order. */
-    private final ExecutorService mWriter = Executors.newSingleThreadExecutor();
+    private final ExecutorService mWriter = newWriter();
     private final List<Item> mItems = new ArrayList<>();
     private final Set<String> mStreamedMessages = new HashSet<>();
     private final ArrayDeque<String> mStderrTail = new ArrayDeque<>();
 
     private Context mContext;
     private Listener mListener;
-    /** Goes up with every change to the visible chat: the web link waits for it. */
-    private volatile long mVersion;
+    /** Goes up with every change to the chat on screen, whichever it is: the web link waits for it. */
+    private static volatile long sVersion;
+    /** Where a chat that is apart is saved: null when it is the open one of its project. */
+    @Nullable private File mOwnFile;
     /** The project this chat belongs to: Claude works in its folder. */
     private ClaudedroidProjects.Project mProject;
     private Process mProcess;
@@ -302,16 +322,31 @@ final class ClaudedroidChat {
     /** Thinking item receiving streamed text, or null. */
     private Item mThinking;
 
+    /** The chat on screen. Another one can take its place: it is asked for each time. */
     static synchronized ClaudedroidChat get(Context context) {
         if (sInstance == null) {
-            sInstance = new ClaudedroidChat();
-            sInstance.mContext = context.getApplicationContext();
-            sInstance.mProject = ClaudedroidProjects.current(context);
+            sInstance = create(context.getApplicationContext(), ClaudedroidProjects.current(context));
             ClaudedroidProjects.writeCurrentDir(sInstance.mProject);
             sInstance.load();
             ClaudedroidDiagnostics.findCut(sInstance.mContext);
         }
         return sInstance;
+    }
+
+    private static ClaudedroidChat create(Context app, ClaudedroidProjects.Project project) {
+        ClaudedroidChat chat = new ClaudedroidChat();
+        chat.mContext = app;
+        chat.mProject = project;
+        chat.mMode = chat.defaultModeIndex();
+        return chat;
+    }
+
+    /** A thread for each chat, that ends when it has nothing to write: chats come and go. */
+    private static ExecutorService newWriter() {
+        java.util.concurrent.ThreadPoolExecutor writer = new java.util.concurrent.ThreadPoolExecutor(1, 1, 30,
+            java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>());
+        writer.allowCoreThreadTimeOut(true);
+        return writer;
     }
 
     /** The app's context once the chat exists (the phone server needs it), or null. */
@@ -324,22 +359,276 @@ final class ClaudedroidChat {
     List<Item> getItems() { return mItems; }
     ClaudedroidProjects.Project getProject() { return mProject; }
 
+    // ---------------------------------------------------------------- several chats at once
+
+    /** The chat on screen and the ones that go on apart. */
+    private static List<ClaudedroidChat> all() {
+        List<ClaudedroidChat> all = new ArrayList<>(sApart);
+        if (sInstance != null) all.add(0, sInstance);
+        return all;
+    }
+
+    /** The ones that work while another one is on screen, the first that left it first. */
+    static List<ClaudedroidChat> getApart() {
+        List<ClaudedroidChat> working = new ArrayList<>();
+        for (ClaudedroidChat chat : sApart) if (chat.isWorking()) working.add(chat);
+        return working;
+    }
+
+    /** What every chat is doing: it changes when the lists have something else to show. */
+    static String doings() {
+        StringBuilder doings = new StringBuilder();
+        for (ClaudedroidChat chat : all()) doings.append(chat.id).append(chat.getDoing()).append(' ');
+        return doings.toString();
+    }
+
+    /** What a chat of the lists is doing now. */
+    enum Doing { NOTHING, WORKING, WAITING }
+
+    Doing getDoing() {
+        return !isWorking() ? Doing.NOTHING : isWaitingForUser() ? Doing.WAITING : Doing.WORKING;
+    }
+
+    static Doing doing(ClaudedroidChats.Saved chat) {
+        ClaudedroidChat live = live(chat.file);
+        return live == null ? Doing.NOTHING : live.getDoing();
+    }
+
+    /** The chat of a file, when it is on screen or apart: what its file says is older than what it knows. */
+    @Nullable
+    private static ClaudedroidChat live(File file) {
+        for (ClaudedroidChat chat : all()) if (chat.getChatFile().equals(file)) return chat;
+        return null;
+    }
+
+    @Nullable
+    private static ClaudedroidChat apart(File file) {
+        ClaudedroidChat live = live(file);
+        return live == sInstance ? null : live;
+    }
+
+    /** Claude is answering in this chat of the lists. */
+    static boolean isAnswering(ClaudedroidChats.Saved chat) {
+        ClaudedroidChat live = live(chat.file);
+        return live != null && live.mBusy;
+    }
+
+    static boolean isAnyBusy() {
+        for (ClaudedroidChat chat : all()) if (chat.mBusy) return true;
+        return false;
+    }
+
+    /** Claude is answering in a chat of this project: its files can change at any moment. */
+    static boolean isBusyIn(String projectId) {
+        for (ClaudedroidChat chat : all()) if (chat.mBusy && chat.mProject.id.equals(projectId)) return true;
+        return false;
+    }
+
+    static boolean isAnyWorking() {
+        for (ClaudedroidChat chat : all()) if (chat.isWorking()) return true;
+        return false;
+    }
+
+    static boolean hasAnyTasks() {
+        for (ClaudedroidChat chat : all()) if (chat.hasTasks()) return true;
+        return false;
+    }
+
+    static boolean hasTasksIn(String projectId) {
+        for (ClaudedroidChat chat : all()) if (chat.hasTasks() && chat.mProject.id.equals(projectId)) return true;
+        return false;
+    }
+
+    static boolean isWorking(int id) {
+        for (ClaudedroidChat chat : all()) if (chat.id == id) return chat.isWorking();
+        return false;
+    }
+
+    /** What runs in the background, in every chat. */
+    static List<Task> getAllTasks() {
+        List<Task> tasks = new ArrayList<>();
+        for (ClaudedroidChat chat : all()) tasks.addAll(chat.getTasks());
+        return tasks;
+    }
+
+    /** How many chats Claude is answering in. */
+    static int countBusy() {
+        int count = 0;
+        for (ClaudedroidChat chat : all()) if (chat.mBusy) count++;
+        return count;
+    }
+
+    /** How many can work at the same time in this phone: one less when it has little memory. */
+    static int maxWorking(Context context) {
+        android.app.ActivityManager.MemoryInfo memory = new android.app.ActivityManager.MemoryInfo();
+        ((android.app.ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(memory);
+        return memory.totalMem > 0 && memory.totalMem < 3L << 30 ? MAX_WORKING - 1 : MAX_WORKING;
+    }
+
+    /** There are already as many chats working as the phone can take: a message has to wait. */
+    boolean isFull() {
+        if (isWorking()) return false;
+        int working = 0;
+        for (ClaudedroidChat chat : all()) if (chat.isWorking()) working++;
+        return working >= maxWorking(mContext);
+    }
+
+    /** What {@link #isFull} means, for the user. */
+    static String fullText(Context context) {
+        return ClaudedroidLocale.getString(context, com.termux.R.string.claudedroid_apart_full, maxWorking(context));
+    }
+
     /**
-     * Opens the chat of another project. Not while Claude is answering (returns false then):
-     * the answer would be lost.
+     * This chat takes the place of the one on screen. That one goes on apart if it is working; if it
+     * is not, it is over: what happens to it from then on is not saved.
      */
-    boolean switchProject(ClaudedroidProjects.Project project) {
-        if (project.id.equals(mProject.id)) return true;
-        if (mBusy) return false;
+    private void takeScreen() {
+        ClaudedroidChat before = sInstance;
+        if (before == this) return;
+        boolean working = before.isWorking();
+        sApart.remove(this);
+        if (working) sApart.add(before);
+        sInstance = this;
+        mHandler.removeCallbacks(mEndApart);
+        mListener = before.mListener;
+        before.mListener = null;
+        if (working) before.notifyPermissions(true); // what it waits for can be answered from there
+        else before.stopProcess();
+    }
+
+    /** An empty chat on screen, where this one was: with the same object, unless this one goes on apart. */
+    private ClaudedroidChat emptyIn(ClaudedroidProjects.Project project) {
+        if (isWorking()) {
+            ClaudedroidChat next = create(mContext, project);
+            next.takeScreen();
+            return next;
+        }
         stopProcess();
-        save();
         forget();
         mProject = project;
+        return this;
+    }
+
+    /** Leaving the place of its project's open chat: it is kept with the others, and it goes on being saved there if it works. */
+    private void leavePlace(@Nullable File leaving) {
+        File kept = keep(leaving);
+        if (isWorking()) mOwnFile = kept != null ? kept : ClaudedroidChats.newFile(ClaudedroidProjects.getHistoryDirectory(mProject.id));
+    }
+
+    private final Runnable mEndApart = this::endApart;
+
+    /** A chat apart has nothing else to do: from now on it is only its file, like the others. */
+    private void endApart() {
+        if (isWorking() || !sApart.contains(this)) return;
+        close();
+        sInstance.statusChanged();
+    }
+
+    /** A chat apart ends, with what it had in the background. */
+    private void close() {
+        stopProcess();
+        save();
+        sApart.remove(this);
+        mHandler.removeCallbacks(mEndApart);
+        if (mItems.isEmpty() && mOwnFile != null) {
+            ClaudedroidChats.flush();
+            //noinspection ResultOfMethodCallIgnored
+            mOwnFile.delete();
+        }
+    }
+
+    /**
+     * A project is about to be removed: what Claude left running in its chats ends, and another
+     * project's chat is on screen. False while Claude is answering in one of them.
+     */
+    static boolean leaveProject(Context context, String projectId, ClaudedroidProjects.Project next) {
+        if (isBusyIn(projectId)) return false;
+        for (ClaudedroidChat chat : new ArrayList<>(sApart)) if (chat.mProject.id.equals(projectId)) chat.close();
+        ClaudedroidChat chat = get(context);
+        if (!chat.mProject.id.equals(projectId)) return true;
+        chat.stopProcess();
+        chat.switchProject(next);
+        return true;
+    }
+
+    /**
+     * The chat a notification is about, wherever it is now. One that is only a file is opened
+     * apart, so what is on screen does not change. Null when it is gone.
+     *
+     * @param shortcut its {@link #stableId}
+     */
+    @Nullable
+    static ClaudedroidChat find(Context context, @Nullable String projectId, @Nullable String shortcut) {
+        ClaudedroidChat front = get(context);
+        if (shortcut == null) return front;
+        for (ClaudedroidChat chat : all()) if (shortcut.equals(chat.mShortcut)) return chat;
+        ClaudedroidProjects.Project project = projectId == null || sRestoring ? null : front.findProject(projectId);
+        if (project == null) return null;
+        for (boolean archived : new boolean[]{false, true})
+            for (ClaudedroidChats.Saved saved : front.getChats(projectId, archived)) {
+                if (!shortcut.equals(saved.shortcut)) continue;
+                boolean open = saved.file.equals(ClaudedroidProjects.getChatFile(projectId));
+                File file = saved.file;
+                if (archived && !open) file = ClaudedroidChats.moveTo(file, ClaudedroidProjects.getHistoryDirectory(projectId)); // it is going to have a message
+                if (file == null) return null;
+                ClaudedroidChat chat = create(front.mContext, project);
+                chat.mOwnFile = open ? null : file;
+                chat.load();
+                sApart.add(chat);
+                chat.mHandler.postDelayed(chat.mEndApart, APART_END_MS); // if the message cannot be sent
+                return chat;
+            }
+        return null;
+    }
+
+    /** A name for this chat that does not change with its file, for the notifications and the icons that open it. */
+    String stableId() {
+        if (mShortcut == null) {
+            mShortcut = UUID.randomUUID().toString();
+            save();
+        }
+        return mShortcut;
+    }
+
+    /** Null when nothing had to be told about this chat yet. */
+    @Nullable String getStableId() { return mShortcut; }
+
+    /** The answer to a permission's notification. */
+    static void answerAny(String requestId, boolean allow) {
+        for (ClaudedroidChat chat : all()) chat.answerPermission(requestId, allow);
+    }
+
+    /** The notification's Stop button: everything left in the background, in every chat. */
+    static void stopAllTasks() {
+        for (ClaudedroidChat chat : all()) chat.stopTasks();
+    }
+
+    /** Phone control was turned off: whoever was using it stops. */
+    static void stopPhone() {
+        for (ClaudedroidChat chat : all()) if (chat.mUsedPhone) chat.interrupt();
+    }
+
+    /** Claude used the phone in this answer. */
+    private boolean mUsedPhone;
+
+    /** Opens the chat of another project. This one goes on by itself if Claude is working in it. */
+    void switchProject(ClaudedroidProjects.Project project) {
+        if (this != sInstance) {
+            sInstance.switchProject(project);
+            return;
+        }
+        if (sRestoring || project.id.equals(mProject.id)) return;
+        save(); // it is still the open one of its project
+        ClaudedroidChat next = apart(ClaudedroidProjects.getChatFile(project.id));
+        if (next != null) {
+            next.takeScreen();
+        } else {
+            next = emptyIn(project);
+            next.load();
+        }
         ClaudedroidProjects.setCurrent(mContext, project.id);
         ClaudedroidProjects.writeCurrentDir(project);
-        load();
-        chatReplaced();
-        return true;
+        next.chatReplaced();
     }
 
     /** Nothing of the open chat stays in memory: another one, or an empty one, takes its place. */
@@ -366,9 +655,18 @@ final class ClaudedroidChat {
 
     /** Another chat is open: the screens draw it from the start. */
     private void chatReplaced() {
-        mVersion++;
-        if (mListener != null) mListener.onCleared();
+        long version = changed();
+        for (Item item : mItems) item.changed = version;
+        if (mListener != null) {
+            ClaudedroidNotifications.cancelChat(mContext, this);
+            mListener.onCleared(this);
+        }
         ClaudedroidWidget.changed(mContext);
+    }
+
+    /** Something of this chat changed. The web link only shows the one on screen: the others do not wake it. */
+    private long changed() {
+        return this == sInstance ? ++sVersion : sVersion;
     }
 
     /**
@@ -379,8 +677,10 @@ final class ClaudedroidChat {
     static void reload(Context context) {
         ClaudedroidChat chat = sInstance;
         if (chat == null) return;
-        chat.mRestoring = false;
+        sRestoring = true; // also when it was not asked before: nothing is saved
+        for (ClaudedroidChat other : new ArrayList<>(sApart)) other.close();
         chat.stopProcess();
+        sRestoring = false;
         chat.forget();
         ClaudedroidModels.forget();
         chat.mProject = ClaudedroidProjects.current(context);
@@ -389,25 +689,39 @@ final class ClaudedroidChat {
         chat.chatReplaced();
     }
 
-    /** Before a copy replaces Claude Code's files: it ends (with what it had in the background). False while it answers. */
-    boolean stopToRestore() {
-        if (mBusy) return false;
-        stopProcess();
-        mRestoring = true;
+    /** Before a copy replaces Claude Code's files: it ends (with what it had in the background). False while it answers in some chat. */
+    static boolean stopToRestore(Context context) {
+        if (isAnyBusy()) return false;
+        for (ClaudedroidChat chat : new ArrayList<>(sApart)) chat.close();
+        get(context).stopProcess();
+        ClaudedroidChats.flush();
+        sRestoring = true;
         return true;
     }
 
     /** From {@link #stopToRestore} to {@link #reload} or {@link #restoreCancelled}. */
-    private boolean mRestoring;
+    private static volatile boolean sRestoring;
 
-    /** The chats are being replaced by a copy's: a message sent now would be lost with them. */
-    boolean isRestoring() { return mRestoring; }
+    /** The chats are being replaced by a copy's: a message sent now would be lost with them, and what is saved would replace them. */
+    static boolean isRestoring() { return sRestoring; }
 
     /** Nothing was replaced: the chat goes on as it was. */
-    void restoreCancelled() { mRestoring = false; }
+    static void restoreCancelled() {
+        sRestoring = false;
+        if (sInstance != null) sInstance.save(); // what changed meanwhile
+    }
 
-    /** The account or a setting changed: the next message starts Claude Code again. */
-    void restart() {
+    /** The account or a setting changed: the next message of each chat starts Claude Code again. */
+    static void restart() {
+        for (ClaudedroidChat chat : all()) chat.restartThis();
+    }
+
+    /** The same, for a project's settings. */
+    static void restartIn(String projectId) {
+        for (ClaudedroidChat chat : all()) if (chat.mProject.id.equals(projectId)) chat.restartThis();
+    }
+
+    private void restartThis() {
         // Not now while it works: that would cut the answer, or the commands left running.
         if (isWorking()) mRestartPending = true;
         else stopProcess();
@@ -421,8 +735,10 @@ final class ClaudedroidChat {
     boolean isWorking() { return mBusy || hasTasks(); }
 
     /** The permission mode new chats start in (Settings > Account), "default" (Ask) unless changed. */
-    String getDefaultMode() {
-        String mode = mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_DEFAULT_MODE, MODES[0]);
+    String getDefaultMode() { return getDefaultMode(mContext); }
+
+    static String getDefaultMode(Context context) {
+        String mode = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_DEFAULT_MODE, MODES[0]);
         return java.util.Arrays.asList(MODES).contains(mode) ? mode : MODES[0];
     }
 
@@ -459,20 +775,21 @@ final class ClaudedroidChat {
         if (model.equals(ClaudedroidModels.getChosen(mContext))) return;
         ClaudedroidModels.setChosen(mContext, model);
         settingsChanged();
+        for (ClaudedroidChat chat : sApart) if (chat != this) chat.restartThis(); // they end their answer with the one they had
         if (mProcess == null) return;
         if (!"default".equals(model)) {
             try {
                 sendControlRequest(new JSONObject().put("model", model), "set_model");
             } catch (JSONException ignored) {}
         } else {
-            restart();
+            restartThis();
         }
     }
 
     /** The chat screen while it is visible, or null: then replies and permission requests are notified. */
     void setListener(@Nullable Listener listener) {
         mListener = listener;
-        if (listener != null) ClaudedroidNotifications.cancelChat(mContext);
+        if (listener != null) ClaudedroidNotifications.cancelChat(mContext, this);
     }
 
     /**
@@ -519,7 +836,7 @@ final class ClaudedroidChat {
     }
 
     private void activityChanged() {
-        mVersion++;
+        changed();
         if (mListener != null) mListener.onActivityChanged();
         ClaudedroidWidget.changed(mContext);
     }
@@ -582,7 +899,7 @@ final class ClaudedroidChat {
     }
 
     private void statusChanged() {
-        mVersion++;
+        changed();
         if (mListener != null) mListener.onStatusChanged();
     }
 
@@ -595,9 +912,18 @@ final class ClaudedroidChat {
     }
 
     private void workChanged() {
-        ClaudedroidDiagnostics.setBusy(mContext, isWorking());
+        ClaudedroidDiagnostics.setBusy(mContext, isAnyWorking());
         // Keeps the app alive while something runs, even with the screen off.
         ClaudedroidChatService.update(mContext);
+        doingChanged();
+        if (!sApart.contains(this)) return;
+        mHandler.removeCallbacks(mEndApart);
+        if (!isWorking()) mHandler.postDelayed(mEndApart, APART_END_MS);
+    }
+
+    /** The one on screen tells what the others are doing. */
+    private void doingChanged() {
+        if (sApart.contains(this)) sInstance.statusChanged();
     }
 
     /** A new chat: nothing of the old one's status is kept. */
@@ -682,7 +1008,14 @@ final class ClaudedroidChat {
         try {
             JSONObject request = new JSONObject().put("user_message_id", message.uuid);
             if (dryRun) request.put("dry_run", true);
-            sendControlRequest(request, "rewind_files", reply);
+            sendControlRequest(request, "rewind_files", (response, error) -> {
+                if (!dryRun && response != null && response.optBoolean("canRewind", true)) {
+                    int from = mItems.indexOf(message);
+                    for (int i = from; from >= 0 && i < mItems.size(); i++) mItems.get(i).undone = true;
+                    save();
+                }
+                reply.on(response, error);
+            });
         } catch (JSONException e) {
             return false;
         }
@@ -697,12 +1030,13 @@ final class ClaudedroidChat {
      * False when it did not reach Claude (the chat says why).
      */
     boolean send(String text, List<String> images, List<String> files) {
-        if (mBusy || mRestoring || text.trim().isEmpty() && images.isEmpty() && files.isEmpty()) return false;
+        if (mBusy || sRestoring || text.trim().isEmpty() && images.isEmpty() && files.isEmpty()) return false;
         if (isClear(text) && images.isEmpty() && files.isEmpty()) {
             List<Queued> waiting = getQueue(); // written for the new chat
-            clear();
-            mQueue.addAll(waiting);
-            if (!waiting.isEmpty()) sendQueued(waiting.get(0));
+            mQueue.clear();
+            ClaudedroidChat next = this == sInstance ? clear() : waiting.isEmpty() ? this : clearApart();
+            next.mQueue.addAll(waiting);
+            if (!waiting.isEmpty()) next.sendQueued(waiting.get(0));
             return true;
         }
         mDate = System.currentTimeMillis(); // the chat goes up in the side menu
@@ -713,7 +1047,9 @@ final class ClaudedroidChat {
             stopProcess(); // this message already uses the new account or settings
             if (cut) addItem(new Item(Type.NOTICE, getString(com.termux.R.string.claudedroid_tasks_restarted)));
         }
-        if (mProcess == null && !startProcess()) {
+        boolean full = isFull();
+        if (full || mProcess == null && !startProcess()) {
+            if (full) mStartError = fullText(mContext);
             // The message is kept in the chat, before the reason.
             Item unsent = new Item(Type.USER, text);
             unsent.images.addAll(images);
@@ -722,7 +1058,7 @@ final class ClaudedroidChat {
             String reason = mStartError != null ? mStartError : "";
             addItem(new Item(Type.ERROR, reason));
             save();
-            if (mListener == null) ClaudedroidNotifications.notifyReply(mContext, true, reason);
+            if (mListener == null) ClaudedroidNotifications.notifyReply(mContext, this, true, reason);
             return false;
         }
 
@@ -969,6 +1305,10 @@ final class ClaudedroidChat {
     /** @param always rules to add with an "allow" ("Always allow"), or null. */
     private void respond(Item item, boolean allow, @Nullable JSONObject updatedInput, @Nullable JSONArray always) {
         if (item.permission != PENDING) return;
+        if (!mItems.contains(item)) { // answered in a window opened before this chat was on screen
+            for (ClaudedroidChat chat : all()) if (chat != this && chat.mItems.contains(item)) chat.respond(item, allow, updatedInput, always);
+            return;
+        }
         item.permission = allow ? ALLOWED : DENIED;
         if (allow && item.isPower()) ClaudedroidPower.approve(item.toolName, item.input);
         notifyChanged(item);
@@ -980,6 +1320,7 @@ final class ClaudedroidChat {
         }
         writeAnswer(item, allow, updatedInput, always);
         notifyPermissions(false); // the next one, when there are several
+        doingChanged();
     }
 
     /** What Claude is told when the user says no. */
@@ -1029,14 +1370,37 @@ final class ClaudedroidChat {
 
     /** The mode, model or effort changed: the screen and the web page show it. */
     private void settingsChanged() {
-        mVersion++;
+        changed();
         if (mListener != null) mListener.onSettingsChanged();
     }
 
-    /** New conversation: stops Claude Code and keeps the old one in the history. */
-    void clear() {
-        keep(null);
+    /**
+     * New conversation: the old one is kept with the others, and goes on by itself if Claude is
+     * working in it. Returns the new one, on screen.
+     */
+    ClaudedroidChat clear() {
+        if (this != sInstance) return sInstance.clear();
+        leavePlace(null);
+        if (!isWorking()) {
+            empty();
+            return this;
+        }
+        ClaudedroidChat next = emptyIn(mProject);
+        next.save();
+        next.chatReplaced();
+        return next;
+    }
+
+    /** "/clear" and more messages waited in a chat that is apart now: they go to a new one, apart too. */
+    private ClaudedroidChat clearApart() {
+        if (mOwnFile == null) {
+            keep(null);
+        } else {
+            save();
+            mOwnFile = ClaudedroidChats.newFile(ClaudedroidProjects.getHistoryDirectory(mProject.id));
+        }
         empty();
+        return this;
     }
 
     /** Deletes the open chat, without keeping it in the history. Not while Claude answers (false). */
@@ -1048,7 +1412,7 @@ final class ClaudedroidChat {
 
     private void empty() {
         stopProcess();
-        ClaudedroidNotifications.cancelChat(mContext);
+        ClaudedroidNotifications.cancelChat(mContext, this);
         endTurn(true);
         forget();
         setBusy(false);
@@ -1130,7 +1494,7 @@ final class ClaudedroidChat {
         }
         command.addAll(ClaudedroidRules.claudeArguments(mContext, mProject.id)); // what it may never do in this project
         // Chat panel: the phone's tools (an MCP server inside the app) and the user's MCP servers.
-        command.addAll(ClaudedroidMcp.claudeArguments(mContext));
+        command.addAll(ClaudedroidMcp.claudeArguments(mContext, id));
         command.addAll(sessionArguments());
         command.add(0, "-c");
         ClaudedroidProfile.update(mContext); // the profile in ~/.claude/CLAUDE.md, up to date
@@ -1261,7 +1625,7 @@ final class ClaudedroidChat {
             if (ClaudedroidProcess.wasKilled(process)) ClaudedroidDiagnostics.saveCut(mContext, ClaudedroidDiagnostics.Cut.CLAUDE);
             addItem(new Item(Type.ERROR, message.toString()));
             setBusy(false);
-            if (mListener == null) ClaudedroidNotifications.notifyReply(mContext, true, message.toString());
+            if (mListener == null) ClaudedroidNotifications.notifyReply(mContext, this, true, message.toString());
         }
         save();
     }
@@ -1517,7 +1881,7 @@ final class ClaudedroidChat {
         taskOutput(message.optString("task_id"), (response, error) -> {
             String output = response == null ? "" : ClaudedroidTaskOutput.tail(response.optString("output"));
             if (output.length() > 400) output = "…" + output.substring(output.length() - 400);
-            ClaudedroidNotifications.notifyTaskEnd(mContext, failed, output.isEmpty() ? summary : summary + "\n\n" + output);
+            ClaudedroidNotifications.notifyTaskEnd(mContext, this, failed, output.isEmpty() ? summary : summary + "\n\n" + output);
         });
     }
 
@@ -1533,8 +1897,10 @@ final class ClaudedroidChat {
 
     /** A subagent's message: its tool calls are listed on its line and in its detail view. */
     private void handleSubagent(JSONObject message) {
-        if (!"assistant".equals(message.optString("type"))) return;
         Item agent = findTool(message.optString("parent_tool_use_id"));
+        ClaudedroidChanges.Change change = ClaudedroidChanges.ofResult(message.optJSONObject("tool_use_result"));
+        if (agent != null && change != null) agent.changes.add(change); // also from one that works in the background
+        if (!"assistant".equals(message.optString("type"))) return;
         JSONObject inner = message.optJSONObject("message");
         JSONArray content = inner == null ? null : inner.optJSONArray("content");
         if (agent == null || content == null || agent.output != null) return;
@@ -1635,6 +2001,7 @@ final class ClaudedroidChat {
                 item.tool = ClaudedroidToolText.toolLabel(mContext, block.optString("name"));
                 item.toolUseId = block.optString("id");
                 item.toolInput = input != null ? ClaudedroidToolText.limitInput(input) : null;
+                if (block.optString("name").startsWith(ClaudedroidToolText.PHONE_TOOL)) mUsedPhone = true;
                 addItem(item);
             }
         }
@@ -1687,7 +2054,20 @@ final class ClaudedroidChat {
                 if (todo != null) todo.id = task.optString("id", todo.id);
             }
         }
+        ClaudedroidChanges.Change change = ClaudedroidChanges.ofResult(result);
+        Item changer = change == null ? null : findTool(resultOf(message));
+        if (changer != null && changer.output == null) changer.changes.add(change);
         handleToolResults(message);
+    }
+
+    /** The id of the tool call a message has the result of. */
+    private static String resultOf(@Nullable JSONObject message) {
+        JSONArray content = message == null ? null : message.optJSONArray("content");
+        for (int i = 0; content != null && i < content.length(); i++) {
+            JSONObject block = content.optJSONObject(i);
+            if (block != null && "tool_result".equals(block.optString("type"))) return block.optString("tool_use_id");
+        }
+        return "";
     }
 
     /** What the tools returned (the "user" messages Claude Code sends back): kept for the detail view. */
@@ -1775,6 +2155,7 @@ final class ClaudedroidChat {
                 item.suggestions = suggestions;
             addItem(item);
             notifyPermissions(false);
+            doingChanged();
         } else {
             // Anything else (hooks, MCP) is not supported here: answer so Claude Code does not wait.
             write(new JSONObject()
@@ -1860,7 +2241,7 @@ final class ClaudedroidChat {
         String text = reply != null ? reply.text.toString().trim()
             : ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_notification_reply_done);
         if (text.length() > 600) text = text.substring(0, 600) + "…";
-        ClaudedroidNotifications.notifyReply(mContext, reply != null && reply.type == Type.ERROR, text);
+        ClaudedroidNotifications.notifyReply(mContext, this, reply != null && reply.type == Type.ERROR, text);
     }
 
     /** Permission requests left unanswered no longer matter (the turn ended, or Claude Code closed). */
@@ -1871,7 +2252,8 @@ final class ClaudedroidChat {
                 writeAnswer(item, false, null, null); // in case it still waits
                 notifyChanged(item);
             }
-        ClaudedroidNotifications.cancelPermission(mContext);
+        ClaudedroidNotifications.cancelPermission(mContext, mShortcut);
+        doingChanged();
     }
 
     /** Claude Code no longer waits for this answer (the turn was stopped). */
@@ -1881,6 +2263,7 @@ final class ClaudedroidChat {
         item.permission = DENIED;
         notifyChanged(item);
         notifyPermissions(true);
+        doingChanged();
     }
 
     /**
@@ -1895,26 +2278,26 @@ final class ClaudedroidChat {
             String title = getString(item.isQuestion() ? com.termux.R.string.claudedroid_chat_question
                 : item.isPlan() ? com.termux.R.string.claudedroid_chat_plan_title : com.termux.R.string.claudedroid_chat_permission, item.tool);
             // A question is answered in the app (it has options), and so is what does not show whole.
-            ClaudedroidNotifications.notifyPermission(mContext, item.requestId, title,
+            ClaudedroidNotifications.notifyPermission(mContext, this, item.requestId, title,
                 item.isPlan() && item.input != null ? item.input.optString("plan") : item.text.toString(),
                 !item.isQuestion() && !item.isPower() && !item.partial && (item.isPlan() || ClaudedroidToolText.isShownWhole(item.text)), silent);
             return;
         }
-        ClaudedroidNotifications.cancelPermission(mContext);
+        ClaudedroidNotifications.cancelPermission(mContext, mShortcut);
     }
 
     // ---------------------------------------------------------------- items
 
     private void addItem(Item item) {
         mItems.add(item);
-        item.changed = ++mVersion;
+        item.changed = changed();
         if (mListener != null) mListener.onItemAdded(item);
         ClaudedroidWidget.changed(mContext);
         saveSoon();
     }
 
     private void notifyChanged(Item item) {
-        item.changed = ++mVersion;
+        item.changed = changed();
         if (mListener != null) mListener.onItemChanged(item);
         ClaudedroidWidget.changed(mContext);
         saveSoon();
@@ -1923,7 +2306,8 @@ final class ClaudedroidChat {
     private void setBusy(boolean busy) {
         if (mBusy == busy) return;
         mBusy = busy;
-        mVersion++;
+        if (busy) mUsedPhone = false;
+        changed();
         workChanged();
         if (mListener != null) mListener.onBusyChanged(busy);
         ClaudedroidWidget.changed(mContext);
@@ -1932,7 +2316,7 @@ final class ClaudedroidChat {
 
     // ---------------------------------------------------------------- web link
 
-    long getVersion() { return mVersion; }
+    static long getVersion() { return sVersion; }
 
     /** The pending permission card with this request id, or null. */
     @Nullable Item findPermission(String requestId) {
@@ -1958,10 +2342,10 @@ final class ClaudedroidChat {
 
     /**
      * Opens a chat of any project: its open one ("open") or an earlier one (its file name).
-     * Returns null when done, or why not: "busy" while Claude answers, "missing" otherwise.
+     * Returns null when done, or why not: "busy" while a copy is being restored, "missing" otherwise.
      */
     @Nullable String openChat(String projectId, String key) {
-        if (mBusy) return "busy";
+        if (sRestoring) return "busy";
         ClaudedroidProjects.Project project = findProject(projectId);
         if (project == null) return "missing";
         ClaudedroidChats.Saved saved = null;
@@ -1971,28 +2355,35 @@ final class ClaudedroidChat {
             for (ClaudedroidChats.Saved entry : ClaudedroidChats.getHistory(project.id)) if (entry.file.getName().equals(key)) saved = entry;
             if (saved == null) return "missing";
         }
-        if (!switchProject(project)) return "busy";
-        if (saved != null && !openSaved(saved)) return "missing";
-        return null;
+        switchProject(project);
+        return saved == null || sInstance.openSaved(saved) ? null : "missing";
     }
 
     /** Opens one of the chats of {@link #getChats}. Null when done, or why not (as above). */
     @Nullable String openChat(ClaudedroidChats.Saved chat) {
-        if (mBusy) return "busy";
+        if (sRestoring) return "busy";
         ClaudedroidProjects.Project project = findProject(chat.projectId);
         if (project == null) return "missing";
-        if (!switchProject(project)) return "busy";
-        return isOpen(chat) || openSaved(chat) ? null : "missing";
+        switchProject(project);
+        return sInstance.isOpen(chat) || sInstance.openSaved(chat) ? null : "missing";
+    }
+
+    /** Brings back one that goes on apart. Null when done, or why not (as above). */
+    @Nullable String openApart(ClaudedroidChat apart) {
+        if (sRestoring) return "busy";
+        if (!sApart.contains(apart)) return apart == sInstance ? null : "missing"; // it ended meanwhile: it is in the list
+        switchProject(apart.mProject);
+        return apart == sInstance || sInstance.openSaved(new ClaudedroidChats.Saved(apart.mProject.id, apart.getChatFile(), apart.getTitle(),
+            0, 0, false, false, "", false)) ? null : "missing";
     }
 
     /** What an icon on the home screen calls this chat from now on. Null when it could not be saved. */
     @Nullable String shortcutOf(ClaudedroidChats.Saved chat) {
         if (chat.shortcut != null) return chat.shortcut;
-        String id = java.util.UUID.randomUUID().toString();
-        if (!isOpen(chat)) return ClaudedroidChats.edit(chat, json -> json.put("shortcut", id)) ? id : null;
-        mShortcut = id;
-        save();
-        return id;
+        ClaudedroidChat live = live(chat.file);
+        if (live != null) return live.stableId();
+        String id = UUID.randomUUID().toString();
+        return ClaudedroidChats.edit(chat, json -> json.put("shortcut", id)) ? id : null;
     }
 
     /** Whether it is on screen what an icon opens. @param shortcut a chat, or null: whichever is open in the project */
@@ -2016,18 +2407,18 @@ final class ClaudedroidChat {
 
     /** A new chat in a project (the open one goes to its history). Null when done, or why not. */
     @Nullable String newChat(String projectId) {
-        if (mBusy) return "busy";
+        if (sRestoring) return "busy";
         ClaudedroidProjects.Project project = findProject(projectId);
         if (project == null) return "missing";
-        if (!switchProject(project)) return "busy";
-        clear();
+        switchProject(project);
+        sInstance.clear();
         return null;
     }
 
     // ---------------------------------------------------------------- saved chat
 
     private File getChatFile() {
-        return ClaudedroidProjects.getChatFile(mProject.id);
+        return mOwnFile != null ? mOwnFile : ClaudedroidProjects.getChatFile(mProject.id);
     }
 
     private final Runnable mSaveSoon = this::save;
@@ -2036,6 +2427,7 @@ final class ClaudedroidChat {
     private void save() {
         mHandler.removeCallbacks(mSaveSoon);
         mSaveScheduled = false;
+        if (sRestoring || this != sInstance && !sApart.contains(this)) return; // its file is another chat's now
         writeChat(getChatFile());
     }
 
@@ -2055,7 +2447,7 @@ final class ClaudedroidChat {
             Logger.logStackTraceWithMessage(LOG_TAG, "Could not save the chat", e);
             return;
         }
-        if (!file.equals(getChatFile())) chat.remove("archived"); // its folder says it
+        if (mOwnFile != null || !file.equals(getChatFile())) chat.remove("archived"); // its folder says it
         ClaudedroidChats.write(file, chat);
     }
 
@@ -2099,6 +2491,16 @@ final class ClaudedroidChat {
             if (item.toolInput != null && detail) saved.put("input", item.toolInput);
             if (item.output != null && detail) saved.put("output", item.output);
             if (item.toolError) saved.put("error", true);
+            if (item.undone && item.type == Type.TOOL) saved.put("undone", true);
+            if (!item.changes.isEmpty()) {
+                JSONArray changes = new JSONArray();
+                int size = 0;
+                for (ClaudedroidChanges.Change change : item.changes) {
+                    size += change.diff.length();
+                    changes.put(change.toJson(detail && size <= 4 * ClaudedroidToolText.MAX_SAVED_DETAIL));
+                }
+                saved.put("changes", changes);
+            }
             if (item.uuid != null) saved.put("uuid", item.uuid);
             items.put(saved);
         }
@@ -2140,7 +2542,8 @@ final class ClaudedroidChat {
 
     /** A chat as Markdown ("" if it cannot be read). */
     String export(ClaudedroidChats.Saved saved) {
-        if (isOpen(saved)) return exportCurrent();
+        ClaudedroidChat live = live(saved.file);
+        if (live != null) return live.exportCurrent();
         ClaudedroidChats.flush();
         try {
             return ClaudedroidChatExport.markdown(mContext, new JSONObject(ClaudedroidTheme.readFile(saved.file)));
@@ -2192,6 +2595,10 @@ final class ClaudedroidChat {
                 // Without a result, it was cut or only its line was kept: either way it is not working now.
                 item.output = saved.has("output") || type == Type.TOOL ? saved.optString("output") : null;
                 item.toolError = saved.optBoolean("error");
+                item.undone = saved.optBoolean("undone");
+                JSONArray changes = saved.optJSONArray("changes");
+                for (int j = 0; changes != null && j < changes.length(); j++)
+                    if (changes.optJSONObject(j) != null) item.changes.add(ClaudedroidChanges.Change.of(changes.optJSONObject(j)));
                 item.uuid = saved.has("uuid") ? saved.optString("uuid") : null;
                 mItems.add(item);
             }
@@ -2253,9 +2660,13 @@ final class ClaudedroidChat {
 
     // ---------------------------------------------------------------- history
 
-    /** Keeps the open chat with the others (when it has something). @param leaving a saved one about to be opened, or null. */
-    private void keep(@Nullable File leaving) {
-        if (mItems.isEmpty()) return;
+    /**
+     * Keeps the open chat with the others, when it has something. Returns its file there, or null.
+     * @param leaving a saved one about to be opened, or null
+     */
+    @Nullable
+    private File keep(@Nullable File leaving) {
+        if (mItems.isEmpty()) return null;
         File kept = ClaudedroidChats.newFile(mArchived ? ClaudedroidProjects.getArchiveDirectory(mProject.id)
             : ClaudedroidProjects.getHistoryDirectory(mProject.id));
         writeChat(kept);
@@ -2263,10 +2674,11 @@ final class ClaudedroidChat {
         List<ClaudedroidChats.Saved> saved = getHistory();
         for (int i = saved.size() - 1; i >= 0; i--) if (saved.get(i).file.equals(leaving)) saved.remove(i);
         for (int i = saved.size() - 1, extra = saved.size() - MAX_HISTORY; i >= 0 && extra > 0; i--) {
-            if (saved.get(i).file.equals(kept) || saved.get(i).pinned) continue;
+            if (saved.get(i).file.equals(kept) || saved.get(i).pinned || live(saved.get(i).file) != null) continue;
             ClaudedroidChats.moveTo(saved.get(i).file, ClaudedroidProjects.getArchiveDirectory(mProject.id));
             extra--;
         }
+        return kept;
     }
 
     /** Earlier chats of the current project, newest first. */
@@ -2307,13 +2719,22 @@ final class ClaudedroidChat {
      */
     boolean setArchived(ClaudedroidChats.Saved chat, boolean archived) {
         File file = chat.file;
+        ClaudedroidChat apart = apart(file);
+        if (apart != null) {
+            if (apart.mBusy) return false;
+            apart.close();
+        }
         if (archived && chat.pinned && !isOpen(chat)) setPinned(chat, false);
         if (isOpen(chat)) {
             if (mBusy) return false;
             mArchived = archived;
-            if (archived) mPinned = false;
-            if (archived) clear();
-            else save();
+            if (archived) {
+                mPinned = false;
+                keep(null);
+                empty();
+            } else {
+                save();
+            }
         } else if (!archived && file.equals(ClaudedroidProjects.getChatFile(chat.projectId))) { // another project's open one
             if (!ClaudedroidChats.edit(chat, json -> json.remove("archived"))) return false;
         } else {
@@ -2333,9 +2754,10 @@ final class ClaudedroidChat {
     /** Puts a chat on top of the side menu, before every project, or back in its place. */
     boolean setPinned(ClaudedroidChats.Saved chat, boolean pinned) {
         if (chat.archived) return false;
-        if (!isOpen(chat)) return ClaudedroidChats.edit(chat, json -> json.put("pinned", pinned));
-        mPinned = pinned;
-        save();
+        ClaudedroidChat live = live(chat.file);
+        if (live == null) return ClaudedroidChats.edit(chat, json -> json.put("pinned", pinned));
+        live.mPinned = pinned;
+        live.save();
         return true;
     }
 
@@ -2371,37 +2793,47 @@ final class ClaudedroidChat {
     }
 
     private void setOrder(ClaudedroidChats.Saved chat, long order) {
-        if (isOpen(chat)) {
-            mOrder = order;
-            save();
+        ClaudedroidChat live = live(chat.file);
+        if (live != null) {
+            live.mOrder = order;
+            live.save();
         } else {
             ClaudedroidChats.edit(chat, json -> json.put("order", order));
         }
     }
 
     /**
-     * Opens an earlier chat: the current one goes to the history and Claude Code continues the
-     * old conversation. Not while Claude is answering (returns false then).
+     * Opens an earlier chat of this project: the current one goes with the others (and goes on by
+     * itself if Claude is working in it) and Claude Code continues the old conversation. False when
+     * it cannot be read.
      */
     boolean openSaved(ClaudedroidChats.Saved saved) {
-        if (mBusy) return false;
-        ClaudedroidChats.flush();
-        String json = ClaudedroidTheme.readFile(saved.file);
-        try {
-            new JSONObject(json);
-        } catch (Exception e) {
-            return false; // unreadable: keep the file
+        ClaudedroidChat next = apart(saved.file);
+        String json = "";
+        if (next == null) {
+            ClaudedroidChats.flush();
+            json = ClaudedroidTheme.readFile(saved.file);
+            try {
+                new JSONObject(json);
+            } catch (Exception e) {
+                return false; // unreadable: keep the file
+            }
         }
-        keep(saved.file);
-        stopProcess();
-        forget();
-        loadJson(json);
-        mArchived = saved.archived;
-        save();
+        leavePlace(saved.file);
+        if (next != null) {
+            next.mOwnFile = null; // it is the open one from now on
+            next.takeScreen();
+        } else {
+            next = emptyIn(mProject);
+            next.loadJson(json);
+            next.mArchived = saved.archived;
+        }
+        next.save();
         ClaudedroidChats.flush();
+        ClaudedroidChats.forget(saved.file);
         //noinspection ResultOfMethodCallIgnored
         saved.file.delete(); // it is the open chat now, and it is already written as such
-        chatReplaced();
+        next.chatReplaced();
         return true;
     }
 
@@ -2432,13 +2864,11 @@ final class ClaudedroidChat {
         } catch (JSONException e) {
             return false;
         }
-        keep(null);
-        stopProcess();
-        ClaudedroidNotifications.cancelChat(mContext);
-        forget();
-        loadJson(json);
-        save();
-        chatReplaced();
+        leavePlace(null);
+        ClaudedroidChat next = emptyIn(mProject);
+        next.loadJson(json);
+        next.save();
+        next.chatReplaced();
         return true;
     }
 
@@ -2464,7 +2894,12 @@ final class ClaudedroidChat {
 
     /** Settings > Security: every chat of every project, the open one too. Not while Claude answers (false). */
     boolean deleteAllChats() {
-        if (!deleteOpen()) return false;
+        if (isAnyBusy()) return false;
+        for (ClaudedroidChat chat : new ArrayList<>(sApart)) {
+            ClaudedroidNotifications.cancelChat(mContext, chat);
+            chat.close();
+        }
+        deleteOpen();
         ClaudedroidChats.flush();
         for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mContext)) {
             ClaudedroidProjects.deleteHistory(project.id);
@@ -2477,6 +2912,12 @@ final class ClaudedroidChat {
     /** Deletes a chat. Not the one on screen while Claude answers in it (false). */
     boolean delete(ClaudedroidChats.Saved chat) {
         if (isOpen(chat)) return deleteOpen();
+        ClaudedroidChat apart = apart(chat.file);
+        if (apart != null) {
+            if (apart.mBusy) return false;
+            ClaudedroidNotifications.cancelChat(mContext, apart);
+            apart.close();
+        }
         ClaudedroidChats.flush();
         ClaudedroidChats.forget(chat.file);
         return chat.file.delete();
@@ -2484,7 +2925,8 @@ final class ClaudedroidChat {
 
     /** Gives a chat a name of the user's (kept when it is opened and saved again). */
     void rename(ClaudedroidChats.Saved chat, String title) {
-        if (isOpen(chat)) rename(title);
+        ClaudedroidChat live = live(chat.file);
+        if (live != null) live.rename(title);
         else ClaudedroidChats.edit(chat, json -> json.put("title", title.trim()).put("renamed", true));
     }
 }

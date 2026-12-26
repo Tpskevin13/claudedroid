@@ -296,9 +296,10 @@ final class ClaudedroidChatAttachments extends ClaudedroidChatPart {
             chip.setGravity(Gravity.CENTER_VERTICAL);
             chip.setBackgroundResource(R.drawable.claudedroid_chip);
             chip.setPadding(dp(12), 0, dp(12), 0);
-            chip.setContentDescription(getString(R.string.claudedroid_attach_remove));
+            chip.setMinHeight(dp(40));
+            chip.setContentDescription(getString(R.string.claudedroid_attach_remove) + ": " + chip.getText());
             chip.setOnClickListener(v -> remove(mFiles, path));
-            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
+            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             chipParams.topMargin = dp(8);
             chipParams.setMarginEnd(dp(8));
             mList.addView(chip, chipParams);
@@ -325,7 +326,8 @@ final class ClaudedroidChatAttachments extends ClaudedroidChatPart {
             remove.setImageDrawable(ClaudedroidTheme.icon(mActivity, R.drawable.claudedroid_ic_close, Color.WHITE));
             remove.setPadding(dp(5), dp(5), dp(5), dp(5));
             remove.setBackgroundResource(R.drawable.claudedroid_remove_badge);
-            remove.setContentDescription(getString(R.string.claudedroid_attach_remove));
+            image.setContentDescription(getString(R.string.claudedroid_attach_remove) + ": " + new File(path).getName());
+            remove.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); // the picture does the same
             FrameLayout.LayoutParams removeParams = new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.TOP | Gravity.END);
             frame.addView(remove, removeParams);
 

@@ -188,6 +188,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     private static final int CONTEXT_MENU_HELP_ID = 7;
     private static final int CONTEXT_MENU_SETTINGS_ID = 8;
     private static final int CONTEXT_MENU_REPORT_ID = 9;
+    private static final int CONTEXT_MENU_ASK_CLAUDE_ID = 12; // Claudedroid
 
     private static final String ARG_TERMINAL_TOOLBAR_TEXT_INPUT = "terminal_toolbar_text_input";
     private static final String ARG_ACTIVITY_RECREATED = "activity_recreated";
@@ -250,6 +251,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         setNewSessionButtonView();
 
         setToggleKeyboardView();
+
+        // Claudedroid: what the terminal shows, to the chat, for Claude to explain it.
+        View askClaude = findViewById(R.id.claudedroid_terminal_ask);
+        askClaude.setContentDescription(ClaudedroidLocale.getString(this, R.string.claudedroid_terminal_ask));
+        askClaude.setOnClickListener(v -> askClaude(null));
 
         registerForContextMenu(mTerminalView);
 
@@ -641,6 +647,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         boolean autoFillEnabled = mTerminalView.isAutoFillEnabled();
 
+        menu.add(Menu.NONE, CONTEXT_MENU_ASK_CLAUDE_ID, Menu.NONE, ClaudedroidLocale.getString(this, R.string.claudedroid_terminal_ask));
         menu.add(Menu.NONE, CONTEXT_MENU_SELECT_URL_ID, Menu.NONE, R.string.action_select_url);
         menu.add(Menu.NONE, CONTEXT_MENU_SHARE_TRANSCRIPT_ID, Menu.NONE, R.string.action_share_transcript);
         if (!DataUtils.isNullOrEmpty(mTerminalView.getStoredSelectedText()))
@@ -658,6 +665,18 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         menu.add(Menu.NONE, CONTEXT_MENU_REPORT_ID, Menu.NONE, R.string.action_report_issue);
     }
 
+    /** Claudedroid: opens the chat with the text (null: the end of the terminal) in the box. Nothing is sent until the user sends it. */
+    private void askClaude(String selected) {
+        TerminalSession session = getCurrentSession();
+        String text = ClaudedroidText.terminalEnd(!DataUtils.isNullOrEmpty(selected) ? selected
+            : session == null ? null : com.termux.shared.shell.ShellUtils.getTerminalSessionTranscriptText(session, false, true));
+        if (text == null) {
+            Toast.makeText(this, ClaudedroidLocale.getString(this, R.string.claudedroid_terminal_empty), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ClaudedroidChatActivity.ask(this, ClaudedroidLocale.getString(this, R.string.claudedroid_terminal_ask_message) + "\n\n" + text);
+    }
+
     /** Hook system menu to show context menu instead. */
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
@@ -670,6 +689,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         TerminalSession session = getCurrentSession();
 
         switch (item.getItemId()) {
+            case CONTEXT_MENU_ASK_CLAUDE_ID:
+                askClaude(mTerminalView.getStoredSelectedText());
+                return true;
             case CONTEXT_MENU_SELECT_URL_ID:
                 mTermuxTerminalViewClient.showUrlSelection();
                 return true;

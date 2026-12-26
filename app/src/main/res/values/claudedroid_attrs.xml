@@ -7,6 +7,9 @@
     <attr name="cdText" format="color" />
     <attr name="cdTextSecondary" format="color" />
     <attr name="cdError" format="color" />
+    <!-- The orange of texts and main buttons, and the text on it. -->
+    <attr name="cdAccent" format="color" />
+    <attr name="cdOnAccent" format="color" />
     <!-- Gradient themes only (ClaudedroidTheme.Backdrop): bottom color and two glows. -->
     <attr name="cdBackgroundEnd" format="color" />
     <attr name="cdGlow" format="color" />

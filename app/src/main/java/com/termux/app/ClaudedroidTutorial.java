@@ -76,6 +76,7 @@ final class ClaudedroidTutorial {
     }
 
     private void start() {
+        coverScreen(true);
         mSpotlight = new Spotlight(mActivity);
         mRoot.addView(mSpotlight, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         mSpotlight.setAlpha(0f);
@@ -83,10 +84,16 @@ final class ClaudedroidTutorial {
         showStep(0);
     }
 
+    /** The screen under the tour cannot be touched: with TalkBack either. */
+    private void coverScreen(boolean covered) {
+        mRoot.getChildAt(0).setImportantForAccessibility(covered ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+    }
+
     /** Ends it (Back, Skip or the last step). */
     void end() {
         if (mSpotlight == null) return;
         setDone(mActivity, true);
+        coverScreen(false);
         View spotlight = mSpotlight, card = mCard;
         mSpotlight = null;
         mCard = null;
@@ -171,7 +178,7 @@ final class ClaudedroidTutorial {
             back.setOnClickListener(v -> showStep(mIndex - 1));
             buttons.addView(back);
         }
-        TextView next = text(15, 0xFFFFFFFF);
+        TextView next = text(15, ClaudedroidTheme.onAccent(mActivity));
         next.setTypeface(Typeface.DEFAULT_BOLD);
         next.setText(last ? R.string.claudedroid_tutorial_done : R.string.claudedroid_tutorial_next);
         next.setBackgroundResource(R.drawable.claudedroid_lock_button);

@@ -174,7 +174,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             String name = "default".equals(model.value) && model.description.isEmpty()
                 ? getString(R.string.claudedroid_model_default) : model.name;
             sheet.option(name, model.description, model.value.equals(current), () -> {
-                chat.setModel(model.value);
+                ClaudedroidChat.get(this).setModel(model.value);
                 status.setText(modelSummary(chat));
             });
         }
@@ -183,12 +183,12 @@ public class ClaudedroidSettingsActivity extends Activity {
             String effort = ClaudedroidModels.getEffort(this);
             sheet.note(getString(R.string.claudedroid_effort_title));
             sheet.option(getString(R.string.claudedroid_effort_auto), getString(R.string.claudedroid_effort_auto_text), effort.isEmpty(), () -> {
-                chat.setEffort("");
+                ClaudedroidChat.get(this).setEffort("");
                 status.setText(modelSummary(chat));
             });
             for (String level : levels)
                 sheet.option(effortName(level), null, level.equals(effort), () -> {
-                    chat.setEffort(level);
+                    ClaudedroidChat.get(this).setEffort(level);
                     status.setText(modelSummary(chat));
                 });
         }
@@ -376,11 +376,9 @@ public class ClaudedroidSettingsActivity extends Activity {
         ClaudedroidProjects.Project project = ClaudedroidProjects.current(this);
         row(R.drawable.claudedroid_ic_folder, getString(R.string.claudedroid_project_title), project.name + "  ·  " + ClaudedroidToolText.shortenPath(project.path),
             v -> ClaudedroidProjects.showPicker(this, chosen -> {
-                if (chosen.id.equals(ClaudedroidChat.get(this).getProject().id)) return;
-                ClaudedroidChatActivity.confirmTasksEnd(this, () -> {
-                    if (ClaudedroidChat.get(this).switchProject(chosen)) recreate();
-                    else Toast.makeText(this, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
-                });
+                if (ClaudedroidChatActivity.waitsForCopy(this)) return;
+                ClaudedroidChat.get(this).switchProject(chosen);
+                recreate();
             }));
         View limits = row(R.drawable.claudedroid_ic_tune, getString(R.string.claudedroid_limits_title),
             ClaudedroidLimits.describe(this, ClaudedroidLimits.get(this)), null);
@@ -479,7 +477,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             sheet.option(ClaudedroidLimits.describe(this, mode), getString(ClaudedroidLimits.textOf(mode)), mode.equals(current), () -> {
                 ClaudedroidLimits.set(this, mode);
                 status.setText(ClaudedroidLimits.describe(this, mode));
-                ClaudedroidChat.get(this).restart(); // Claude starts again with them at the next message
+                ClaudedroidChat.restart(); // Claude starts again with them at the next message
             });
         sheet.note(getString(R.string.claudedroid_limits_note));
         sheet.show();
@@ -539,7 +537,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     private void confirmClearFiles(TextView status) {
-        if (ClaudedroidChat.get(this).isBusy()) {
+        if (ClaudedroidChat.isAnyBusy()) {
             Toast.makeText(this, R.string.claudedroid_storage_busy, Toast.LENGTH_LONG).show();
             return;
         }
@@ -735,7 +733,7 @@ public class ClaudedroidSettingsActivity extends Activity {
                 mAccountTitle.setText(R.string.claudedroid_settings_logging_out);
                 cache(this).edit().remove(CACHE_ACCOUNT).apply();
                 ClaudedroidLogin.logout(this, () -> {
-                    ClaudedroidChat.get(this).restart();
+                    ClaudedroidChat.restart();
                     refreshAccount();
                 });
             })
@@ -1213,7 +1211,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             final boolean success = exitCode == 0;
             final String result = last;
             runOnUiThread(() -> {
-                ClaudedroidChat.get(app).restart();
+                ClaudedroidChat.restart();
                 if (isDestroyed()) return;
                 if (success) {
                     cache(app).edit().putString(CACHE_VERSION, result).apply();
@@ -1427,7 +1425,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     private void pickBackup() {
-        if (ClaudedroidChat.get(this).isBusy()) {
+        if (ClaudedroidChat.isAnyBusy()) {
             Toast.makeText(this, R.string.claudedroid_history_busy, Toast.LENGTH_LONG).show();
             return;
         }
@@ -1644,7 +1642,7 @@ public class ClaudedroidSettingsActivity extends Activity {
                 getResources().getQuantityString(R.plurals.claudedroid_count_projects, found.projects, found.projects))
                 + (found.projectFiles ? "\n\n" + getString(R.string.claudedroid_restore_with_files) : ""))
             .setPositiveButton(R.string.claudedroid_restore_button,
-                (d, w) -> ClaudedroidChatActivity.confirmTasksEnd(this, () -> restoreBackup(source)))
+                (d, w) -> ClaudedroidChatActivity.confirmTasksEnd(this, ClaudedroidChat.hasAnyTasks(), () -> restoreBackup(source)))
             .setNegativeButton(android.R.string.cancel, (d, w) -> deleteClosedBackup())
             .setOnCancelListener(d -> deleteClosedBackup())
             .show();
@@ -1652,7 +1650,7 @@ public class ClaudedroidSettingsActivity extends Activity {
 
     private void restoreBackup(BackupSource source) {
         // It ends first, with what it had in the background: it would write over what is restored.
-        if (!ClaudedroidChat.get(this).stopToRestore()) {
+        if (!ClaudedroidChat.stopToRestore(this)) {
             deleteClosedBackup();
             Toast.makeText(this, R.string.claudedroid_history_busy, Toast.LENGTH_LONG).show();
             return;
@@ -1682,7 +1680,7 @@ public class ClaudedroidSettingsActivity extends Activity {
                     ClaudedroidChat.reload(app);
                     ClaudedroidSchedule.reschedule(app);
                 } else {
-                    ClaudedroidChat.get(app).restoreCancelled();
+                    ClaudedroidChat.restoreCancelled();
                 }
                 if (missing == ClaudedroidBackup.NOT_BACKUP) {
                     Toast.makeText(app, getString(R.string.claudedroid_restore_failed), Toast.LENGTH_LONG).show();
@@ -1760,6 +1758,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             title.setText(titleRes);
             title.setTypeface(Typeface.DEFAULT_BOLD);
             title.setPadding(dp(32), dp(22), dp(20), dp(8));
+            ClaudedroidViews.heading(title);
         } else title.setHeight(dp(16));
         mList.addView(title);
 
@@ -1807,7 +1806,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             image.setPadding(dp(8), dp(8), dp(8), dp(8));
             row.addView(image, new LinearLayout.LayoutParams(dp(38), dp(38)));
         } else {
-            TextView avatar = text(17, ClaudedroidTheme.accent(this));
+            TextView avatar = text(17, ClaudedroidTheme.color(this, R.attr.cdText));
             avatar.setTypeface(Typeface.DEFAULT_BOLD);
             avatar.setGravity(Gravity.CENTER);
             avatar.setBackgroundResource(R.drawable.claudedroid_icon_circle);

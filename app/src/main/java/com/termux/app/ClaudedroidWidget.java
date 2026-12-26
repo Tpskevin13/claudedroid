@@ -169,8 +169,7 @@ public final class ClaudedroidWidget extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.claudedroid_widget_ask, ask);
         views.setOnClickPendingIntent(R.id.claudedroid_widget_reply, ask);
         views.setOnClickPendingIntent(R.id.claudedroid_widget_voice, voice);
-        // With commands running in the background the app asks first: a new chat ends them.
-        views.setOnClickPendingIntent(R.id.claudedroid_widget_new, ready && !chat.hasTasks()
+        views.setOnClickPendingIntent(R.id.claudedroid_widget_new, ready
             ? ClaudedroidChatReceiver.widgetNewChat(context) : open(context, ClaudedroidInstallActivity.ACTION_NEW_CHAT, 2));
         views.setOnClickPendingIntent(R.id.claudedroid_widget_watch, ask);
         views.setOnClickPendingIntent(R.id.claudedroid_widget_work, ask);
@@ -184,9 +183,9 @@ public final class ClaudedroidWidget extends AppWidgetProvider {
                 && ClaudedroidSecurity.hasNotificationButtons(context) && !ClaudedroidSecurity.isLockOn(context);
             PendingIntent inApp = open(context, Intent.ACTION_MAIN, 0);
             views.setOnClickPendingIntent(R.id.claudedroid_widget_allow, answerHere
-                ? ClaudedroidChatReceiver.answer(context, permission.requestId, true) : onlyInApp ? inApp : ask);
+                ? ClaudedroidChatReceiver.answer(context, chat, permission.requestId, true) : onlyInApp ? inApp : ask);
             views.setOnClickPendingIntent(R.id.claudedroid_widget_deny, answerHere
-                ? ClaudedroidChatReceiver.answer(context, permission.requestId, false) : onlyInApp ? inApp : ask);
+                ? ClaudedroidChatReceiver.answer(context, chat, permission.requestId, false) : onlyInApp ? inApp : ask);
         }
         return views;
     }

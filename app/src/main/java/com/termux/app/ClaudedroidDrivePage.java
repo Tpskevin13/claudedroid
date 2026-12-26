@@ -336,8 +336,8 @@ final class ClaudedroidDrivePage {
         if (!copy.phone.equals(ClaudedroidDrive.phone(mActivity))) message += "\n\n" + text(R.string.claudedroid_drive_restore_two);
         dialog(R.string.claudedroid_drive_recover).setMessage(message)
             .setPositiveButton(R.string.claudedroid_drive_recover_button, (d, w) -> {
-                if (ClaudedroidChat.get(mActivity).isBusy()) toast(text(R.string.claudedroid_history_busy));
-                else ClaudedroidChatActivity.confirmTasksEnd(mActivity, () -> askStorage(() -> unlock(copy)));
+                if (ClaudedroidChat.isAnyBusy()) toast(text(R.string.claudedroid_history_busy));
+                else ClaudedroidChatActivity.confirmTasksEnd(mActivity, ClaudedroidChat.hasAnyTasks(), () -> askStorage(() -> unlock(copy)));
             })
             .setNeutralButton(R.string.claudedroid_drive_delete, (d, w) -> askDelete(copy)).show();
     }

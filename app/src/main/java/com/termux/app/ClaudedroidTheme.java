@@ -255,9 +255,19 @@ final class ClaudedroidTheme {
         return icon;
     }
 
-    /** The app's accent: its orange, or the user's style color. */
+    /** The app's accent: its orange (darker in the light theme, to be read), or the user's style color. */
     static int accent(Context context) {
-        return ClaudedroidStyle.accent(context, androidx.core.content.ContextCompat.getColor(context, R.color.claudedroid_orange));
+        Integer custom = ClaudedroidStyle.color(context, "accent");
+        if (custom != null) return custom;
+        int color = themeColor(context, R.attr.cdAccent);
+        return color != 0 ? color : androidx.core.content.ContextCompat.getColor(context, R.color.claudedroid_orange); // not a screen: no theme
+    }
+
+    /** The text on a button of the accent's color: white, or dark if it reads better. */
+    static int onAccent(Context context) {
+        int accent = accent(context), dark = androidx.core.content.ContextCompat.getColor(context, R.color.claudedroid_on_orange);
+        double white = androidx.core.graphics.ColorUtils.calculateContrast(Color.WHITE, accent | 0xFF000000);
+        return white >= 4.5 || white >= androidx.core.graphics.ColorUtils.calculateContrast(dark, accent | 0xFF000000) ? Color.WHITE : dark;
     }
 
     /** A color of the current theme, e.g. color(context, R.attr.cdText), or the user's style one. */

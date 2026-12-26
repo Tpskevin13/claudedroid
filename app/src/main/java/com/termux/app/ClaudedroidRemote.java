@@ -112,9 +112,10 @@ final class ClaudedroidRemote {
         directory.mkdirs();
         trust(ClaudedroidProot.toVirtualPath(directory.getAbsolutePath()));
         // Remote Control draws its status for a terminal: `script` gives it one, and keeps what it
-        // showed in ~/.claudedroid/remote.log (to see why it stopped).
+        // showed in ~/.claudedroid/remote.log (to see why it stopped). Without --spawn, it asks in a Git
+        // project whether each session gets its own worktree, and waits for an answer that never comes.
         String script = "mkdir -p ~/.claudedroid; "
-            + "cmd=$(printf '%q ' claude remote-control --name \"$1\" --permission-mode default ${2:+--settings \"$2\"}); "
+            + "cmd=$(printf '%q ' claude remote-control --name \"$1\" --spawn same-dir --permission-mode default ${2:+--settings \"$2\"}); "
             + ClaudedroidLimits.wrap(app, "script -qfec \"$cmd\" ~/.claudedroid/remote.log");
         sUrl = null;
         sError = null;
@@ -136,7 +137,8 @@ final class ClaudedroidRemote {
             final Process process;
             try {
                 File rules = ClaudedroidRules.settingsFile(app, project.id);
-                process = ClaudedroidProcess.startBashIn(app, directory, true, preloadBinds(), "-c", script, "bash", name,
+                String[] binds = preloadBinds(new File(TermuxConstants.TERMUX_PREFIX_DIR_PATH));
+                process = ClaudedroidProcess.startBashIn(app, directory, true, binds, "-c", script, "bash", name,
                     rules == null ? "" : ClaudedroidProot.toVirtualPath(rules.getAbsolutePath()));
             } catch (Exception e) {
                 Logger.logStackTraceWithMessage(LOG_TAG, "Could not start Remote Control", e);
@@ -231,17 +233,15 @@ final class ClaudedroidRemote {
      * The user's settings set LD_PRELOAD to Termux's library (for Claude's commands), and Remote
      * Control starts each session with it straight from Claude's binary (glibc), which cannot load
      * it. In Remote Control's own proot, that path is the installer's library instead, the one its
-     * launcher gives Claude: glibc programs load it, Termux's own ignore it. The same for the
-     * library that the installer puts before it since 3.1.0.
+     * launcher gives Claude: glibc programs load it, Termux's own ignore it.
+     * Since 3.1.0 (the first with launcher-redirect.so) the installer sends those sessions through its
+     * launcher, so nothing is replaced: that launcher checks its libraries and would not start.
      */
-    private static String[] preloadBinds() {
-        String prefix = TermuxConstants.TERMUX_PREFIX_DIR_PATH;
-        File shim = new File(prefix, "libexec/claude-code-android/execpath.so");
-        if (!shim.isFile()) return new String[0];
-        String exec = shim.getAbsolutePath() + ":" + ClaudedroidProot.toVirtualPath(prefix + "/lib/libtermux-exec-ld-preload.so");
-        File redirect = new File(shim.getParentFile(), "launcher-redirect.so");
-        if (!redirect.isFile()) return new String[] {exec};
-        return new String[] {exec, shim.getAbsolutePath() + ":" + ClaudedroidProot.toVirtualPath(redirect.getAbsolutePath())};
+    static String[] preloadBinds(File prefix) {
+        File libraries = new File(prefix, "libexec/claude-code-android");
+        File shim = new File(libraries, "execpath.so");
+        if (!shim.isFile() || new File(libraries, "launcher-redirect.so").isFile()) return new String[0];
+        return new String[] {shim.getAbsolutePath() + ":" + ClaudedroidProot.toVirtualPath(prefix + "/lib/libtermux-exec-ld-preload.so")};
     }
 
     private static void setState(Context context, State state) {

@@ -50,6 +50,7 @@ final class ClaudedroidChatStatus extends ClaudedroidChatPart {
 
         LinearLayout chips = new LinearLayout(mActivity);
         chips.setGravity(Gravity.CENTER_VERTICAL);
+        for (ClaudedroidChat apart : ClaudedroidChat.getApart()) chips.addView(apartChip(apart));
         for (ClaudedroidChat.Queued queued : mChat.getQueue()) {
             String label = queued.label();
             TextView chip = statusChip(getString(R.string.claudedroid_queue_chip,
@@ -90,6 +91,21 @@ final class ClaudedroidChatStatus extends ClaudedroidChatPart {
             mStatus.addView(scroll, params);
         }
         mStatus.setVisibility(mStatus.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    /** Another chat Claude is working in: a tap opens it. */
+    private View apartChip(ClaudedroidChat apart) {
+        boolean waiting = apart.getDoing() == ClaudedroidChat.Doing.WAITING;
+        String title = apart.getTitle().isEmpty() ? getString(R.string.claudedroid_history_untitled) : apart.getTitle();
+        TextView chip = statusChip(getString(waiting ? R.string.claudedroid_apart_chip_waiting : R.string.claudedroid_apart_chip,
+            title.length() > 24 ? title.substring(0, 24).trim() + "…" : title), R.attr.cdText);
+        if (waiting) chip.setTextColor(ClaudedroidTheme.accent(mActivity));
+        chip.setCompoundDrawablesRelative(small(waiting ? R.drawable.claudedroid_ic_lock : R.drawable.claudedroid_ic_new_chat, 0), null, null, null);
+        chip.setOnClickListener(v -> {
+            if (ClaudedroidChatActivity.waitsForCopy(mActivity)) return;
+            if (mChat.openApart(apart) != null) Toast.makeText(mActivity, R.string.claudedroid_apart_ended, Toast.LENGTH_LONG).show();
+        });
+        return chip;
     }
 
     private TextView statusChip(String text, int color) {

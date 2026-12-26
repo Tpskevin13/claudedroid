@@ -120,7 +120,7 @@ public final class ClaudedroidDriveService extends Service {
             if (problem == null) ClaudedroidDrive.restored(app);
             // Left half way: what the app had open would be saved over what did come back.
             else if (ClaudedroidDrive.isReplacing(work)) ClaudedroidChat.reload(app);
-            else ClaudedroidChat.get(app).restoreCancelled();
+            else ClaudedroidChat.restoreCancelled();
             ClaudedroidDrive.end();
             if (cancelled) return;
             Context context = ClaudedroidLocale.wrap(app); // after restoring: it can have changed the language

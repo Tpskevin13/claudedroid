@@ -67,7 +67,9 @@ final class ClaudedroidLocale {
     static Context wrap(Context base) {
         String language = getChosen(base);
         if (language == null) return base;
-        Configuration configuration = new Configuration(base.getResources().getConfiguration());
+        // Only the language: with the rest in it, the screen's size would not change when the phone is turned.
+        Configuration configuration = new Configuration();
+        configuration.fontScale = 0; // before Android 8 it starts as 1, and would win over the phone's
         configuration.setLocale(new Locale(language));
         return base.createConfigurationContext(configuration);
     }

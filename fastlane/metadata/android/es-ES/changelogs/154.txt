@@ -1,0 +1,10 @@
+- Varios chats a la vez: hasta 3 trabajan al mismo tiempo.
+- Buscar en el chat abierto.
+- Qué cambió Claude: cada archivo que tocó, también sin Git.
+- Ver, crear y borrar skills y agentes.
+- Pull requests e issues en la pantalla de Git.
+- Preguntarle a Claude por lo que muestra la terminal.
+- Celular: batería, copiar, compartir un archivo, poner una alarma.
+- Los chats al costado en pantallas anchas.
+- Mejor contraste, letra grande y TalkBack.
+- Arreglado: Remote Control no arrancaba.

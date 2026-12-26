@@ -76,7 +76,7 @@ final class ClaudedroidInstructions {
                     ClaudedroidTheme.writeFile(file, text + "\n");
                 }
                 if (project.isGeneral()) ClaudedroidProfile.update(activity); // puts the profile back
-                ClaudedroidChat.get(activity).restart(); // the next message reads them
+                ClaudedroidChat.restart(); // the next message reads them
                 Toast.makeText(activity, R.string.claudedroid_instructions_saved, Toast.LENGTH_SHORT).show();
                 onSaved.run();
             })

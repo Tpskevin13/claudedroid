@@ -62,7 +62,7 @@ final class ClaudedroidClaudeSettings {
                 //noinspection ResultOfMethodCallIgnored
                 file.getParentFile().mkdirs();
                 ClaudedroidTheme.writeFile(file, json.toString(2).replace("\\/", "/") + "\n");
-                ClaudedroidChat.get(activity).restart();
+                ClaudedroidChat.restart();
                 Toast.makeText(activity, R.string.claudedroid_claude_settings_saved, Toast.LENGTH_SHORT).show();
                 dialog.dismiss();
             } catch (Exception e) {

@@ -42,13 +42,13 @@
 
 ## What it does
 
-- **[Chat instead of commands](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat).** Write, dictate, talk [hands-free](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#hands-free), or send photos and files. The full Linux terminal is one tap away.
+- **[Chat instead of commands](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat).** Write, dictate, talk [hands-free](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#hands-free), or send photos and files. Up to three chats can work at the same time. The full Linux terminal is one tap away.
 - **[You decide](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#permissions).** Claude shows the command or the change and waits for your OK. You can also undo its edits, or choose what it may never do in a project.
 - **[It keeps working](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#outside-the-app)** with the screen off. Answer from the notification or the home screen widget.
-- **[Projects](https://github.com/Tpskevin13/claudedroid/wiki/Projects-and-Files),** each with its folder and its chats. Start from a template or from GitHub, edit the files, commit and push, and open the web pages Claude makes, all inside the app.
+- **[Projects](https://github.com/Tpskevin13/claudedroid/wiki/Projects-and-Files),** each with its folder and its chats. Start from a template or from GitHub, edit the files, commit and push, read and make pull requests and issues, and open the web pages Claude makes, all inside the app.
 - **From your computer:** the same chats in any browser with a [private link](https://github.com/Tpskevin13/claudedroid/wiki/Web-Link), [Remote Control](https://github.com/Tpskevin13/claudedroid/wiki/Remote-Control) from claude.ai/code, or [your computer's Claude using the phone](https://github.com/Tpskevin13/claudedroid/wiki/Use-from-Computer).
 - **[Scheduled tasks](https://github.com/Tpskevin13/claudedroid/wiki/Scheduled-Tasks),** at a time, or when you connect the charger, join a Wi-Fi or get a new file.
-- **[Phone control](https://github.com/Tpskevin13/claudedroid/wiki/Phone-Control):** Claude sees the screen, taps and types. Off by default.
+- **[Phone control](https://github.com/Tpskevin13/claudedroid/wiki/Phone-Control):** Claude sees the screen, taps and types, or shares a file and sets an alarm. Off by default.
 - **[A copy in your Google Drive](https://github.com/Tpskevin13/claudedroid/wiki/Backups)** of your accounts, chats and projects, to go on with another phone.
 - **And more:** [GitHub and MCP servers](https://github.com/Tpskevin13/claudedroid/wiki/MCP-and-GitHub), [themes, your own colors, usage by day, RAM and CPU limit](https://github.com/Tpskevin13/claudedroid/wiki/Customization), [root and Shizuku](https://github.com/Tpskevin13/claudedroid/wiki/Root-and-Shizuku), in English, Spanish and simplified Chinese.
 
@@ -81,11 +81,11 @@ To update, go to **Settings → About**.
 **Privacy.** The app has no server of its own, no ads and no analytics. What you write and the files Claude reads go to
 Anthropic to get the answer. See the [privacy policy](https://tpskevin13.github.io/claudedroid/privacy.html?en).
 
-**Virus scan.** Every APK is checked before release. Latest, v3.8
-(`claudedroid-v3.8-arm64.apk`, SHA-256 `c4e4d128b2aac754ea425f6c7e11206049bcdb03e74bb8555c0afe9ec29326c7`):
+**Virus scan.** Every APK is checked before release. Latest, v3.9
+(`claudedroid-v3.9-arm64.apk`, SHA-256 `56689cbc94743fb81cc16b5451455fe6f8d408c19120f84e48db8520d16acf7a`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 54 antivirus engines flags it ([full report](https://www.virustotal.com/gui/file/c4e4d128b2aac754ea425f6c7e11206049bcdb03e74bb8555c0afe9ec29326c7)).
+- **VirusTotal:** 1 of 63 antivirus engines flags it ([full report](https://www.virustotal.com/gui/file/56689cbc94743fb81cc16b5451455fe6f8d408c19120f84e48db8520d16acf7a)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes

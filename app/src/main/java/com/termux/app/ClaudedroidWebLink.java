@@ -372,34 +372,33 @@ final class ClaudedroidWebLink {
 
     @Nullable
     private static String api(Context context, String method, String path, Map<String, String> query, JSONObject request, String key) throws Exception {
-        ClaudedroidChat chat = ClaudedroidChat.get(context);
         if ("GET".equals(method)) {
             switch (path) {
                 case "/api/state": {
                     long known = number(query.get("v"), -1);
                     // A version from before the app restarted: everything again.
-                    if (known > chat.getVersion()) known = -1;
+                    if (known > ClaudedroidChat.getVersion()) known = -1;
                     // Waits for a change (long polling), then a moment more: streamed text comes in bursts.
-                    if (known == chat.getVersion()) {
+                    if (known == ClaudedroidChat.getVersion()) {
                         long deadline = System.currentTimeMillis() + POLL_MS;
-                        while (known == chat.getVersion() && System.currentTimeMillis() < deadline && key.equals(sKey)) Thread.sleep(150);
+                        while (known == ClaudedroidChat.getVersion() && System.currentTimeMillis() < deadline && key.equals(sKey)) Thread.sleep(150);
                         Thread.sleep(120);
                     }
                     final long since = known;
-                    return onMain(() -> ClaudedroidWebState.state(context, chat, since).toString());
+                    return onMain(() -> ClaudedroidWebState.state(context, ClaudedroidChat.get(context), since).toString());
                 }
                 case "/api/options":
                     return onMain(() -> ClaudedroidWebState.options(context).toString());
                 case "/api/tool": {
                     long id = number(query.get("id"), -1);
                     return onMain(() -> {
-                        JSONObject detail = ClaudedroidWebState.toolDetail(chat, id);
+                        JSONObject detail = ClaudedroidWebState.toolDetail(ClaudedroidChat.get(context), id);
                         return detail == null ? "{\"ok\":false}" : detail.toString();
                     });
                 }
                 case "/api/chats": {
                     String find = query.containsKey("q") ? query.get("q") : "";
-                    return onMain(() -> ClaudedroidWebState.chats(context, chat, find).toString());
+                    return onMain(() -> ClaudedroidWebState.chats(context, ClaudedroidChat.get(context), find).toString());
                 }
                 default:
                     return null;
@@ -415,12 +414,13 @@ final class ClaudedroidWebLink {
                 final List<String> files = attachments(request.optJSONArray("files"));
                 return onMain(() -> {
                     if (message.trim().isEmpty() && images.isEmpty() && files.isEmpty()) return "{\"ok\":false}";
-                    chat.sendOrQueue(message, images, files); // while Claude answers, it waits its turn
+                    ClaudedroidChat.get(context).sendOrQueue(message, images, files); // while Claude answers, it waits its turn
                     return "{\"ok\":true}";
                 });
             }
             case "/api/unqueue":
                 return onMain(() -> {
+                    ClaudedroidChat chat = ClaudedroidChat.get(context);
                     List<ClaudedroidChat.Queued> queue = chat.getQueue();
                     int index = request.optInt("index", -1);
                     // The label too: another one may have been sent meanwhile.
@@ -431,11 +431,12 @@ final class ClaudedroidWebLink {
                 });
             case "/api/stop":
                 return onMain(() -> {
-                    chat.interrupt();
+                    ClaudedroidChat.get(context).interrupt();
                     return "{\"ok\":true}";
                 });
             case "/api/settings":
                 return onMain(() -> {
+                    ClaudedroidChat chat = ClaudedroidChat.get(context);
                     if (request.has("mode")) chat.setMode(request.optString("mode"));
                     // Only what the app itself offers.
                     if (request.has("model")) {
@@ -450,14 +451,15 @@ final class ClaudedroidWebLink {
                     return "{\"ok\":true}";
                 });
             case "/api/open":
-                return onMain(() -> result(chat.openChat(request.optString("project"), request.optString("chat"))));
+                return onMain(() -> result(ClaudedroidChat.get(context).openChat(request.optString("project"), request.optString("chat"))));
             case "/api/new":
-                return onMain(() -> result(chat.newChat(request.optString("project"))));
+                return onMain(() -> result(ClaudedroidChat.get(context).newChat(request.optString("project"))));
             case "/api/permission":
             case "/api/choose":
             case "/api/answers": {
                 String id = request.optString("id");
                 return onMain(() -> {
+                    ClaudedroidChat chat = ClaudedroidChat.get(context);
                     ClaudedroidChat.Item item = chat.findPermission(id);
                     if (item == null) return "{\"ok\":false}";
                     // Root and Shizuku commands are only allowed on the phone.

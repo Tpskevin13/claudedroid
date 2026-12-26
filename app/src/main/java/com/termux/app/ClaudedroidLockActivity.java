@@ -68,7 +68,7 @@ public class ClaudedroidLockActivity extends Activity {
 
         TextView unlock = text(16, 0);
         unlock.setText(R.string.claudedroid_lock_button);
-        unlock.setTextColor(Color.WHITE);
+        unlock.setTextColor(ClaudedroidTheme.onAccent(this));
         unlock.setTypeface(Typeface.DEFAULT_BOLD);
         unlock.setBackgroundResource(R.drawable.claudedroid_lock_button);
         unlock.setPadding(dp(28), dp(14), dp(28), dp(14));

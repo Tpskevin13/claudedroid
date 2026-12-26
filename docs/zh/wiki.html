@@ -117,6 +117,8 @@
       <div class="cards">
         <div class="card"><h3>聊天</h3><p>像在任何聊天应用中一样输入，支持自动更正和语音听写。Claude 工作时会显示三个点，回答会在气泡中逐步呈现。Claude 工作且输入框为空时，发送按钮会变成<b>停止</b>。长按你的消息可以编辑并重新发送。</p></div>
         <div class="card"><h3>新对话</h3><p>点按右上角的铅笔图标；旧对话会保留在侧边菜单中。</p></div>
+        <div class="card"><h3>同时进行多个对话</h3><p>Claude 工作时可以打开另一个对话：前一个会自行继续，最多同时 3 个（内存为 3 GB 或更少的手机为 2 个）。它们显示在输入框上方；有对话回答或需要你时，会有通知。</p></div>
+        <div class="card"><h3>在对话中搜索</h3><p>顶部的放大镜可以在打开的对话中查找文字，用箭头在各处之间跳转。</p></div>
         <div class="card"><h3>常见问题</h3><p>当 Claude 用选项向你提问时，直接在聊天中点按答案即可。</p></div>
         <div class="card"><h3>模型与思考强度</h3><p>模式旁边的按钮会打开与 Claude Code 中 <code>/model</code> 相同的列表：具体的模型版本（较旧的在<b>更多模型</b>下），以及 Claude 的思考强度（effort）。</p></div>
         <div class="card"><h3>图片和文件</h3><p>点按输入框中的 <b>+</b>，发送用相机拍摄或图库中的照片，或不超过 30 MB 的文件（PDF、文本、代码）。发送前点按 X 可以移除。</p></div>
@@ -124,13 +126,16 @@
         <div class="card"><h3>免提模式</h3><p>长按麦克风，或点按 <b>+</b> → <b>免提模式</b>：你说话，Claude 朗读回答，然后继续聆听，不用碰手机。说“结束”即可退出。权限请求始终在屏幕上答复。</p></div>
         <div class="card"><h3>快捷命令</h3><p><b>+</b> → <b>快捷命令</b>，或在空的输入框中输入 <code>/</code>：Claude Code 的命令（<code>/compact</code>、<code>/usage</code> 等）和你保存的文本。<b>保存的消息</b>可以留出每次填写的空白处：“检查 {文件}”。</p></div>
         <div class="card"><h3>工具做了什么</h3><p>点按工具所在的那一行，可以查看它做的改动（以红色和绿色显示）或命令的输出。</p></div>
+        <div class="card"><h3>Claude 改了什么</h3><p><b>会话面板 → Claude 改了什么</b>：Claude 在此对话中创建或编辑的文件，以及每处更改，不需要 Git。</p></div>
+        <div class="card"><h3>技能和代理</h3><p><b>会话面板 → 技能和代理</b>：查看、新建和删除 Claude Code 的技能（某类任务的说明）和代理（有自己说明的助手），可用于所有项目或仅用于一个项目。</p></div>
         <div class="card"><h3>复制与分享</h3><p>长按消息可以复制、分享或选取部分内容。在其他任何应用中，通过<b>分享 → Claudedroid</b> 可以把文字、图片或文件发送到聊天中，并可直接选择<b>总结</b>、<b>翻译</b>、<b>解释</b>或<b>保存到项目</b>。</p></div>
         <div class="card"><h3>从这里另开对话</h3><p>长按某条消息 → <b>从这里另开对话</b>：复制到此处为止的对话，用来尝试别的做法。原来的对话保持不变。</p></div>
         <div class="card"><h3>朗读与导出</h3><p>长按回答并点按<b>朗读</b>，用手机的语音收听；也可以设置为每个回答完成后自动朗读。还可以把对话导出为 Markdown 文件，分享到 WhatsApp、Drive 或电子邮件。</p></div>
         <div class="card"><h3>实时任务列表与思考过程</h3><p>Claude 计划的步骤会显示在输入框上方，并随着进度逐项勾选；它的思考过程显示在可展开的折叠区块中。</p></div>
         <div class="card"><h3>上下文与订阅限额</h3><p>圆环显示对话已占用多少上下文。点按可查看详情、订阅的 5 小时限额和每周限额及其重置时间，以及<b>压缩</b>。接近上限时会出现提醒。</p></div>
-        <div class="card"><h3>侧边菜单</h3><p>点按左上角的菜单按钮，或从左边缘向右滑动：可以搜索对话（每条结果都会显示关键词所在的文字，点按即可跳转到那条消息；也可以只搜索某个项目或最近几天的对话），对话按“通用”和各个项目分组。长按某个对话可以上移、下移、归档或删除；在<b>更多</b>中可以置顶、重命名、分享，或添加到主屏幕。已归档的对话在最上方。在这里还可以切换项目、打开项目文件、进入终端和设置。</p></div>
+        <div class="card"><h3>侧边菜单</h3><p>点按左上角的菜单按钮，或从左边缘向右滑动：可以搜索对话（每条结果都会显示关键词所在的文字，点按即可跳转到那条消息；也可以只搜索某个项目或最近几天的对话），对话按“通用”和各个项目分组。Claude 正在工作的对话会有标注。长按某个对话可以上移、下移、归档或删除；在<b>更多</b>中可以置顶、重命名、分享，或添加到主屏幕。已归档的对话在最上方。在这里还可以切换项目、打开项目文件、进入终端和设置。</p></div>
         <div class="card"><h3>导览与灵感</h3><p>首次使用时，简短的导览会逐个高亮聊天界面的按钮并加以说明；可以在“设置 → 关于”中再次查看。空对话会给出建议消息，点一下即可发送。</p></div>
+        <div class="card"><h3>平板与横屏手机</h3><p>在宽屏上，对话列表会固定在侧边。点按菜单按钮可以隐藏它。</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/聊天">分步指南</a></p>
     </section>
@@ -162,6 +167,7 @@
         <div class="card"><h3>项目文件</h3><p>通过<b>菜单 → 项目文件</b>搜索、打开、编辑和分享项目中的文件。网页、图片、PDF、表格（.csv）、Markdown 和代码都可以在应用内打开。</p></div>
         <div class="card"><h3>编辑器</h3><p>点按文件 → <b>编辑</b>：带有行号、代码着色、撤销和查找。<b>询问 Claude</b> 会把选中的行带到对话中。如果 Claude 更改了同一个文件，应用会询问保留哪个版本。</p></div>
         <div class="card"><h3>Git</h3><p><b>会话面板 → Git</b>：查看更改、提交、推送、拉取、切换分支和查看历史记录，无需使用终端。还可以在 GitHub 上创建仓库。</p></div>
+        <div class="card"><h3>拉取请求和议题</h3><p><b>会话面板 → Git → 拉取请求和议题</b>：查看它们的评论、检查结果和更改，发表评论，新建，把某个拉取请求拿到你的文件夹，或向 Claude 询问。</p></div>
         <div class="card"><h3>查看网页</h3><p><b>菜单 → 查看网页</b>会在应用内打开 Claude 制作的网页、它启动的服务器或项目中的 <code>index.html</code>，还可以刷新或在浏览器中打开。</p></div>
         <div class="card"><h3>Claudedroid 文件夹</h3><p>新项目、导出的对话和附件都保存在手机存储空间的 <code>Claudedroid</code> 文件夹中，任何文件管理器都能找到。</p></div>
         <div class="card"><h3>你的文件</h3><p>授予存储权限后，手机中的文件位于 <code>~/storage/shared</code>。</p></div>
@@ -181,7 +187,7 @@
       <h2>更多能力</h2>
       <div class="cards">
         <div class="card" id="tasks"><h3>定时任务</h3><p>设置 → 工作：Claude 自行完成任务，并通过通知告诉你结果，结果也会保存为对话。可以在设定的时间运行（一次或每天），也可以在接通充电器、手机连接 Wi-Fi 或文件夹中出现新文件时运行。由于没有人在场批准工具，它会使用新对话的模式。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/定时任务">分步指南</a></p></div>
-        <div class="card" id="phone"><h3>手机控制</h3><p>可选，默认关闭：在聊天的会话面板中开启后，Claude 可以按你的要求查看屏幕、点按、滑动、输入文字和打开应用。<b>每次操作前询问</b>默认开启；手机锁定时它什么都不做；开启期间，会一直显示带有“停止”按钮的通知。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/手机控制">分步指南</a></p></div>
+        <div class="card" id="phone"><h3>手机控制</h3><p>可选，默认关闭：在聊天的会话面板中开启后，Claude 可以按你的要求查看屏幕、点按、滑动、输入文字和打开应用。它还可以读取电池状态、复制文本、分享文件或设置闹钟。<b>每次操作前询问</b>默认开启；手机锁定时它什么都不做；开启期间，会一直显示带有“停止”按钮的通知。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/手机控制">分步指南</a></p></div>
         <div class="card" id="mcp"><h3>MCP 服务器与指令</h3><p>在会话面板中添加 MCP 服务器（地址和令牌），让 Claude 使用它们的工具；还可以编写项目的 <code>CLAUDE.md</code>。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/MCP-与-GitHub">分步指南</a></p></div>
         <div class="card" id="github"><h3>GitHub 与快捷回复</h3><p>在“设置 → 账号”中连接 GitHub，让 Claude 可以克隆和推送，你也可以在 Git 界面中自己操作。Claude 回答后，可以直接在通知中回复；还可以保存你常发的消息。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/MCP-与-GitHub">分步指南</a></p></div>
         <div class="card" id="advanced"><h3>高级访问权限</h3><p>可选，默认关闭：Claude 可以运行系统命令，在已 root 的手机上使用 root 权限，或者通过 Shizuku 使用 adb 权限，无需 root。每条命令都会完整显示，并等待你确认。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Root-与-Shizuku">分步指南</a></p></div>
@@ -212,7 +218,7 @@
     <section id="terminal">
       <h2>终端</h2>
       <div class="cards">
-        <div class="card"><h3>终端</h3><p>从侧边菜单可以打开完整的 Claude Code，位于当前项目的文件夹中。输入 <code>/exit</code> 进入普通 shell，输入 <code>claude</code> 返回。</p></div>
+        <div class="card"><h3>终端</h3><p>从侧边菜单可以打开完整的 Claude Code，位于当前项目的文件夹中。输入 <code>/exit</code> 进入普通 shell，输入 <code>claude</code> 返回。顶部的圆形按钮会把屏幕上最后的内容带到聊天中，让 Claude 解释错误。</p></div>
         <div class="card"><h3>更多会话</h3><p>在终端中，从左边缘滑动并点按 <b>New session</b>（新会话）。每个新会话都会打开 Claude。</p></div>
         <div class="card"><h3>额外按键</h3><p>在终端中，键盘上方有一排按键，只包含 Claude Code 需要的：Esc（停止）、/（命令）、Tab、Shift+Tab（切换模式）、Ctrl 和方向键。音量减键也可以当作 Ctrl 使用。</p></div>
       </div>

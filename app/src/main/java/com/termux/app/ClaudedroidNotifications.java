@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
+import androidx.annotation.Nullable;
 import androidx.core.app.NotificationChannelCompat;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -212,12 +213,39 @@ final class ClaudedroidNotifications {
 
     // ---------------------------------------------------------------- chat
 
+    /**
+     * What opens a chat from its notification. If it is on screen already, the app comes back as it was
+     * ({@link ClaudedroidInstallActivity}).
+     */
+    private static PendingIntent open(Context context, ClaudedroidChat chat) {
+        Intent intent = ClaudedroidShortcuts.open(context, chat.getProject().id, chat.stableId())
+            .setData(uri(chat.stableId())) // or every chat would have the same one
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(context, 31, intent, immutable(PendingIntent.FLAG_UPDATE_CURRENT));
+    }
+
+    /** Tells apart what is for each chat: Android takes two intents that only differ in their extras as the same one. */
+    static android.net.Uri uri(String chat) {
+        return android.net.Uri.fromParts("claudedroid-chat", chat, null);
+    }
+
+    /** A chat's notification says which one it is, when it has a name. */
+    private static NotificationCompat.Builder chat(Context context, ClaudedroidChat chat, String title, String text) {
+        NotificationCompat.Builder builder = chat(context, title, text).setContentIntent(open(context, chat));
+        String name = chat.getTitle();
+        // On the lock screen the public version replaces all this.
+        if (!name.isEmpty()) builder.setSubText(name.length() > 40 ? name.substring(0, 40) + "…" : name);
+        return builder;
+    }
+
     /** Ongoing notification of {@link ClaudedroidChatService} while Claude answers. */
     static Notification working(Context context) {
         createChannels(context);
+        int chats = ClaudedroidChat.countBusy();
         return new NotificationCompat.Builder(context, CHANNEL_WORKING)
             .setSmallIcon(R.drawable.ic_service_notification)
-            .setContentTitle(ClaudedroidLocale.getString(context, R.string.claudedroid_notification_working))
+            .setContentTitle(chats > 1 ? ClaudedroidLocale.getString(context, R.string.claudedroid_notification_working_many, chats)
+                : ClaudedroidLocale.getString(context, R.string.claudedroid_notification_working))
             .setContentText(ClaudedroidLocale.getString(context, R.string.claudedroid_notification_working_text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -243,31 +271,31 @@ final class ClaudedroidNotifications {
     }
 
     /** A long command in the background ended, with the end of its output. */
-    static void notifyTaskEnd(Context context, boolean failed, String text) {
-        notify(context, TASK_END_ID, chat(context, ClaudedroidLocale.getString(context,
+    static void notifyTaskEnd(Context context, ClaudedroidChat chat, boolean failed, String text) {
+        notify(context, chat.stableId(), TASK_END_ID, chat(context, chat, ClaudedroidLocale.getString(context,
             failed ? R.string.claudedroid_tasks_failed : R.string.claudedroid_tasks_done), text).build());
     }
 
-    static void notifyReply(Context context, boolean error, String text) {
+    static void notifyReply(Context context, ClaudedroidChat chat, boolean error, String text) {
         String title = ClaudedroidLocale.getString(context, error ? R.string.claudedroid_notification_error : R.string.claudedroid_notification_reply);
-        NotificationCompat.Builder builder = chat(context, title, text);
+        NotificationCompat.Builder builder = chat(context, chat, title, text);
         // Answer without opening the app: same setting as the Allow / Deny buttons (Settings > Security).
         if (ClaudedroidSecurity.hasNotificationButtons(context)) {
             androidx.core.app.RemoteInput input = new androidx.core.app.RemoteInput.Builder(ClaudedroidChatReceiver.EXTRA_REPLY)
                 .setLabel(ClaudedroidLocale.getString(context, R.string.claudedroid_notification_reply_hint))
                 .build();
             builder.addAction(new NotificationCompat.Action.Builder(0,
-                ClaudedroidLocale.getString(context, R.string.claudedroid_notification_reply_action), ClaudedroidChatReceiver.reply(context))
+                ClaudedroidLocale.getString(context, R.string.claudedroid_notification_reply_action), ClaudedroidChatReceiver.reply(context, chat))
                 .addRemoteInput(input)
                 .setAllowGeneratedReplies(false)
                 .build());
         }
-        notify(context, REPLY_ID, builder.build());
+        notify(context, chat.stableId(), REPLY_ID, builder.build());
     }
 
     /** After a reply from the notification: it went to Claude (sent), or Claude was busy. */
-    static void notifyReplySent(Context context, String text) {
-        notify(context, REPLY_ID, chat(context, ClaudedroidLocale.getString(context, R.string.claudedroid_notification_reply_sent), text)
+    static void notifyReplySent(Context context, ClaudedroidChat chat, String text) {
+        notify(context, chat.stableId(), REPLY_ID, chat(context, chat, ClaudedroidLocale.getString(context, R.string.claudedroid_notification_reply_sent), text)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setTimeoutAfter(4000)
@@ -302,7 +330,7 @@ final class ClaudedroidNotifications {
         createChannels(context);
         boolean on = ClaudedroidWebLink.getState() == ClaudedroidWebLink.State.ON;
         String text = ClaudedroidLocale.getString(context, R.string.claudedroid_web_notification_text);
-        if (ClaudedroidChat.get(context).isBusy()) text = ClaudedroidLocale.getString(context, R.string.claudedroid_notification_working) + " · " + text;
+        if (ClaudedroidChat.isAnyBusy()) text = ClaudedroidLocale.getString(context, R.string.claudedroid_notification_working) + " · " + text;
         return new NotificationCompat.Builder(context, CHANNEL_WORKING)
             .setSmallIcon(R.drawable.ic_service_notification)
             .setContentTitle(ClaudedroidLocale.getString(context, on ? R.string.claudedroid_web_notification : R.string.claudedroid_web_starting))
@@ -333,27 +361,33 @@ final class ClaudedroidNotifications {
     }
 
     /** Permission request with Allow / Deny buttons, answered by {@link ClaudedroidChatReceiver}. */
-    static void notifyPermission(Context context, String requestId, String title, String detail, boolean buttons, boolean silent) {
+    static void notifyPermission(Context context, ClaudedroidChat chat, String requestId, String title, String detail, boolean buttons, boolean silent) {
         if (detail.length() > 600) detail = detail.substring(0, 600) + "…";
-        NotificationCompat.Builder builder = chat(context, title, detail).setSilent(silent);
+        NotificationCompat.Builder builder = chat(context, chat, title, detail).setSilent(silent);
         if (buttons && ClaudedroidSecurity.hasNotificationButtons(context))
             builder.addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_chat_deny),
-                    ClaudedroidChatReceiver.answer(context, requestId, false))
+                    ClaudedroidChatReceiver.answer(context, chat, requestId, false))
                 .addAction(0, ClaudedroidLocale.getString(context, R.string.claudedroid_chat_allow),
-                    ClaudedroidChatReceiver.answer(context, requestId, true));
-        notify(context, PERMISSION_ID, builder.build());
+                    ClaudedroidChatReceiver.answer(context, chat, requestId, true));
+        notify(context, chat.stableId(), PERMISSION_ID, builder.build());
     }
 
-    static void cancelPermission(Context context) {
-        NotificationManagerCompat.from(context).cancel(PERMISSION_ID);
+    /** @param chat its {@link ClaudedroidChat#stableId}, or null: nothing was told about it yet. */
+    static void cancelPermission(Context context, @Nullable String chat) {
+        if (chat != null) NotificationManagerCompat.from(context).cancel(chat, PERMISSION_ID);
     }
 
-    /** Removes the chat notifications (the chat is on screen). */
-    static void cancelChat(Context context) {
+    /** Removes a chat's notifications (it is on screen). */
+    static void cancelChat(Context context, ClaudedroidChat chat) {
+        cancelChat(context, chat.getStableId());
+    }
+
+    static void cancelChat(Context context, @Nullable String chat) {
+        if (chat == null) return;
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
-        manager.cancel(REPLY_ID);
-        manager.cancel(PERMISSION_ID);
-        manager.cancel(TASK_END_ID);
+        manager.cancel(chat, REPLY_ID);
+        manager.cancel(chat, PERMISSION_ID);
+        manager.cancel(chat, TASK_END_ID);
     }
 
     // ---------------------------------------------------------------- login
@@ -448,5 +482,11 @@ final class ClaudedroidNotifications {
     private static void notify(Context context, int id, Notification notification) {
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
         if (manager.areNotificationsEnabled()) manager.notify(id, notification);
+    }
+
+    /** One for each chat. */
+    private static void notify(Context context, String chat, int id, Notification notification) {
+        NotificationManagerCompat manager = NotificationManagerCompat.from(context);
+        if (manager.areNotificationsEnabled()) manager.notify(chat, id, notification);
     }
 }

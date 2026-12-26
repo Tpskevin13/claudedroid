@@ -302,7 +302,7 @@ public class ClaudedroidDiagnosticsActivity extends Activity {
 
     /** A solid button: orange (the user's accent) for the main action, the cards' color for the other. */
     private TextView button(int textRes, boolean primary, View.OnClickListener listener) {
-        TextView button = text(15, primary ? Color.WHITE : ClaudedroidTheme.accent(this));
+        TextView button = text(15, primary ? ClaudedroidTheme.onAccent(this) : ClaudedroidTheme.accent(this));
         button.setTypeface(Typeface.DEFAULT_BOLD);
         button.setText(textRes);
         button.setGravity(Gravity.CENTER);

@@ -613,7 +613,7 @@ final class ClaudedroidDrive {
 
     /** Claude Code writes its own files when it ends: it has to be over before they are replaced. */
     private static void stopClaude(Context context) throws Exception {
-        FutureTask<Boolean> stop = new FutureTask<>(() -> ClaudedroidChat.get(context).stopToRestore());
+        FutureTask<Boolean> stop = new FutureTask<>(() -> ClaudedroidChat.stopToRestore(context));
         sMain.post(stop);
         if (!stop.get()) throw new DriveException(Reason.WORKING, "Claude is answering");
         Thread.sleep(sWait);

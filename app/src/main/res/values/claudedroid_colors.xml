@@ -3,6 +3,8 @@
      theme in claudedroid_styles.xml picks one palette. -->
 <resources>
     <color name="claudedroid_orange">#D97757</color>
+    <!-- On the orange a dark text reads better than a white one (5.3 to 1, against 3.1). -->
+    <color name="claudedroid_on_orange">#201F1D</color>
 
     <!-- Dark (default): warm gray. -->
     <color name="claudedroid_background">#1F1E1D</color>
@@ -26,6 +28,8 @@
     <color name="claudedroid_light_text">#1F1E1D</color>
     <color name="claudedroid_light_text_secondary">#6B6860</color>
     <color name="claudedroid_light_error">#C0392B</color>
+    <!-- The orange, darker: as it is it can hardly be read on white. -->
+    <color name="claudedroid_light_accent">#B4532F</color>
 
     <!-- Midnight: dark blue. -->
     <color name="claudedroid_midnight_background">#0F1420</color>

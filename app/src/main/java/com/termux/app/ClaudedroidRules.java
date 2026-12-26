@@ -205,8 +205,7 @@ final class ClaudedroidRules {
                 for (CheckBox box : boxes) if (box.isChecked()) chosen.add((Rule) box.getTag());
                 if (chosen.equals(before)) return;
                 set(activity, project.id, chosen);
-                ClaudedroidChat chat = ClaudedroidChat.get(activity);
-                if (chat.getProject().id.equals(project.id)) chat.restart(); // the next message starts Claude Code with them
+                ClaudedroidChat.restartIn(project.id); // the next message starts Claude Code with them
                 boolean remote = ClaudedroidRemote.isServing(project.id);
                 Toast.makeText(activity, remote ? R.string.claudedroid_rules_saved_remote : R.string.claudedroid_rules_saved, Toast.LENGTH_LONG).show();
                 Logger.logDebug(LOG_TAG, "Rules of the project changed: " + chosen.size());

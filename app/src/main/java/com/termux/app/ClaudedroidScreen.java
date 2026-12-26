@@ -2,15 +2,18 @@ package com.termux.app;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -131,8 +134,80 @@ abstract class ClaudedroidScreen extends Activity {
         header.setText(title);
         header.setTypeface(Typeface.DEFAULT_BOLD);
         header.setAllCaps(true);
+        ClaudedroidViews.heading(header);
         header.setPadding(dp(20), dp(18), dp(20), dp(6));
         return header;
+    }
+
+    /** Under the bar, while something is running: it is there all the time, and only seen then. */
+    ProgressBar newProgress() {
+        ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setIndeterminate(true);
+        progress.setIndeterminateTintList(ColorStateList.valueOf(ClaudedroidTheme.accent(this)));
+        progress.setVisibility(View.INVISIBLE);
+        return progress;
+    }
+
+    TextView newNote(CharSequence text) {
+        TextView note = ClaudedroidViews.newText(this, 14, R.attr.cdTextSecondary);
+        note.setText(text);
+        note.setPadding(dp(20), dp(6), dp(20), dp(6));
+        return note;
+    }
+
+    /** A line for {@link #addMain}, {@link #addChip} and {@link #addChoice}. */
+    LinearLayout newButtons() {
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setGravity(Gravity.CENTER_VERTICAL);
+        buttons.setPadding(dp(16), dp(8), dp(16), dp(6));
+        return buttons;
+    }
+
+    void addMain(LinearLayout buttons, String text, Runnable action) {
+        Button button = ClaudedroidViews.newButton(this, 0, R.attr.cdText);
+        button.setText(text);
+        button.setTextColor(ClaudedroidTheme.onAccent(this));
+        button.setBackgroundResource(R.drawable.claudedroid_lock_button);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setPadding(dp(20), 0, dp(20), 0);
+        button.setOnClickListener(v -> action.run());
+        addTo(buttons, button);
+    }
+
+    void addChip(LinearLayout buttons, int icon, String text, Runnable action) {
+        TextView chip = newChip(text, action);
+        chip.setCompoundDrawablesRelative(ClaudedroidViews.small(this, icon, R.attr.cdText), null, null, null);
+        chip.setCompoundDrawablePadding(dp(6));
+        addTo(buttons, chip);
+    }
+
+    /** One of several to choose from. */
+    void addChoice(LinearLayout buttons, String text, boolean chosen, Runnable action) {
+        TextView chip = newChip(text, action);
+        chip.setSelected(chosen);
+        if (chosen) {
+            chip.setTextColor(ClaudedroidTheme.accent(this));
+            chip.setTypeface(Typeface.DEFAULT_BOLD);
+        }
+        addTo(buttons, chip);
+    }
+
+    private TextView newChip(String text, Runnable action) {
+        TextView chip = ClaudedroidViews.newText(this, 14, R.attr.cdText);
+        chip.setText(text);
+        chip.setGravity(Gravity.CENTER);
+        chip.setBackgroundResource(R.drawable.claudedroid_chip_outline);
+        chip.setPadding(dp(14), 0, dp(16), 0);
+        chip.setOnClickListener(v -> action.run());
+        return chip;
+    }
+
+    private void addTo(LinearLayout buttons, View button) {
+        button.setMinimumHeight(dp(40)); // higher when the phone's letter is big
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMarginEnd(dp(8));
+        buttons.addView(button, params);
     }
 
     int dp(int value) {

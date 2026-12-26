@@ -55,6 +55,8 @@ public class ClaudedroidScreensTest {
     @Rule public final TemporaryFolder mFolder = new TemporaryFolder();
     private final Context mContext = RuntimeEnvironment.getApplication();
     private String mWhere;
+    /** What {@link ClaudedroidAudit} finds. */
+    private final java.util.Set<String> mFound = new java.util.TreeSet<>();
 
     @Before
     public void setUp() {
@@ -79,6 +81,11 @@ public class ClaudedroidScreensTest {
         for (String theme : ClaudedroidTheme.ALL) openAll("en", theme);
     }
 
+    @After
+    public void withTalkBackAndLittleSight() {
+        assertTrue(String.join("\n", mFound), mFound.isEmpty());
+    }
+
     private void openAll(String language, String theme) throws Exception {
         ClaudedroidLocale.set(mContext, language);
         ClaudedroidTheme.set(mContext, theme);
@@ -92,6 +99,7 @@ public class ClaudedroidScreensTest {
         close(open(ClaudedroidPcActivity.class, null, null));
         close(open(ClaudedroidUsageActivity.class, null, null));
         close(open(ClaudedroidWebActivity.class, "url", "http://localhost:3000"));
+        close(open(ClaudedroidIssuesActivity.class, "project", ClaudedroidProjects.GENERAL));
 
         File file = new File(mFolder.getRoot(), "main.py");
         ClaudedroidTheme.writeFile(file, "def main():\n    print(\"Hi\")  # says hi\n");
@@ -132,6 +140,8 @@ public class ClaudedroidScreensTest {
         lookAtDialog("new project");
         ClaudedroidScheduleSheet.show(activity, null);
         lookAtDialog("tasks");
+        ClaudedroidSkills.show((ClaudedroidChatActivity) activity, ClaudedroidProjects.general(mContext));
+        lookAtDialog("skills");
         for (String trigger : ClaudedroidTriggers.ALL) {
             ClaudedroidSchedule.Entry entry = new ClaudedroidSchedule.Entry();
             entry.prompt = "Summary";
@@ -189,6 +199,7 @@ public class ClaudedroidScreensTest {
         item.tool = item.toolName = "Bash";
         item.input = new org.json.JSONObject().put("command", command);
         mAsked = item;
+        ClaudedroidChat.get(mContext).getItems().add(item); // it is answered in the chat it is in
         ViewGroup card = ReflectionHelpers.callInstanceMethod(activity.mMessages, "createPermissionCard", ClassParameter.from(ClaudedroidChat.Item.class, item));
         for (int i = 0; i < card.getChildCount(); i++)
             if (card.getChildAt(i) instanceof TextView && ((TextView) card.getChildAt(i)).getText().toString().equals(activity.getString(R.string.claudedroid_chat_permission_more)))
@@ -234,6 +245,7 @@ public class ClaudedroidScreensTest {
         root.layout(0, 0, 720, 1600);
         root.draw(new Canvas(Bitmap.createBitmap(720, 1600, Bitmap.Config.ARGB_8888)));
         assertTrue(mWhere + name + " is empty", read(root, name) > 0);
+        ClaudedroidAudit.look(root, mWhere + name, mFound);
     }
 
     private int read(View view, String name) {

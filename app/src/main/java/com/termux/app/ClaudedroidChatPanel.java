@@ -55,11 +55,13 @@ final class ClaudedroidChatPanel extends ClaudedroidChatPart {
         return mBox.getVisibility() == View.VISIBLE;
     }
 
-    /** The sliders get a dot while Claude can use the phone. */
+    /** The sliders get a dot while Claude can use the phone, or another device can use Claude. */
     void updateButton() {
-        boolean active = ClaudedroidPhone.isEnabled(mActivity) || ClaudedroidRemote.isRunning() || ClaudedroidWebLink.isRunning();
-        mButton.setImageResource(active ? R.drawable.claudedroid_ic_tune_active : R.drawable.claudedroid_ic_tune);
-        mButton.setContentDescription(getString(active ? R.string.claudedroid_panel_active : R.string.claudedroid_panel));
+        boolean phone = ClaudedroidPhone.isEnabled(mActivity);
+        boolean shared = ClaudedroidRemote.isRunning() || ClaudedroidWebLink.isRunning();
+        mButton.setImageResource(phone || shared ? R.drawable.claudedroid_ic_tune_active : R.drawable.claudedroid_ic_tune);
+        mButton.setContentDescription(getString(phone ? R.string.claudedroid_panel_active
+            : shared ? R.string.claudedroid_panel_shared : R.string.claudedroid_panel));
     }
 
     private void open() {
@@ -146,6 +148,13 @@ final class ClaudedroidChatPanel extends ClaudedroidChatPart {
                 ClaudedroidRules.show(mActivity, project, () -> {});
             }));
 
+        String changes = ClaudedroidChanges.summary(mActivity, ClaudedroidChanges.list(mChat.getItems()));
+        if (changes != null)
+            mPanel.addView(panelRow(R.drawable.claudedroid_ic_edit, getString(R.string.claudedroid_changes_title), changes, null, () -> {
+                close();
+                ClaudedroidChanges.show(mActivity, mChat);
+            }));
+
         if (!mChat.getItems().isEmpty())
             mPanel.addView(panelRow(R.drawable.claudedroid_ic_share, getString(R.string.claudedroid_export_current),
                 getString(R.string.claudedroid_export_text), null, () -> {
@@ -167,6 +176,12 @@ final class ClaudedroidChatPanel extends ClaudedroidChatPart {
             null, () -> {
                 close();
                 ClaudedroidMcp.show(mActivity, () -> {});
+            }));
+
+        mPanel.addView(panelRow(R.drawable.claudedroid_ic_book, getString(R.string.claudedroid_skills_title),
+            ClaudedroidSkills.summary(mActivity, project), null, () -> {
+                close();
+                ClaudedroidSkills.show(mActivity, project);
             }));
 
         // Remote Control: this session from claude.ai/code or the Claude app.

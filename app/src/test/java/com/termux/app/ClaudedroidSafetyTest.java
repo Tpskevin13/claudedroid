@@ -167,15 +167,15 @@ public class ClaudedroidSafetyTest {
     @Test
     public void nothingIsSentWhileACopyComesBack() {
         ClaudedroidChat chat = ClaudedroidChat.get(mContext);
-        assertTrue(chat.stopToRestore());
-        assertTrue(chat.isRestoring());
+        assertTrue(ClaudedroidChat.stopToRestore(mContext));
+        assertTrue(ClaudedroidChat.isRestoring());
         assertFalse(chat.send("hello", Collections.emptyList(), Collections.emptyList()));
         assertEquals(0, chat.getItems().size());
-        chat.restoreCancelled();
-        assertFalse(chat.isRestoring());
-        assertTrue(chat.stopToRestore());
+        ClaudedroidChat.restoreCancelled();
+        assertFalse(ClaudedroidChat.isRestoring());
+        assertTrue(ClaudedroidChat.stopToRestore(mContext));
         ClaudedroidChat.reload(mContext);
-        assertFalse(chat.isRestoring());
+        assertFalse(ClaudedroidChat.isRestoring());
     }
 
     // ---------------------------------------------------------------- tables, texts and pdf
@@ -355,6 +355,20 @@ public class ClaudedroidSafetyTest {
             assertEquals(script.length, in.read(script));
             assertTrue(new String(script, StandardCharsets.UTF_8).contains("(v" + ClaudedroidInstaller.INSTALLER_VERSION + ")"));
         }
+    }
+
+    /** The launcher of 3.1.0 checks its libraries, and does not start Remote Control if they are replaced. */
+    @Test
+    public void remoteControlKeepsTheLibrariesOfTheInstaller() throws Exception {
+        File prefix = folder.newFolder("usr");
+        assertEquals(0, ClaudedroidRemote.preloadBinds(prefix).length);
+        File libraries = new File(prefix, "libexec/claude-code-android");
+        assertTrue(libraries.mkdirs() && new File(libraries, "execpath.so").createNewFile());
+        String[] binds = ClaudedroidRemote.preloadBinds(prefix); // before 3.1.0
+        assertEquals(1, binds.length);
+        assertTrue(binds[0], binds[0].endsWith("libtermux-exec-ld-preload.so"));
+        assertTrue(new File(libraries, "launcher-redirect.so").createNewFile());
+        assertEquals(0, ClaudedroidRemote.preloadBinds(prefix).length);
     }
 
     /** Restoring a copy does not take away what makes Claude Code work on this phone, nor bring another phone's. */

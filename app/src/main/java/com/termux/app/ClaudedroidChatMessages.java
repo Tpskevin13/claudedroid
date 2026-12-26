@@ -63,6 +63,8 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
     private final Set<ClaudedroidChat.Item> mPendingRender = new HashSet<>();
     /** The messages are drawn. */
     private boolean mBuilt;
+    /** The chat's width: a bubble takes most of it. */
+    private int mWidth;
 
     ClaudedroidChatMessages(ClaudedroidChatActivity activity, ClaudedroidChat chat) {
         super(activity, chat);
@@ -103,6 +105,26 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
 
     boolean isBuilt() {
         return mBuilt;
+    }
+
+    /** The chat has another width: the bubbles that are there keep their part of it. */
+    void fitWidth(int width) {
+        if (mWidth != 0 && mWidth != width) fitBubbles(mList, width);
+        mWidth = width;
+    }
+
+    private void fitBubbles(ViewGroup views, int width) {
+        for (int i = 0; i < views.getChildCount(); i++) {
+            View view = views.getChildAt(i);
+            if (view.getTag(R.id.claudedroid_chat_list) != null) ((TextView) view).setMaxWidth(width * (int) view.getTag(R.id.claudedroid_chat_list) / 10);
+            else if (view instanceof ViewGroup) fitBubbles((ViewGroup) view, width);
+        }
+    }
+
+    /** At most these tenths of the chat's width. */
+    private void setBubbleWidth(TextView bubble, int tenths) {
+        bubble.setMaxWidth(mWidth * tenths / 10);
+        bubble.setTag(R.id.claudedroid_chat_list, tenths);
     }
 
     void added(ClaudedroidChat.Item item) {
@@ -147,44 +169,70 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
         }
     }
 
-    /** Scrolls to the first message with the searched words and makes it glow for a moment. */
-    void showMatch(String query) {
-        if (query.isEmpty()) return;
-        List<ClaudedroidChat.Item> items = mChat.getItems();
-        int found = -1;
-        for (int i = 0; i < items.size() && found < 0; i++) {
-            ClaudedroidChat.Item item = items.get(i);
-            if ((item.type == ClaudedroidChat.Type.USER || item.type == ClaudedroidChat.Type.ASSISTANT)
-                && ClaudedroidText.indexOf(ClaudedroidText.searchable(item.text.toString()), query) >= 0) found = i;
-        }
-        if (found < 0) return;
-        showFrom(Math.max(0, found - 3)); // it may be before the messages on screen
-        View view = mViews.get(items.get(found));
+    /** What {@link ClaudedroidChatSearch} found, marked over its message. */
+    @Nullable private View mMarked;
+    @Nullable private android.graphics.drawable.Drawable mMark;
+
+    void clearMark() {
+        if (mMarked != null && mMark != null) mMarked.getOverlay().remove(mMark);
+        mMarked = null;
+        mMark = null;
+    }
+
+    /** Scrolls to these words in a message, and marks them. @param number which time, of the ones they are in it */
+    void reveal(ClaudedroidChat.Item item, String words, int number) {
+        int index = mChat.getItems().indexOf(item);
+        if (index < 0) return;
+        boolean drawn = index >= mFirst;
+        if (!drawn) showFrom(Math.max(0, index - 3)); // it is before the messages on screen
+        View view = mViews.get(item);
         if (view == null) return;
-        // After the list is laid out (it was just rebuilt).
-        mScroll.postDelayed(() -> {
-            int top = 0; // inside the scrolled content
-            for (View v = view; v != null && v != mScroll; v = v.getParent() instanceof View ? (View) v.getParent() : null)
-                top += v.getTop();
-            mScroll.smoothScrollTo(0, Math.max(0, top - dp(72)));
-            android.graphics.drawable.GradientDrawable glow = new android.graphics.drawable.GradientDrawable();
-            glow.setColor(ClaudedroidTheme.accent(mActivity));
-            glow.setCornerRadius(dp(16));
-            glow.setBounds(0, 0, view.getWidth(), view.getHeight());
-            glow.setAlpha(0);
-            view.getOverlay().add(glow);
-            android.animation.ValueAnimator fade = android.animation.ValueAnimator.ofInt(0, 70, 70, 0);
-            fade.setDuration(1600);
-            fade.addUpdateListener(animation -> glow.setAlpha((int) animation.getAnimatedValue()));
-            fade.addListener(new android.animation.AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(android.animation.Animator animation) {
-                    view.getOverlay().remove(glow);
-                }
-            });
-            fade.setStartDelay(250);
-            fade.start();
-        }, 150);
+        // A list that was just drawn is laid out first.
+        Runnable go = () -> mark(view, item, words, number);
+        if (drawn && view.isLaidOut() && !mList.isLayoutRequested()) go.run();
+        else mScroll.postDelayed(go, 150);
+    }
+
+    private void mark(View message, ClaudedroidChat.Item item, String words, int number) {
+        clearMark();
+        if (mViews.get(item) != message || !mActivity.mSearch.isOpen()) return;
+        View marked = message;
+        android.graphics.Path shape = new android.graphics.Path();
+        int line = 0;
+        // A tool's line can be cut: all of it is marked.
+        TextView text = item.type == ClaudedroidChat.Type.TOOL ? null : textWith(message, words);
+        int at = text == null || text.getLayout() == null ? -1 : ClaudedroidText.indexOf(ClaudedroidText.spaced(text.getText().toString()), words, number);
+        if (at >= 0) {
+            marked = text;
+            text.getLayout().getSelectionPath(at, at + words.length(), shape);
+            shape.offset(text.getTotalPaddingLeft(), text.getTotalPaddingTop());
+            line = text.getTotalPaddingTop() + text.getLayout().getLineTop(text.getLayout().getLineForOffset(at));
+        } else {
+            shape.addRoundRect(0, 0, message.getWidth(), message.getHeight(), dp(16), dp(16), android.graphics.Path.Direction.CW);
+        }
+        android.graphics.drawable.ShapeDrawable mark = new android.graphics.drawable.ShapeDrawable(
+            new android.graphics.drawable.shapes.PathShape(shape, marked.getWidth(), marked.getHeight()));
+        mark.getPaint().setColor(ClaudedroidTheme.accent(mActivity));
+        mark.setAlpha(90);
+        mark.setBounds(0, 0, marked.getWidth(), marked.getHeight());
+        marked.getOverlay().add(mark);
+        mMarked = marked;
+        mMark = mark;
+        int top = line; // inside the scrolled content
+        for (View v = marked; v != null && v != mScroll; v = v.getParent() instanceof View ? (View) v.getParent() : null) top += v.getTop();
+        mScroll.smoothScrollTo(0, Math.max(0, top - mScroll.getHeight() / 3));
+    }
+
+    /** The text with these words, of a message that can have several. */
+    @Nullable
+    private static TextView textWith(View view, String words) {
+        if (view instanceof TextView)
+            return ClaudedroidText.spaced(((TextView) view).getText().toString()).contains(words) ? (TextView) view : null;
+        for (int i = 0; view instanceof ViewGroup && i < ((ViewGroup) view).getChildCount(); i++) {
+            TextView text = textWith(((ViewGroup) view).getChildAt(i), words);
+            if (text != null) return text;
+        }
+        return null;
     }
 
     /** Long press on a message: copy, share or select part of it. */
@@ -243,14 +291,12 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
 
     /** "Another chat from here": the copy opens, and a message of the user's goes in its box, to change it. */
     private void duplicate(ClaudedroidChat.Item item) {
-        ClaudedroidChatActivity.confirmTasksEnd(mActivity, () -> {
-            if (!mChat.duplicate(item)) {
-                Toast.makeText(mActivity, R.string.claudedroid_chat_busy, Toast.LENGTH_SHORT).show();
-                return;
-            }
-            if (item.type == ClaudedroidChat.Type.USER) mActivity.editMessage(item.text.toString(), item.images, item.files);
-            Toast.makeText(mActivity, R.string.claudedroid_fork_done, Toast.LENGTH_LONG).show();
-        });
+        if (!mChat.duplicate(item)) {
+            Toast.makeText(mActivity, R.string.claudedroid_chat_busy, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (item.type == ClaudedroidChat.Type.USER) mActivity.editMessage(item.text.toString(), item.images, item.files);
+        Toast.makeText(mActivity, R.string.claudedroid_fork_done, Toast.LENGTH_LONG).show();
     }
 
     /** "Undo changes from here": what would change, then the files go back to before this message. */
@@ -297,6 +343,7 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
     void rebuild() {
         List<ClaudedroidChat.Item> items = mChat.getItems();
         mBuilt = true;
+        clearMark();
         mList.removeAllViews();
         mViews.clear();
         mTyping = null;
@@ -461,7 +508,7 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
                     file.setCompoundDrawablesRelative(small(R.drawable.claudedroid_ic_file, 0), null, null, null);
                     file.setSingleLine(true);
                     file.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-                    file.setMaxWidth(mActivity.getResources().getDisplayMetrics().widthPixels * 4 / 5);
+                    setBubbleWidth(file, 8);
                     file.setBackgroundResource(R.drawable.claudedroid_chip);
                     file.setPadding(dp(12), dp(8), dp(12), dp(8));
                     file.setOnClickListener(v -> ClaudedroidFiles.openAny(mActivity, new File(path)));
@@ -476,8 +523,9 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
                     text.setBackgroundResource(R.drawable.claudedroid_bubble_user);
                     ClaudedroidStyle.bubble(text, true);
                     text.setPadding(dp(14), dp(10), dp(14), dp(10));
-                    text.setMaxWidth(mActivity.getResources().getDisplayMetrics().widthPixels * 4 / 5);
+                    setBubbleWidth(text, 8);
                     text.setOnLongClickListener(menu);
+                    ClaudedroidViews.say(text, getString(R.string.claudedroid_talkback_you), getString(R.string.claudedroid_chat_more));
                     message.addView(text, wrap());
                 }
                 return message;
@@ -488,7 +536,8 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
                 text.setBackgroundResource(R.drawable.claudedroid_bubble_assistant);
                 ClaudedroidStyle.bubble(text, false);
                 text.setPadding(dp(14), dp(10), dp(14), dp(10));
-                text.setMaxWidth(mActivity.getResources().getDisplayMetrics().widthPixels * 9 / 10);
+                setBubbleWidth(text, 9);
+                ClaudedroidViews.say(text, "Claude", getString(R.string.claudedroid_chat_more));
                 text.setLineSpacing(0, 1.15f);
                 text.setMovementMethod(ClaudedroidFileLinks.TapMovement.get());
                 text.setOnLongClickListener(v -> {

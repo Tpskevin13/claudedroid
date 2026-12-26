@@ -93,6 +93,10 @@ final class ClaudedroidToolText {
             case "press": action = R.string.claudedroid_phone_tool_press; break;
             case "open_app": action = R.string.claudedroid_phone_tool_open; break;
             case "list_apps": action = R.string.claudedroid_phone_tool_apps; break;
+            case "battery": action = R.string.claudedroid_phone_tool_battery; break;
+            case "copy": action = R.string.claudedroid_phone_tool_copy; break;
+            case "share_file": action = R.string.claudedroid_phone_tool_share; break;
+            case "set_alarm": action = R.string.claudedroid_phone_tool_alarm; break;
             default: return name;
         }
         return ClaudedroidLocale.getString(context, R.string.claudedroid_phone_tool,
@@ -108,14 +112,32 @@ final class ClaudedroidToolText {
     /** The same without cutting it: what is approved has to be readable in full. */
     static String describeWhole(@Nullable JSONObject input) {
         if (input == null) return "";
-        // The phone's tools: where it taps, or what it types or opens.
-        if (input.has("x") && input.has("y")) return "(" + input.optInt("x") + ", " + input.optInt("y") + ")";
-        if (input.has("x1")) return "(" + input.optInt("x1") + ", " + input.optInt("y1") + ") → (" + input.optInt("x2") + ", " + input.optInt("y2") + ")";
-        for (String key : new String[]{"command", "file_path", "notebook_path", "pattern", "url", "query", "description", "prompt", "text", "name", "key"}) {
+        String numbers = describeNumbers(input);
+        if (numbers != null) return numbers;
+        for (String key : new String[]{"command", "file_path", "notebook_path", "pattern", "url", "query", "description", "prompt", "text", "name", "key", "path"}) {
             String value = input.optString(key, "");
             if (!value.isEmpty()) return shortenPath(value);
         }
         return "";
+    }
+
+    /** The phone's tools: where it taps, or an alarm. Null with anything else in it: another tool's x and y could hide the rest. */
+    @Nullable
+    static String describeNumbers(JSONObject input) {
+        if (hasOnly(input, "x", "y")) return "(" + input.optInt("x") + ", " + input.optInt("y") + ")";
+        if (hasOnly(input, "x1", "y1", "x2", "y2", "duration_ms"))
+            return "(" + input.optInt("x1") + ", " + input.optInt("y1") + ") → (" + input.optInt("x2") + ", " + input.optInt("y2") + ")";
+        if (!hasOnly(input, "hour", "minute", "label")) return null;
+        String label = input.optString("label").trim();
+        return String.format(java.util.Locale.US, "%02d:%02d", input.optInt("hour"), input.optInt("minute")) + (label.isEmpty() ? "" : " · " + label);
+    }
+
+    /** The first two of the keys, and none that is not one of them. */
+    private static boolean hasOnly(JSONObject input, String... keys) {
+        if (!input.has(keys[0]) || !input.has(keys[1])) return false;
+        int known = 0;
+        for (String key : keys) if (input.has(key)) known++;
+        return known == input.length();
     }
 
     /** Lines a permission request shows, in the chat and in its notification. */

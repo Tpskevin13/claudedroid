@@ -48,25 +48,20 @@ final class ClaudedroidChatShare extends ClaudedroidChatPart {
      * Claude answers it waits its turn there. What was in the box before stays.
      */
     private void ask(int question, String text, String typed, List<String> attached) {
-        if (mActivity.needsInstall() || ClaudedroidChatActivity.waitsForCopy(mActivity)) return; // it stays in the box
+        if (mActivity.needsInstall() || ClaudedroidChatActivity.waitsForCopy(mActivity)
+            || ClaudedroidChatActivity.waitsForOthers(mActivity, mChat)) return; // it stays in the box
         mActivity.mAttachments.whenReady(() -> {
             List<String> images = mActivity.mAttachments.getImages(), files = mActivity.mAttachments.getFiles();
             images.removeAll(attached);
             files.removeAll(attached);
             if (text.isEmpty() && images.isEmpty() && files.isEmpty()) return; // they could not be read: a message said so
-            Runnable send = () -> {
-                mChat.sendOrQueue(getString(question) + (text.isEmpty() ? "" : "\n\n" + text), images, files);
-                mActivity.setText(typed);
-                List<String> sent = new ArrayList<>(images);
-                sent.addAll(files);
-                mActivity.mAttachments.sent(sent);
-                mActivity.mMessages.scrollToBottom();
-            };
-            if (mChat.isBusy() || mChat.getItems().isEmpty()) send.run();
-            else ClaudedroidChatActivity.confirmTasksEnd(mActivity, () -> {
-                mChat.clear();
-                send.run();
-            });
+            if (!mChat.isBusy() && !mChat.getItems().isEmpty()) mChat.clear(); // mChat is the new one from here on
+            mChat.sendOrQueue(getString(question) + (text.isEmpty() ? "" : "\n\n" + text), images, files);
+            mActivity.setText(typed);
+            List<String> sent = new ArrayList<>(images);
+            sent.addAll(files);
+            mActivity.mAttachments.sent(sent);
+            mActivity.mMessages.scrollToBottom();
         });
     }
 

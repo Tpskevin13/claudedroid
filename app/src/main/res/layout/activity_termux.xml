@@ -94,6 +94,21 @@
 
         </androidx.drawerlayout.widget.DrawerLayout>
 
+        <!-- Claudedroid: asks Claude about what the terminal shows. -->
+        <ImageButton
+            android:id="@+id/claudedroid_terminal_ask"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentEnd="true"
+            android:alpha="0.75"
+            android:background="@drawable/claudedroid_terminal_ask"
+            android:focusable="false"
+            android:padding="14dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/claudedroid_ic_claudedroid"
+            tools:ignore="ContentDescription" />
+
         <androidx.viewpager.widget.ViewPager
             android:id="@+id/terminal_toolbar_view_pager"
             android:visibility="gone"

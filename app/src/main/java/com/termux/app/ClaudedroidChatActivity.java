@@ -60,6 +60,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     ClaudedroidChatAttachments mAttachments;
     ClaudedroidChatCommands mCommands;
     private ClaudedroidChatShare mShare;
+    ClaudedroidChatSearch mSearch;
 
     private TextView mEmpty;
     /** The greeting with the ideas to start with, while the chat is empty. */
@@ -112,7 +113,11 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mAttachments = new ClaudedroidChatAttachments(this, mChat);
         mCommands = new ClaudedroidChatCommands(this, mChat);
         mShare = new ClaudedroidChatShare(this, mChat);
+        mSearch = new ClaudedroidChatSearch(this, mChat);
         mHandsFree = new ClaudedroidHandsFree(this, mChat, mVoice);
+        mScreenWidth = getResources().getConfiguration().screenWidthDp;
+        mScreenHeight = getResources().getConfiguration().screenHeightDp;
+        fitWidth();
         findViewById(R.id.claudedroid_chat_mic).setOnLongClickListener(v -> {
             mHandsFree.start();
             return true;
@@ -173,6 +178,14 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mAttachments.saveState(outState);
     }
 
+    /** Another chat is on screen. */
+    private void useChat(ClaudedroidChat chat) {
+        if (chat == mChat) return;
+        mHandsFree.leave(); // it was a conversation with the other one
+        mChat = chat;
+        for (ClaudedroidChatPart part : new ClaudedroidChatPart[]{mMenu, mPanel, mMessages, mStatus, mAttachments, mCommands, mShare, mSearch, mHandsFree}) part.setChat(chat);
+    }
+
     private void saveDraft() {
         android.content.SharedPreferences.Editor draft = getSharedPreferences(PREFS_DRAFT, MODE_PRIVATE).edit()
             .putString("text", mInput.getText().toString());
@@ -185,6 +198,37 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mInput.setText(draft.getString("text", ""));
         mInput.setSelection(mInput.length());
         mAttachments.restoreDraft(draft);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        mScreenWidth = configuration.screenWidthDp;
+        mScreenHeight = configuration.screenHeightDp;
+        fitWidth(); // the phone was turned, or its window has another size
+    }
+
+    /** Longer lines are hard to read: on a wide screen the chat is a column in the middle. */
+    private static final int COLUMN_DP = 760;
+    /** In dp. */
+    private int mScreenWidth, mScreenHeight;
+
+    /** The side menu and the chat's column, for the width the screen has now. */
+    void fitWidth() {
+        int available = dp(mScreenWidth) - mMenu.place(mScreenWidth, mScreenHeight);
+        int width = Math.min(available, dp(COLUMN_DP)), side = (available - width) / 2;
+        for (int[] view : new int[][]{{R.id.claudedroid_chat_list, 16}, {R.id.claudedroid_chat_ideas, 28}, {R.id.claudedroid_chat_attachments_scroll, 12}}) {
+            View padded = findViewById(view[0]);
+            padded.setPaddingRelative(dp(view[1]) + side, padded.getPaddingTop(), dp(view[1]) + side, padded.getPaddingBottom());
+        }
+        for (int[] view : new int[][]{{R.id.claudedroid_chat_composer, 10}, {R.id.claudedroid_chat_status, 12}, {R.id.claudedroid_chat_hands_free, 12}, {R.id.claudedroid_panel_box, 12}}) {
+            View apart = findViewById(view[0]);
+            android.view.ViewGroup.MarginLayoutParams margins = (android.view.ViewGroup.MarginLayoutParams) apart.getLayoutParams();
+            margins.setMarginStart(dp(view[1]) + side);
+            margins.setMarginEnd(dp(view[1]) + side);
+            apart.setLayoutParams(margins);
+        }
+        mMessages.fitWidth(width);
     }
 
     @Override
@@ -204,6 +248,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             recreate();
             return;
         }
+        useChat(ClaudedroidChat.get(this)); // it can have changed from another screen
         mChat.setListener(this);
         Runnable linkChanged = () -> {
             mPanel.updateButton();
@@ -217,7 +262,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         });
         ClaudedroidWebLink.setListener(linkChanged);
         // Back from a file or Settings with nothing new: the messages stay as they were.
-        if (mMessages.isBuilt() && mLeftVersion == mChat.getVersion()) refresh();
+        if (mMessages.isBuilt() && mLeftVersion == ClaudedroidChat.getVersion()) refresh();
         else mMessages.rebuild();
         // Back from the Accessibility settings: the phone row shows whether it is on now.
         linkChanged.run();
@@ -230,7 +275,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     @Override
     protected void onPause() {
-        mLeftVersion = mChat.getVersion();
+        mLeftVersion = ClaudedroidChat.getVersion();
         super.onPause();
         ClaudedroidSecurity.onPause(this);
         mChat.removeListener(this);
@@ -314,9 +359,20 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     /** While a copy is coming back nothing can be sent: it says so. */
     static boolean waitsForCopy(Context context) {
-        if (!ClaudedroidChat.get(context).isRestoring()) return false;
+        if (!ClaudedroidChat.isRestoring()) return false;
         Toast.makeText(context, R.string.claudedroid_restore_wait, Toast.LENGTH_LONG).show();
         return true;
+    }
+
+    /** As many chats as the phone can take are working: says so, and the message stays in the box. */
+    static boolean waitsForOthers(Activity activity, ClaudedroidChat chat) {
+        if (!chat.isFull()) return false;
+        Toast.makeText(activity, ClaudedroidChat.fullText(activity), Toast.LENGTH_LONG).show();
+        return true;
+    }
+
+    private boolean waitsForOthers(ClaudedroidChat chat) {
+        return waitsForOthers(this, chat);
     }
 
     String typedText() {
@@ -335,11 +391,13 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         ClaudedroidSpeech.stop(); // a new question: the last answer no longer needs reading
         String text = typedText();
         if (text.isEmpty() && mAttachments.isEmpty()) return;
-        mInput.setText("");
         if (ClaudedroidChat.isClear(text) && !mChat.isBusy() && mAttachments.isEmpty()) {
-            confirmTasksEnd(this, mChat::clear);
+            mInput.setText("");
+            mChat.clear();
             return;
         }
+        if (waitsForOthers(mChat)) return;
+        mInput.setText("");
         mChat.sendOrQueue(text, mAttachments.getImages(), mAttachments.getFiles());
         mAttachments.sent();
         mMessages.scrollToBottom();
@@ -466,7 +524,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     public void onBackPressed() {
         if (mTutorial != null && mTutorial.isShowing()) mTutorial.end();
         else if (mPanel.isOpen()) mPanel.close();
-        else if (!mMenu.onBack()) super.onBackPressed();
+        else if (mMenu.onBack()) return;
+        else if (mSearch.isOpen()) mSearch.close();
+        else super.onBackPressed();
     }
 
     // ---------------------------------------------------------------- first time: tour; after an update: what is new
@@ -545,7 +605,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             chip.setBackgroundResource(R.drawable.claudedroid_chip_outline);
             chip.setPadding(dp(16), dp(11), dp(16), dp(11));
             chip.setOnClickListener(v -> {
-                if (mChat.isBusy() || needsInstall()) return;
+                if (mChat.isBusy() || needsInstall() || waitsForOthers(mChat)) return;
                 mChat.send(text, new ArrayList<>(), new ArrayList<>());
                 mMessages.scrollToBottom();
             });
@@ -596,16 +656,15 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         if (mChat.getItems().isEmpty()) return;
         new AlertDialog.Builder(this)
             .setMessage(getString(R.string.claudedroid_chat_new_confirm)
-                + (mChat.hasTasks() ? "\n\n" + getString(R.string.claudedroid_tasks_end) : ""))
+                + (mChat.isWorking() ? "\n\n" + getString(R.string.claudedroid_apart_goes_on) : ""))
             .setPositiveButton(R.string.claudedroid_chat_new, (dialog, which) -> mChat.clear())
             .setNegativeButton(R.string.claudedroid_chat_cancel, null)
             .show();
     }
 
-    /** Leaving the chat ends the commands Claude left running in it: asks first when there are any. */
-    static void confirmTasksEnd(Activity activity, Runnable leave) {
-        ClaudedroidChat chat = ClaudedroidChat.get(activity);
-        if (!chat.hasTasks() || chat.isBusy()) { // busy: it cannot be left anyway
+    /** What comes next ends the commands Claude left running: asks first when there are any. */
+    static void confirmTasksEnd(Activity activity, boolean running, Runnable leave) {
+        if (!running) {
             leave.run();
             return;
         }
@@ -626,11 +685,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     void chooseProject() {
         ClaudedroidProjects.showPicker(this, project -> {
-            if (project.id.equals(mChat.getProject().id)) return;
-            confirmTasksEnd(this, () -> {
-                if (!mChat.switchProject(project))
-                    Toast.makeText(this, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
-            });
+            if (!waitsForCopy(this)) mChat.switchProject(project);
         });
     }
 
@@ -650,13 +705,14 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         }
         if (intent.getBooleanExtra(EXTRA_NEW_CHAT, false)) {
             intent.removeExtra(EXTRA_NEW_CHAT);
-            if (!mChat.isBusy()) confirmTasksEnd(this, mChat::clear);
+            mChat.clear();
         }
         String project = intent.getStringExtra(ClaudedroidShortcuts.EXTRA_PROJECT);
         if (project != null) {
             intent.removeExtra(ClaudedroidShortcuts.EXTRA_PROJECT);
             ClaudedroidShortcuts.onOpen(this, project, intent.getStringExtra(ClaudedroidShortcuts.EXTRA_CHAT));
         }
+        useChat(ClaudedroidChat.get(this)); // nobody told it yet: this screen is not visible
         String shared = intent.getStringExtra(EXTRA_SHARED_TEXT);
         ArrayList<Uri> files = intent.getParcelableArrayListExtra(EXTRA_SHARED_FILES);
         if (shared != null || files != null) {
@@ -684,6 +740,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private void updateBusy() {
         boolean busy = mChat.isBusy();
         mMessages.updateTyping();
+        mMenu.onDoingChanged();
         // Settings > Chat: the screen stays on while Claude works. And in a conversation by voice.
         if (busy && ClaudedroidOptions.isKeepScreenOn(this) || mHandsFree.isOn()) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -695,8 +752,12 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     @Override
     public void onItemAdded(ClaudedroidChat.Item item) {
         mMessages.added(item);
-        if (item.type == ClaudedroidChat.Type.PERMISSION) mHandsFree.onPermission(item.permission == ClaudedroidChat.PENDING);
+        if (item.type == ClaudedroidChat.Type.PERMISSION) {
+            mHandsFree.onPermission(item.permission == ClaudedroidChat.PENDING);
+            if (item.permission == ClaudedroidChat.PENDING) mInput.announceForAccessibility(getString(R.string.claudedroid_talkback_waits)); // with TalkBack on
+        }
         mEmptyBox.setVisibility(View.GONE);
+        mSearch.update();
     }
 
     @Override
@@ -717,6 +778,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         if (!busy) {
             showCut();
             updateUsage(); // the turn's tokens and cost arrived with its end
+            if (!mHandsFree.isOn() && !ClaudedroidOptions.isSpeak(this)) mInput.announceForAccessibility(getString(R.string.claudedroid_talkback_done));
             if (ClaudedroidOptions.isVibrate(this)) vibrate();
             if (mHandsFree.isOn()) mHandsFree.onAnswer();
             else if (ClaudedroidOptions.isSpeak(this)) speakLastAnswer();
@@ -729,18 +791,22 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     }
 
     @Override
-    public void onCleared() {
+    public void onCleared(ClaudedroidChat chat) {
+        useChat(chat);
+        mSearch.close();
         mMessages.rebuild();
     }
 
     @Override
     public void onStatusChanged() {
         mStatus.update();
+        mMenu.onDoingChanged();
     }
 
     /** Everything around the messages. */
     void refresh() {
         mEmptyBox.setVisibility(mChat.getItems().isEmpty() ? View.VISIBLE : View.GONE);
+        mSearch.update();
         fillIdeas();
         ClaudedroidProjects.Project project = mChat.getProject();
         // General's name is taken again here: the language may have changed since the chat was loaded.
@@ -758,6 +824,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         updateBusy();
         updateUsage();
         mStatus.update();
+        mMenu.update();
     }
 
     /** "12.3k tokens · $0.04" under the project name, as chosen in Settings > Appearance. */

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid chat: claudedroid_chip_outline with room over and under it, easier to hit with a finger. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/claudedroid_chip_outline"
+    android:insetTop="5dp" android:insetBottom="5dp" />

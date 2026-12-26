@@ -40,7 +40,7 @@
   .icon-btn:disabled { opacity: .4; cursor: default; background: none; }
   .pill { border: 1px solid var(--track); background: var(--surface); border-radius: 999px; padding: 6px 16px; cursor: pointer; }
   .pill:hover { border-color: var(--muted); }
-  .pill.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pill.primary { background: var(--accent); border-color: var(--accent); color: #201F1D; }
   .pill.chosen { border-color: var(--accent); color: var(--accent); }
   .pill:disabled { opacity: .5; cursor: default; }
 
@@ -65,6 +65,7 @@
   .chat-row.active { background: var(--raised); box-shadow: inset 3px 0 0 var(--accent); }
   .chat-row .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chat-row .d { color: var(--muted); font-size: 12px; flex: none; }
+  .chat-row .now { color: var(--accent); }
   .chat-row .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
   .more { color: var(--accent); font-size: 13px; }
   .side-empty { color: var(--muted); font-size: 13px; padding: 8px 10px; }
@@ -276,11 +277,11 @@
     done: "Claude terminó", asks: "Claude pide permiso", tooBig: "Es muy grande (máximo 30 MB): ",
     uploadFailed: "No se pudo subir: ", uploading: "Subiendo archivos…", tooMany: "Hasta 10 adjuntos por mensaje.",
     output: "Salida", command: "Comando", input: "Entrada", file: "Archivo", changes: "Cambios", content: "Contenido",
-    loading: "Cargando…", noDetail: "Sin detalle", busyOpen: "Esperá a que Claude termine para cambiar de chat.",
+    loading: "Cargando…", noDetail: "Sin detalle", busyOpen: "Se está restaurando una copia: esperá a que termine.",
     more: "Ver %d más", less: "Ver menos", errorGeneric: "Algo salió mal. Probá de nuevo.", chatGone: "Ese chat ya no está.",
     remove: "Quitar", picture: "Imagen", queueAdd: "Enviar cuando Claude termine", queued: "En espera: ",
     seeAll: "Ver todo", other: "Otra…", skip: "Saltear",
-    tasksEnd: "Claude tiene comandos en segundo plano en este chat: se van a detener. ¿Seguir?"
+    doing: { WORKING: "trabajando", WAITING: "te espera" }
   }, zh: {
     send: "发送", stop: "停止", placeholder: "给 Claude 发消息…", connecting: "正在连接…",
     reconnecting: "无法连接手机。正在重试…", working: "正在工作…", ready: "就绪",
@@ -302,11 +303,11 @@
     done: "Claude 已完成", asks: "Claude 请求权限", tooBig: "文件太大（最大 30 MB）：",
     uploadFailed: "无法上传：", uploading: "正在上传文件…", tooMany: "每条消息最多 10 个附件。",
     output: "输出", command: "命令", input: "输入", file: "文件", changes: "更改", content: "内容",
-    loading: "正在加载…", noDetail: "没有详细信息", busyOpen: "请等 Claude 完成后再切换对话。",
+    loading: "正在加载…", noDetail: "没有详细信息", busyOpen: "正在恢复备份：请等待完成。",
     more: "再显示 %d 个", less: "收起", errorGeneric: "出了点问题。请重试。", chatGone: "该对话已不存在。",
     remove: "移除", picture: "图片", queueAdd: "Claude 完成后发送", queued: "等待中：",
     seeAll: "查看全部", other: "其他…", skip: "跳过",
-    tasksEnd: "Claude 在此对话中有正在后台运行的命令：它们将被停止。继续吗？"
+    doing: { WORKING: "工作中", WAITING: "等待你回答" }
   }, en: {
     send: "Send", stop: "Stop", placeholder: "Message Claude…", connecting: "Connecting…",
     reconnecting: "No connection to the phone. Retrying…", working: "Working…", ready: "Ready",
@@ -328,11 +329,11 @@
     done: "Claude finished", asks: "Claude asks for permission", tooBig: "Too big (30 MB at most): ",
     uploadFailed: "Could not upload: ", uploading: "Uploading files…", tooMany: "Up to 10 attachments per message.",
     output: "Output", command: "Command", input: "Input", file: "File", changes: "Changes", content: "Content",
-    loading: "Loading…", noDetail: "No detail", busyOpen: "Wait for Claude to finish before changing the chat.",
+    loading: "Loading…", noDetail: "No detail", busyOpen: "A copy is being restored: wait for it to end.",
     more: "Show %d more", less: "Show less", errorGeneric: "Something went wrong. Try again.", chatGone: "That chat is gone.",
     remove: "Remove", picture: "Picture", queueAdd: "Send when Claude finishes", queued: "Waiting: ",
     seeAll: "See everything", other: "Other…", skip: "Skip",
-    tasksEnd: "Claude has commands running in the background in this chat: they will be stopped. Go on?"
+    doing: { WORKING: "working", WAITING: "waiting for you" }
   } }[lang];
   document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
 
@@ -939,7 +940,13 @@
         notify(T.done, answer.replace(/[`*#>_~|]/g, "").slice(0, 140));
       }
       if (newPermission) notify(T.asks, newPermission.questions ? (newPermission.questions[0] || {}).question || "" : newPermission.tool + (newPermission.text ? ": " + newPermission.text : ""));
-      if (before.project.id !== next.project.id || before.title !== next.title || (before.busy && !next.busy) || (!before.ids.length) !== (!ids.length)) refreshChats();
+      var others = {};
+      (next.others || []).forEach(function (other) { others[other.id] = other; });
+      (before.others || []).forEach(function (other) {
+        var now = others[other.id];
+        if (now && now.waiting && !other.waiting) notify(T.asks, now.title);
+      });
+      if (JSON.stringify(before.others) !== JSON.stringify(next.others) || before.project.id !== next.project.id || before.title !== next.title || (before.busy && !next.busy) || (!before.ids.length) !== (!ids.length)) refreshChats();
     }
     return true;
   }
@@ -1006,11 +1013,6 @@
     }).catch(function () {});
   }
 
-  /** Leaving a chat ends the commands Claude left running in it. */
-  function leave() {
-    return !state || !state.tasks || confirm(T.tasksEnd);
-  }
-
   function afterSwitch(r) {
     if (!r) return r;
     if (r.ok === false) notice(r.error === "busy" ? T.busyOpen : T.chatGone, r.error !== "busy");
@@ -1033,7 +1035,7 @@
       var add = el("button", "icon-btn");
       add.type = "button";
       setIcon(add, "plus", T.newIn + name);
-      action(add, function () { return leave() ? api("POST", "/api/new", { project: project.id }).then(afterSwitch) : Promise.resolve(); });
+      action(add, function () { return api("POST", "/api/new", { project: project.id }).then(afterSwitch); });
       head.appendChild(add);
       group.appendChild(head);
       var chats = project.chats;
@@ -1044,10 +1046,12 @@
         row.type = "button";
         if (chat.open && !project.current) { row.appendChild(el("span", "dot")); row.title = T.open; }
         row.appendChild(el("span", "t", chat.title || T.untitled));
-        if (chat.date) row.appendChild(el("span", "d", shortDate(chat.date)));
+        // Claude can be working in several chats at once.
+        if (T.doing[chat.doing]) row.appendChild(el("span", "d now", T.doing[chat.doing]));
+        else if (chat.date) row.appendChild(el("span", "d", shortDate(chat.date)));
         action(row, function () {
           if (project.current && chat.key === "open") { if (!wide()) toggleSide(false); return Promise.resolve(); }
-          return leave() ? api("POST", "/api/open", { project: project.id, chat: chat.key }).then(afterSwitch) : Promise.resolve();
+          return api("POST", "/api/open", { project: project.id, chat: chat.key }).then(afterSwitch);
         });
         group.appendChild(row);
       });
@@ -1074,7 +1078,7 @@
   $("scrim").addEventListener("click", function () { toggleSide(false); });
   setIcon($("newButton"), "edit", T.newChat);
   action($("newButton"), function () {
-    if (!state || !leave()) return Promise.resolve();
+    if (!state) return Promise.resolve();
     return api("POST", "/api/new", { project: state.project.id }).then(afterSwitch);
   });
 
@@ -1343,7 +1347,6 @@
     var ready = attachments.filter(function (a) { return a.status === "ready"; });
     var text = input.value;
     if (!text.trim() && !ready.length) return;
-    if (/^\s*\/(clear|new|reset)\s*$/.test(text) && !leave()) return;
     // The box is free at once: what is typed while this one travels is another message.
     outbox.push({ text: text, attachments: ready });
     input.value = "";

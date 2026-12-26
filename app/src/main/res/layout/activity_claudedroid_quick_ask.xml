@@ -85,7 +85,7 @@
                 android:id="@+id/claudedroid_quick_open"
                 style="@style/Claudedroid.WidgetButton"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="40dp"
                 android:paddingStart="12dp"
                 android:paddingEnd="12dp"
                 android:text="@string/claudedroid_quick_open"
@@ -93,12 +93,12 @@
 
             <ImageButton
                 android:id="@+id/claudedroid_quick_close"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_marginStart="6dp"
                 android:background="@drawable/claudedroid_widget_button"
                 android:contentDescription="@string/claudedroid_quick_close"
-                android:padding="9dp"
+                android:padding="12dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/claudedroid_ic_close" />
         </LinearLayout>

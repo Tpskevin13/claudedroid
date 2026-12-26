@@ -430,6 +430,14 @@
             android:theme="@style/Theme.Claudedroid.Install"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Claudedroid: the pull requests and issues of a project on GitHub. -->
+        <activity
+            android:name=".app.ClaudedroidIssuesActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:theme="@style/Theme.Claudedroid.Install"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Claudedroid: scheduled tasks (an alarm, then Claude runs in a foreground service). -->
         <receiver
             android:name=".app.ClaudedroidScheduleReceiver"

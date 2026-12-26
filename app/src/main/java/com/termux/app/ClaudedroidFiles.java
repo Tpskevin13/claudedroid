@@ -3,6 +3,7 @@ package com.termux.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Environment;
@@ -175,34 +176,38 @@ final class ClaudedroidFiles {
     }
 
     static void open(Activity activity, File file, String action) {
-        Uri uri;
+        Intent intent;
         try {
-            uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".claudedroid.camera", systemPath(activity, file));
+            intent = sendIntent(activity, file, action);
         } catch (IllegalArgumentException e) {
             android.util.Log.e("ClaudedroidFiles", "No uri for " + file + ": " + e.getMessage());
             Toast.makeText(activity, R.string.claudedroid_files_cannot_open, Toast.LENGTH_LONG).show();
             return;
         }
-        String type = mimeType(file);
-        Intent intent = new Intent(action).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        if (Intent.ACTION_SEND.equals(action)) intent.setType(type).putExtra(Intent.EXTRA_STREAM, uri);
-        else intent.setDataAndType(uri, type);
         try {
             activity.startActivity(Intent.createChooser(intent, file.getName()));
         } catch (ActivityNotFoundException e) {
-            android.util.Log.e("ClaudedroidFiles", "No app for " + type + ": " + e.getMessage());
+            android.util.Log.e("ClaudedroidFiles", "No app for " + intent.getType() + ": " + e.getMessage());
             Toast.makeText(activity, R.string.claudedroid_files_cannot_open, Toast.LENGTH_LONG).show();
         }
+    }
+
+    /** To view a file in another app, or send it there. Fails for a file the app cannot give. */
+    static Intent sendIntent(Context context, File file, String action) {
+        Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".claudedroid.camera", systemPath(context, file));
+        Intent intent = new Intent(action).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        return Intent.ACTION_SEND.equals(action) ? intent.setType(mimeType(file)).putExtra(Intent.EXTRA_STREAM, uri)
+            : intent.setDataAndType(uri, mimeType(file));
     }
 
     /**
      * The same file under the folder Android gives the app (/data/user/0/... on many phones):
      * FileProvider only finds files by that path, not by /data/data/... .
      */
-    private static File systemPath(Activity activity, File file) {
+    private static File systemPath(Context context, File file) {
         String files = com.termux.shared.termux.TermuxConstants.TERMUX_FILES_DIR_PATH;
         String path = file.getAbsolutePath();
-        return path.startsWith(files + "/") ? new File(activity.getFilesDir(), path.substring(files.length() + 1)) : file;
+        return path.startsWith(files + "/") ? new File(context.getFilesDir(), path.substring(files.length() + 1)) : file;
     }
 
     /** By extension; code and other text files open as text. */

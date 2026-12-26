@@ -52,8 +52,10 @@ final class ClaudedroidGit {
 
         /** The remote did not let it in: nobody signed in, or without permission there. */
         boolean isSignIn() {
-            return !ok && (output.contains("could not read Username") || output.contains("Authentication failed")
-                || output.contains("terminal prompts disabled") || output.contains("gh auth login"));
+            // gh names "gh auth login" too when the remote is GitLab or another place.
+            return !ok && !output.contains("known GitHub host") && (output.contains("could not read Username") || output.contains("Authentication failed")
+                || output.contains("terminal prompts disabled") || output.contains("gh auth login")
+                || output.contains("gh: command not found"));
         }
 
         /** The remote has commits that are not here: they have to be brought first. */
@@ -264,7 +266,7 @@ final class ClaudedroidGit {
         else run(context, directory, onResult, "git pull --no-rebase --no-edit \"$1\" \"$2\"", remote(state), state.branch);
     }
 
-    private static String remote(State state) {
+    static String remote(State state) {
         return state.remotes.contains("origin") ? "origin" : state.remotes.get(0);
     }
 
@@ -300,7 +302,8 @@ final class ClaudedroidGit {
         return change.from == null ? new String[]{change.path} : new String[]{change.path, change.from};
     }
 
-    private static void run(Context context, File directory, OnResult onResult, String script, String... arguments) {
+    /** Also for gh, that finds the repository by the folder ({@link ClaudedroidIssues}). */
+    static void run(Context context, File directory, OnResult onResult, String script, String... arguments) {
         Context app = context.getApplicationContext();
         new Thread(() -> {
             Result result;

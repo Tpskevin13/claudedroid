@@ -327,7 +327,10 @@ final class ClaudedroidStyle {
             if (custom != null) swaps.put(ClaudedroidTheme.themeColor(context, attr), custom);
         }
         Integer accent = color(context, "accent");
-        if (accent != null) swaps.put(ContextCompat.getColor(context, R.color.claudedroid_orange), accent);
+        if (accent != null) {
+            swaps.put(ContextCompat.getColor(context, R.color.claudedroid_orange), accent);
+            swaps.put(ClaudedroidTheme.themeColor(context, R.attr.cdAccent), accent);
+        }
         return swaps;
     }
 

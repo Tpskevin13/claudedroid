@@ -500,7 +500,7 @@ final class ClaudedroidInstaller {
         if (success) {
             mPercent = 100;
             mLabelRes = R.string.claudedroid_step_done;
-            if (mRenewing) ClaudedroidChat.get(mContext).restart(); // the one that is open started with the old one
+            if (mRenewing) ClaudedroidChat.restart(); // the one that is open started with the old one
         }
         ClaudedroidInstallService.stop(mContext);
         if (mListener != null) {

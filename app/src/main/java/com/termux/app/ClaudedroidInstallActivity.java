@@ -51,6 +51,11 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         ClaudedroidTheme.apply(this);
         super.onCreate(savedInstanceState);
+        if (isOnScreenAlready()) {
+            finish();
+            overridePendingTransition(0, 0);
+            return;
+        }
 
         // Without Claude Code (cancelled): the terminal and the tools still need the base system.
         if (ClaudedroidInstaller.isSkipped(this)) ClaudedroidInstaller.get().prepareBase(this);
@@ -78,6 +83,18 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
         });
 
         startInstall();
+    }
+
+    /** The notification of the chat that is on screen: the app comes back as it was, with whatever was open over the chat. */
+    private boolean isOnScreenAlready() {
+        String chat = getIntent().getStringExtra(ClaudedroidShortcuts.EXTRA_CHAT);
+        return isFromNotification() && !isTaskRoot() && chat != null
+            && ClaudedroidChat.get(this).isShortcut(getIntent().getStringExtra(ClaudedroidShortcuts.EXTRA_PROJECT), chat);
+    }
+
+    /** Not an icon of the home screen, that opens a chat too. */
+    private boolean isFromNotification() {
+        return ClaudedroidShortcuts.ACTION_OPEN.equals(getIntent().getAction()) && getIntent().getData() != null;
     }
 
     private void confirmCancel() {
@@ -180,7 +197,9 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
         boolean toChat = ClaudedroidChatActivity.class.getName().equals(next.getComponent().getClassName());
         String action = getIntent() != null ? getIntent().getAction() : null;
         // From the widget or a notification the chat can be open already: that one, not another on top.
-        if (toChat) next.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        // And from a chat's notification, what is open over it stays under it: it can be a file being edited.
+        if (toChat) next.addFlags((isFromNotification() ? Intent.FLAG_ACTIVITY_REORDER_TO_FRONT : Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (toChat && ACTION_SETTINGS.equals(action)) {
             // Settings on top of the chat, so Back goes to the chat.
             startActivities(new Intent[]{next, new Intent(this, ClaudedroidSettingsActivity.class)});

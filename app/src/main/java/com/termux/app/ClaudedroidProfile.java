@@ -123,7 +123,7 @@ final class ClaudedroidProfile {
                 String text = input.getText().toString().trim();
                 ClaudedroidTheme.writeFile(aboutFile(), text.isEmpty() ? "" : text + "\n");
                 update(activity);
-                ClaudedroidChat.get(activity).restart(); // the next message reads it
+                ClaudedroidChat.restart(); // the next message reads it
                 Toast.makeText(activity, R.string.claudedroid_profile_saved, Toast.LENGTH_SHORT).show();
                 onSaved.run();
             })
