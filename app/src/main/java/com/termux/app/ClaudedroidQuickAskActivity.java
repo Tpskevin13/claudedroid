@@ -221,7 +221,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
 
     private void send() {
         String text = mInput.getText().toString().trim();
-        if (text.isEmpty()) return;
+        if (text.isEmpty() || ClaudedroidChatActivity.waitsForCopy(this)) return;
         mVoice.cancel();
         mChat.sendOrQueue(text, new ArrayList<>(), new ArrayList<>());
         mInput.setText("");

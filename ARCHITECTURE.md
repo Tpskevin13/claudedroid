@@ -50,7 +50,7 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | `Models` | The models, effort levels and commands Claude Code offers |
 | `ChatActivity` | The chat's screen. Its parts are the next five, which share `ChatPart` |
 | `ChatMessages` | The messages, the permission and question cards, and the menu of each message |
-| `ChatMenu` | The side menu: projects, files, and every chat with its search |
+| `ChatMenu` | The side menu: projects, files, and every chat with its search, also by project and by date |
 | `ChatPanel` | The session panel: folder, Git, instructions, MCP servers, links and phone control |
 | `ChatStatus` | What is above the message box: tasks, queued messages, context, plan limits and background commands |
 | `ChatAttachments`, `ChatCommands` | What goes with the message or into its box: pictures and files, saved messages and slash commands |
@@ -76,6 +76,8 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | `EditorActivity`, `Code` | Editor for those files, and the colors of the code |
 | `Git`, `GitActivity` | Git without the terminal: changes, commit, push, pull, branches and history |
 | `WebActivity` | The pages and local servers Claude makes, inside the app. Also the preview of files |
+| `Pdf`, `Csv` | In that preview: the pages of a PDF, and a table saved as text (`.csv`, `.tsv`) |
+| `Rules` | Safe mode: what Claude may never do in a project, as `deny` rules for Claude Code (`--settings`) |
 | `Storage` | The "Claudedroid" folder in the phone's shared storage |
 | `GitHub` | GitHub login for `git` and `gh` |
 
@@ -115,7 +117,7 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | `Drive`, `DriveApi`, `DrivePage` | Copy of everything in the app's hidden folder of the user's Google Drive |
 | `DriveJob`, `DriveService` | The daily copy, and the service that saves or brings back a copy |
 | `Vault` | Closes a copy with a password (AES-256, HMAC-SHA256, PBKDF2) |
-| `Backup` | Copy in a `.zip` file, without sign-ins or keys |
+| `Backup` | Copy in a file, without sign-ins or keys: a `.zip`, or a `.cdvault` closed by `Vault` |
 
 ### Settings
 
@@ -144,11 +146,11 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 
 | File | What it is |
 | --- | --- |
-| `app/src/main/assets/install-claude.sh` | Installs Claude Code with [claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android). Its log is `~/.claudedroid/install.log` |
+| `app/src/main/assets/install-claude.sh` | Installs Claude Code with [claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android). Its log is `~/.claudedroid/install.log`. To use a newer one, change the commit here and `INSTALLER_VERSION` in `ClaudedroidInstaller`: the app offers it to those who have an older one |
 | `app/src/main/assets/claudedroid.sh` | Opens Claude Code in every terminal session |
 | `app/src/main/res/values*/claudedroid_strings.xml` | The app's texts in English, Spanish (`values-es`) and Chinese (`values-zh`). `ClaudedroidLocaleTest` checks that none is missing, and `ClaudedroidScreensTest` opens the screens in each language and in each theme |
 | `app/src/main/res/values/claudedroid_styles.xml` | The themes |
-| `termux-shared/src/main/java/com/termux/shared/termux/shell/ClaudedroidProot.java` | Puts every session inside proot |
+| `termux-shared/src/main/java/com/termux/shared/termux/shell/ClaudedroidProot.java` | Puts every session inside proot, without `ANDROID_ROOT` (Claude Code crashes with it) |
 | `scripts/make_icons.py` | Makes the PNGs of the icon |
 
 Changed in Termux's own files: `TermuxConstants.java` and `app/build.gradle` (the `com.claudedroid` id, arm64 only, short

@@ -646,6 +646,26 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
         mList.addView(view, index);
     }
 
+    /** Whether some of a text is left out of its lines. */
+    private static boolean isCut(TextView view) {
+        android.text.Layout layout = view.getLayout();
+        if (layout == null || layout.getLineCount() == 0) return false;
+        int last = layout.getLineCount() - 1;
+        return last >= view.getMaxLines() || layout.getEllipsisCount(last) > 0 || layout.getLineEnd(last) < view.length();
+    }
+
+    private void readAll(ClaudedroidChat.Item item) {
+        item.read = true;
+        ClaudedroidToolDetail.showRequest(mActivity, item);
+    }
+
+    /** A command that does not fit in its card is shown before it is allowed: its end can be the worst part. */
+    private boolean readFirst(ClaudedroidChat.Item item, View more) {
+        if (item.read || item.hasMore() || more.getParent() == null || more.getVisibility() != View.VISIBLE) return false;
+        readAll(item);
+        return true;
+    }
+
     private View createPermissionCard(ClaudedroidChat.Item item) {
         LinearLayout card = new LinearLayout(mActivity);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -668,13 +688,14 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
             return card;
         }
 
+        TextView detail = null;
         if (item.text.length() > 0) {
-            TextView detail = newText(13, R.attr.cdTextSecondary);
+            detail = newText(13, R.attr.cdTextSecondary);
             detail.setText(item.text);
             detail.setTypeface(Typeface.MONOSPACE);
             detail.setTextIsSelectable(true);
             if (!item.isPower()) { // a root command is never approved half read
-                detail.setMaxLines(8);
+                detail.setMaxLines(ClaudedroidToolText.SHOWN_LINES);
                 detail.setEllipsize(TextUtils.TruncateAt.END);
             }
             LinearLayout.LayoutParams detailParams = matchWidth();
@@ -682,12 +703,20 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
             card.addView(detail, detailParams);
         }
         // A long command, or what goes into a file: to read it before allowing it.
-        if (!item.isPower() && (item.hasMore() || item.input != null && item.text.length() > 240)) {
-            TextView more = newText(13, R.color.claudedroid_orange);
+        TextView more = newText(13, R.color.claudedroid_orange);
+        if (!item.isPower() && item.input != null) {
             more.setText(R.string.claudedroid_chat_permission_more);
             more.setPadding(0, dp(8), dp(16), dp(8));
-            more.setOnClickListener(v -> ClaudedroidToolDetail.showRequest(mActivity, item));
+            more.setOnClickListener(v -> readAll(item));
             card.addView(more, wrap());
+            if (!item.hasMore() && ClaudedroidToolText.isShownWhole(item.text)) {
+                more.setVisibility(View.GONE);
+                TextView shown = detail;
+                // With big letters less fits: what counts is what is on the screen.
+                if (shown != null) shown.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+                    if (more.getVisibility() != View.VISIBLE && isCut(shown)) more.post(() -> more.setVisibility(View.VISIBLE));
+                });
+            }
         }
 
         if (item.permission == ClaudedroidChat.PENDING) {
@@ -696,10 +725,14 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
             Button deny = newButton(item.isPlan() ? R.string.claudedroid_chat_plan_keep : R.string.claudedroid_chat_deny, R.attr.cdTextSecondary);
             deny.setOnClickListener(v -> mChat.answerPermission(item, false));
             Button allow = newButton(item.isPlan() ? R.string.claudedroid_chat_plan_approve : R.string.claudedroid_chat_allow, R.color.claudedroid_orange);
-            allow.setOnClickListener(v -> mChat.answerPermission(item, true));
+            allow.setOnClickListener(v -> {
+                if (!readFirst(item, more)) mChat.answerPermission(item, true);
+            });
             if (item.suggestions != null) {
                 Button always = newButton(R.string.claudedroid_chat_allow_always, R.attr.cdText);
-                always.setOnClickListener(v -> mChat.allowAlways(item));
+                always.setOnClickListener(v -> {
+                    if (!readFirst(item, more)) mChat.allowAlways(item);
+                });
                 buttons.addView(always);
             }
             buttons.addView(deny);

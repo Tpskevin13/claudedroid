@@ -166,7 +166,8 @@ public final class ClaudedroidGitActivity extends ClaudedroidScreen {
     }
 
     private void pull() {
-        if (!isClaudeWorking()) run(onResult -> ClaudedroidGit.pull(this, mDirectory, onResult), R.string.claudedroid_git_pulled, () -> {});
+        ClaudedroidGit.State state = mState;
+        if (state != null && !isClaudeWorking()) run(onResult -> ClaudedroidGit.pull(this, mDirectory, state, onResult), R.string.claudedroid_git_pulled, () -> {});
     }
 
     private void push() {

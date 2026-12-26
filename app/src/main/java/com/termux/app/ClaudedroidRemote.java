@@ -71,6 +71,11 @@ final class ClaudedroidRemote {
     /** The folder it was started in ("~/projects/app"). */
     @Nullable static String getFolder() { return sFolder; }
 
+    /** Whether it is on, in this project. */
+    static boolean isServing(String projectId) {
+        return isRunning() && projectId.equals(sProjectId);
+    }
+
     static boolean isRunning() {
         return sState == State.STARTING || sState == State.ON;
     }
@@ -109,7 +114,7 @@ final class ClaudedroidRemote {
         // Remote Control draws its status for a terminal: `script` gives it one, and keeps what it
         // showed in ~/.claudedroid/remote.log (to see why it stopped).
         String script = "mkdir -p ~/.claudedroid; "
-            + "cmd=$(printf '%q ' claude remote-control --name \"$1\" --permission-mode default); "
+            + "cmd=$(printf '%q ' claude remote-control --name \"$1\" --permission-mode default ${2:+--settings \"$2\"}); "
             + ClaudedroidLimits.wrap(app, "script -qfec \"$cmd\" ~/.claudedroid/remote.log");
         sUrl = null;
         sError = null;
@@ -130,7 +135,9 @@ final class ClaudedroidRemote {
             ClaudedroidProcess.killOrphans("remote-control --name");
             final Process process;
             try {
-                process = ClaudedroidProcess.startBashIn(app, directory, true, preloadBinds(), "-c", script, "bash", name);
+                File rules = ClaudedroidRules.settingsFile(app, project.id);
+                process = ClaudedroidProcess.startBashIn(app, directory, true, preloadBinds(), "-c", script, "bash", name,
+                    rules == null ? "" : ClaudedroidProot.toVirtualPath(rules.getAbsolutePath()));
             } catch (Exception e) {
                 Logger.logStackTraceWithMessage(LOG_TAG, "Could not start Remote Control", e);
                 sHandler.post(() -> {
@@ -224,13 +231,17 @@ final class ClaudedroidRemote {
      * The user's settings set LD_PRELOAD to Termux's library (for Claude's commands), and Remote
      * Control starts each session with it straight from Claude's binary (glibc), which cannot load
      * it. In Remote Control's own proot, that path is the installer's library instead, the one its
-     * launcher gives Claude: glibc programs load it, Termux's own ignore it.
+     * launcher gives Claude: glibc programs load it, Termux's own ignore it. The same for the
+     * library that the installer puts before it since 3.1.0.
      */
     private static String[] preloadBinds() {
         String prefix = TermuxConstants.TERMUX_PREFIX_DIR_PATH;
         File shim = new File(prefix, "libexec/claude-code-android/execpath.so");
         if (!shim.isFile()) return new String[0];
-        return new String[] {shim.getAbsolutePath() + ":" + ClaudedroidProot.toVirtualPath(prefix + "/lib/libtermux-exec-ld-preload.so")};
+        String exec = shim.getAbsolutePath() + ":" + ClaudedroidProot.toVirtualPath(prefix + "/lib/libtermux-exec-ld-preload.so");
+        File redirect = new File(shim.getParentFile(), "launcher-redirect.so");
+        if (!redirect.isFile()) return new String[] {exec};
+        return new String[] {exec, shim.getAbsolutePath() + ":" + ClaudedroidProot.toVirtualPath(redirect.getAbsolutePath())};
     }
 
     private static void setState(Context context, State state) {

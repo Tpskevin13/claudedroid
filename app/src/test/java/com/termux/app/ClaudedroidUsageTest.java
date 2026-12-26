@@ -130,8 +130,8 @@ public class ClaudedroidUsageTest {
             double step = ClaudedroidUsageChart.step(highest, false);
             assertTrue(highest + " " + step, highest / step <= 4 + 1e-6 && highest / step > 1);
         }
-        assertEquals("999 1k 1.2k 20k 915k 1M 41.2M", ClaudedroidUsage.formatTokens(999) + " " + ClaudedroidUsage.formatTokens(1000) + " " + ClaudedroidUsage.formatTokens(1234)
-            + " " + ClaudedroidUsage.formatTokens(20_000) + " " + ClaudedroidUsage.formatTokens(915_000) + " " + ClaudedroidUsage.formatTokens(1_000_000) + " " + ClaudedroidUsage.formatTokens(41_200_000));
+        assertEquals("999 1k 1.2k 20k 915k 1M 1M 41.2M", ClaudedroidUsage.formatTokens(999) + " " + ClaudedroidUsage.formatTokens(1000) + " " + ClaudedroidUsage.formatTokens(1234)
+            + " " + ClaudedroidUsage.formatTokens(20_000) + " " + ClaudedroidUsage.formatTokens(915_000) + " " + ClaudedroidUsage.formatTokens(999_960) + " " + ClaudedroidUsage.formatTokens(1_000_000) + " " + ClaudedroidUsage.formatTokens(41_200_000));
         assertEquals("$2", ClaudedroidUsageChart.axisLabel(2, 2, true));
         assertEquals("$0.50", ClaudedroidUsageChart.axisLabel(0.5, 0.5, true));
         assertEquals("500k", ClaudedroidUsageChart.axisLabel(500_000, 500_000, false));

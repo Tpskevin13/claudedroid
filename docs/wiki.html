@@ -89,8 +89,8 @@
       <div class="cards">
         <div class="card"><h3>64-bit ARM phone</h3><p>Claude Code only runs on <code>arm64</code> (aarch64). Almost every phone from the last few years is.</p></div>
         <div class="card"><h3>Android 8 or newer</h3><p>Tested on recent Android versions. Older than 8 is not supported.</p></div>
-        <div class="card"><h3>About 1.2 GB free</h3><p>A full install takes about 1.13 GB: the app (~40 MB), the base system and Claude Code.</p></div>
-        <div class="card"><h3>Internet</h3><p>The first install downloads several hundred MB (Claude Code alone is about 233 MB). Wi-Fi is recommended. You can cancel it and use the rest of the app without Claude Code.</p></div>
+        <div class="card"><h3>About 1.3 GB free</h3><p>A full install takes about 1.25 GB: the app (~40 MB), the base system and Claude Code.</p></div>
+        <div class="card"><h3>Internet</h3><p>The first install downloads several hundred MB (Claude Code alone is about 350 MB). Wi-Fi is recommended. You can cancel it and use the rest of the app without Claude Code.</p></div>
         <div class="card"><h3>A Claude account</h3><p>To chat: a Claude subscription (Pro or Max), an Anthropic Console account or an API key. Not needed to <a href="#pc">use the phone from your computer</a>.</p></div>
       </div>
     </section>
@@ -140,7 +140,7 @@
         <div class="card"><h3>Read aloud and share</h3><p>Long-press an answer and tap <b>Read aloud</b> to hear it with the phone's voice, or have every answer read when it ends. Share a chat as a Markdown file to WhatsApp, Drive or email.</p></div>
         <div class="card"><h3>Live task list and thinking</h3><p>The steps Claude plans appear above the message box and get checked off as it works, and its reasoning shows in a folded block you can open.</p></div>
         <div class="card"><h3>Context and plan limits</h3><p>A ring shows how full the chat is. Tap it for the details, your plan's 5-hour and weekly limits with their reset time, and <b>Compact</b>. A warning appears near the limit.</p></div>
-        <div class="card"><h3>Side menu</h3><p>Tap the menu button at the top left, or swipe from the left edge: search your chats (each result shows the text where your words appear and takes you to that message), grouped under General and each project. Press and hold one to move it up or down, archive it or delete it; <b>More</b> pins it on top, renames it, shares it or puts it on the home screen. The archived ones are at the top. From here you also switch project, open the project's files and reach the terminal and Settings.</p></div>
+        <div class="card"><h3>Side menu</h3><p>Tap the menu button at the top left, or swipe from the left edge: search your chats (each result shows the text where your words appear and takes you to that message, and you can search only in one project or in the last days), grouped under General and each project. Press and hold one to move it up or down, archive it or delete it; <b>More</b> pins it on top, renames it, shares it or puts it on the home screen. The archived ones are at the top. From here you also switch project, open the project's files and reach the terminal and Settings.</p></div>
         <div class="card"><h3>Tour and ideas</h3><p>The first time, a short guide lights up each button of the chat and explains it; see it again in Settings → About. An empty chat suggests messages to send with one tap.</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/The-Chat">Step-by-step guide</a></p>
@@ -150,6 +150,7 @@
       <div class="cards">
         <div class="card"><h3>Permissions</h3><p>When Claude wants to run a command or edit a file you get <b>Allow</b> / <b>Deny</b>. The mode button in the message box switches between <b>Ask first</b>, <b>Auto-edit</b> and <b>Plan</b>. In Plan mode you read the plan and tap <b>Approve plan</b>.</p></div>
         <div class="card"><h3>Always allow, agents and background</h3><p>A third button on permission requests stops Claude asking again for that command. See what each subagent is doing, and the output of commands left running in the background, or stop them.</p></div>
+        <div class="card"><h3>Safe mode</h3><p>What Claude may never do in a project, whatever its permissions are: <b>Only read</b>, <b>Do not delete</b>, <b>Do not publish</b>, <b>No internet</b> or <b>Do not touch the phone</b>. Tap the mode button → <b>Safe mode</b>. It prevents mistakes, but it is not a perfect barrier, and it does not apply in the terminal.</p></div>
         <div class="card"><h3>Undo changes</h3><p>Long-press one of your messages → <b>Undo changes from here</b>: the files Claude edited go back to how they were before that message. It shows which files first.</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#permissions">Step-by-step guide</a></p>
@@ -169,7 +170,7 @@
       <h2>Projects and files</h2>
       <div class="cards">
         <div class="card"><h3>Projects</h3><p>Tap the project name at the top to switch project. Each project is a folder (new ones go to the <code>Claudedroid</code> folder in the phone's storage, or add any other folder) with its own chats; Claude works inside it. A new one can start with the first files of a web page, a Python script, a Telegram bot or an API, or from a GitHub repository.</p></div>
-        <div class="card"><h3>Project files</h3><p><b>Menu → Project files</b> to search, open, edit and share the files of the project.</p></div>
+        <div class="card"><h3>Project files</h3><p><b>Menu → Project files</b> to search, open, edit and share the files of the project. Pages, pictures, PDF files, tables (.csv), Markdown and code open inside the app.</p></div>
         <div class="card"><h3>Editor</h3><p>Tap a file → <b>Edit</b>: line numbers, the colors of the code, undo and search. <b>Ask Claude</b> takes the selected lines to the chat. If Claude changes the same file, the app asks which version stays.</p></div>
         <div class="card"><h3>Git</h3><p><b>Session panel → Git</b>: see what changed, commit, push, pull, change branches and read the history, without the terminal. It can also create the repository on GitHub.</p></div>
         <div class="card"><h3>View the web</h3><p><b>Menu → View the web page</b> opens, inside the app, the page Claude made, a server it started or an <code>index.html</code> in the project, with reload and open in the browser.</p></div>
@@ -215,7 +216,7 @@
       <h2>Copies</h2>
       <div class="cards">
         <div class="card"><h3>Google Drive</h3><p>Settings → Google Drive: sign in and your accounts, chats, projects and settings are saved in your own Drive once a day. On a new phone, "Recover from Google Drive" brings them all back. The app cannot see your other files. Put a password on the copies, because they have the keys of your accounts.</p></div>
-        <div class="card"><h3>Backup</h3><p>Settings → Storage: save your chats, projects list, profile and settings in a .zip (optionally with the projects' files) and restore it on this or another phone. Sign-ins, keys, MCP servers and the lock are never in it. The .zip is not encrypted.</p></div>
+        <div class="card"><h3>Backup</h3><p>Settings → Storage: save your chats, projects list, profile and settings in a file (optionally with the projects' files) and restore it on this or another phone. Sign-ins, keys, MCP servers and the lock are never in it. <b>Protect it with a password</b> encrypts the file; without it, anyone who has the file can read it.</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Backups">Step-by-step guide</a></p>
     </section>

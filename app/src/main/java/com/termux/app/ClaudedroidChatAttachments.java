@@ -44,6 +44,7 @@ final class ClaudedroidChatAttachments extends ClaudedroidChatPart {
     private static final int FILE_REQUEST_CODE = 1706;
     private static final String STATE_IMAGES = "pending_images";
     private static final String STATE_FILES = "pending_files";
+    private static final String STATE_COPIES = "pending_copies";
 
     private final View mScroll;
     private final LinearLayout mList;
@@ -110,12 +111,15 @@ final class ClaudedroidChatAttachments extends ClaudedroidChatPart {
     void saveState(Bundle state) {
         state.putStringArrayList(STATE_IMAGES, mImages);
         state.putStringArrayList(STATE_FILES, mFiles);
+        state.putStringArrayList(STATE_COPIES, new ArrayList<>(mCopies));
     }
 
     void restoreState(Bundle state) {
         ArrayList<String> images = state.getStringArrayList(STATE_IMAGES), files = state.getStringArrayList(STATE_FILES);
         if (images != null) mImages.addAll(images);
         if (files != null) mFiles.addAll(files);
+        ArrayList<String> copies = state.getStringArrayList(STATE_COPIES);
+        if (copies != null) mCopies.addAll(copies); // deleted when they are taken out
     }
 
     void saveDraft(android.content.SharedPreferences.Editor draft) {

@@ -215,14 +215,18 @@ final class ClaudedroidDriveApi {
                 }
                 if (target.length() <= has) throw new IOException("Drive sent nothing");
                 failures = 0;
+                renewed = false;
             } catch (IOException e) {
+                if (target.length() > has) { // it is going on, in pieces
+                    failures = 0;
+                    renewed = false; // a long one can see the permission end more than once
+                }
                 if (!renewed && isReason(e, Reason.SIGN_IN) && token != null) { // it ended in the middle
                     renewed = true;
                     mTokens.forget(token);
                     token = null;
                     continue;
                 }
-                if (target.length() > has) failures = 0; // it is going on, in pieces
                 pause(++failures, e, () -> progress.at(-1, entry.bytes));
             } finally {
                 if (connection != null) connection.disconnect();

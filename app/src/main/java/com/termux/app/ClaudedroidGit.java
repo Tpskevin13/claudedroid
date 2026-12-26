@@ -29,6 +29,7 @@ final class ClaudedroidGit {
      * questions nobody can answer, and with the paths as they are.
      */
     private static final String GIT = "export GIT_TERMINAL_PROMPT=0 GIT_EDITOR=true GIT_PAGER=cat LC_ALL=C.UTF-8 "
+        + "GIT_OPTIONAL_LOCKS=0 " // looking at the changes never gets in the way of a commit Claude is making
         + "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*'; " // not -c: it is for the git that gh runs too
         + "git() { command git -c core.quotePath=false -c color.ui=false --literal-pathspecs \"$@\"; }; ";
     /** More output than this is not kept (the diff of a huge file). */
@@ -222,15 +223,20 @@ final class ClaudedroidGit {
         run(context, directory, onResult, "git show --stat --patch --format='%H%n%an, %ad%n%n%B' --date=short \"$1\"", commit.hash);
     }
 
+    /**
+     * Before anything is added: a commit that fails because Git does not know who makes it would leave
+     * the files added, and it could not be repeated the same (a deleted file is not found again).
+     */
+    private static final String KNOWN = "git var GIT_AUTHOR_IDENT >/dev/null && git var GIT_COMMITTER_IDENT >/dev/null && ";
     /** $1: the message, $2: how many of the paths after it have to be added first. Git does not commit a part of a merge. */
-    private static final String COMMIT_SOME = "message=$1; count=$2; shift 2; "
+    static final String COMMIT_SOME = "message=$1; count=$2; shift 2; " + KNOWN
         + "{ [ $count -eq 0 ] || git add -A -- \"${@:1:$count}\"; } && if git rev-parse -q --verify MERGE_HEAD >/dev/null; "
         + "then git commit -m \"$message\"; else git commit -m \"$message\" -- \"$@\"; fi";
 
     /** @param changes what goes in it, or null for everything */
     static void commit(Context context, File directory, String message, @Nullable List<Change> changes, OnResult onResult) {
         if (changes == null) {
-            run(context, directory, onResult, "git add -A && git commit -m \"$1\"", message);
+            run(context, directory, onResult, KNOWN + "git add -A && git commit -m \"$1\"", message);
             return;
         }
         List<String> add = new ArrayList<>(), rest = new ArrayList<>();
@@ -252,14 +258,20 @@ final class ClaudedroidGit {
             : "git restore --source=HEAD --staged --worktree -- \"$@\"", paths(change));
     }
 
-    static void pull(Context context, File directory, OnResult onResult) {
-        run(context, directory, onResult, "git pull --no-rebase --no-edit");
+    /** Without a branch of the remote yet (its first push was rejected), the one with the same name. */
+    static void pull(Context context, File directory, State state, OnResult onResult) {
+        if (state.upstream != null || state.branch == null || state.remotes.isEmpty()) run(context, directory, onResult, "git pull --no-rebase --no-edit");
+        else run(context, directory, onResult, "git pull --no-rebase --no-edit \"$1\" \"$2\"", remote(state), state.branch);
+    }
+
+    private static String remote(State state) {
+        return state.remotes.contains("origin") ? "origin" : state.remotes.get(0);
     }
 
     /** The first time, the remote gets the branch and they stay together. */
     static void push(Context context, File directory, State state, OnResult onResult) {
         if (state.upstream != null || state.remotes.isEmpty()) run(context, directory, onResult, "git push");
-        else run(context, directory, onResult, "git push -u \"$1\" HEAD", state.remotes.contains("origin") ? "origin" : state.remotes.get(0));
+        else run(context, directory, onResult, "git push -u \"$1\" HEAD", remote(state));
     }
 
     static void fetch(Context context, File directory, OnResult onResult) {

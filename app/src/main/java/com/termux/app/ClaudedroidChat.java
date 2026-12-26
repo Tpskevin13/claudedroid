@@ -107,6 +107,9 @@ final class ClaudedroidChat {
         /** A root or Shizuku command: read in full and answered in the chat screen only. */
         boolean isPower() { return ClaudedroidPower.isTool(toolName); }
 
+        /** PERMISSION: a command that does not fit in its card was opened, to read all of it. */
+        boolean read;
+
         /** PERMISSION: there is more to read than its text (what is written in a file, other fields). */
         boolean hasMore() {
             if (input == null || isPlan() || isQuestion() || input.has("x") || input.has("x1")) return false;
@@ -376,6 +379,7 @@ final class ClaudedroidChat {
     static void reload(Context context) {
         ClaudedroidChat chat = sInstance;
         if (chat == null) return;
+        chat.mRestoring = false;
         chat.stopProcess();
         chat.forget();
         ClaudedroidModels.forget();
@@ -389,8 +393,18 @@ final class ClaudedroidChat {
     boolean stopToRestore() {
         if (mBusy) return false;
         stopProcess();
+        mRestoring = true;
         return true;
     }
+
+    /** From {@link #stopToRestore} to {@link #reload} or {@link #restoreCancelled}. */
+    private boolean mRestoring;
+
+    /** The chats are being replaced by a copy's: a message sent now would be lost with them. */
+    boolean isRestoring() { return mRestoring; }
+
+    /** Nothing was replaced: the chat goes on as it was. */
+    void restoreCancelled() { mRestoring = false; }
 
     /** The account or a setting changed: the next message starts Claude Code again. */
     void restart() {
@@ -683,7 +697,7 @@ final class ClaudedroidChat {
      * False when it did not reach Claude (the chat says why).
      */
     boolean send(String text, List<String> images, List<String> files) {
-        if (mBusy || text.trim().isEmpty() && images.isEmpty() && files.isEmpty()) return false;
+        if (mBusy || mRestoring || text.trim().isEmpty() && images.isEmpty() && files.isEmpty()) return false;
         if (isClear(text) && images.isEmpty() && files.isEmpty()) {
             List<Queued> waiting = getQueue(); // written for the new chat
             clear();
@@ -1114,6 +1128,7 @@ final class ClaudedroidChat {
             command.add("--add-dir");
             command.add(ClaudedroidProot.toVirtualPath(ClaudedroidImages.getPrivateDirectory().getAbsolutePath()));
         }
+        command.addAll(ClaudedroidRules.claudeArguments(mContext, mProject.id)); // what it may never do in this project
         // Chat panel: the phone's tools (an MCP server inside the app) and the user's MCP servers.
         command.addAll(ClaudedroidMcp.claudeArguments(mContext));
         command.addAll(sessionArguments());
@@ -1703,7 +1718,10 @@ final class ClaudedroidChat {
             case SAY_DENIED: return getString(com.termux.R.string.claudedroid_chat_denied);
             case SAY_SKIPPED: return getString(com.termux.R.string.claudedroid_chat_question_skipped);
             case SAY_KEEP_PLANNING: return getString(com.termux.R.string.claudedroid_chat_plan_rejected);
-            default: return ClaudedroidToolText.isStopped(output) ? "" : output;
+            default:
+                if (ClaudedroidRules.isBlocked(output) && !ClaudedroidRules.get(mContext, mProject.id).isEmpty())
+                    return getString(com.termux.R.string.claudedroid_rules_blocked) + "\n" + output;
+                return ClaudedroidToolText.isStopped(output) ? "" : output;
         }
     }
 
@@ -1879,7 +1897,7 @@ final class ClaudedroidChat {
             // A question is answered in the app (it has options), and so is what does not show whole.
             ClaudedroidNotifications.notifyPermission(mContext, item.requestId, title,
                 item.isPlan() && item.input != null ? item.input.optString("plan") : item.text.toString(),
-                !item.isQuestion() && !item.isPower() && !item.partial, silent);
+                !item.isQuestion() && !item.isPower() && !item.partial && (item.isPlan() || ClaudedroidToolText.isShownWhole(item.text)), silent);
             return;
         }
         ClaudedroidNotifications.cancelPermission(mContext);

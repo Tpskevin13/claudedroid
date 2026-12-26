@@ -67,7 +67,7 @@
 
   <article class="wrap">
     <h1>Privacy policy</h1>
-    <p class="date">Last updated: December 23, 2026</p>
+    <p class="date">Last updated: December 26, 2026</p>
 
     <h2>1. Summary</h2>
     <p>Claudedroid is an open-source Android app that runs Claude Code on your phone. It is an unofficial project: it is not a product of Anthropic or Google, and is not affiliated with them.</p>
@@ -81,7 +81,7 @@
     <p>The app keeps on the phone your chats and their attachments, projects, profile, instructions and settings, how much you used each day, your Claude and GitHub sign-ins, the API key and the MCP servers you add (with their tokens). If you use Google Drive, also the name of the chosen account and, if you set a password, the key derived from it (not the password itself).</p>
     <p>Some attachments and project files can be in the phone's shared storage, where other apps with storage access can reach them. Android's automatic app backup is turned off for Claudedroid.</p>
     <p>To delete it: <strong>Settings → Security → Delete all chats</strong> deletes the chats; clearing the app's data or uninstalling it deletes what is inside the app. Files in shared storage and copies in Google Drive stay.</p>
-    <p>You can also make a <strong>.zip backup</strong> and save it wherever you want. It does not include your sign-ins, API keys or MCP servers, but it has your chats, it is <strong>not encrypted</strong>, and if you include project files it takes any secrets written in them.</p>
+    <p>You can also make a <strong>backup file</strong> and save it wherever you want. It does not include your sign-ins, API keys or MCP servers, but it has your chats, and if you include project files it takes any secrets written in them. If you choose <strong>Protect it with a password</strong>, it is encrypted on the phone (AES-256, checked with HMAC-SHA256); otherwise it is a .zip that is <strong>not encrypted</strong>. The password is not saved anywhere: if you forget it, the file cannot be opened.</p>
 
     <h2>3. Google Drive (optional)</h2>
     <p>Nothing is saved in Google Drive unless you sign in from <strong>Settings → Google Drive</strong> or choose to recover a copy during setup. The sign-in goes through the Google account system of Android: the app never sees your password.</p>

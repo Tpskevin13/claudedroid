@@ -29,6 +29,7 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
     private final androidx.drawerlayout.widget.DrawerLayout mDrawer;
     private final LinearLayout mDrawerTop, mDrawerChats, mDrawerBottom;
     private final EditText mDrawerSearch;
+    private final TextView mProjectFilter, mDateFilter;
 
     ClaudedroidChatMenu(ClaudedroidChatActivity activity, ClaudedroidChat chat) {
         super(activity, chat);
@@ -74,10 +75,92 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
                 mChatWithButtons = null;
             }
         });
+        LinearLayout filters = mActivity.findViewById(R.id.claudedroid_drawer_filters);
+        mProjectFilter = filterButton(filters, this::chooseProjectFilter);
+        mDateFilter = filterButton(filters, this::chooseDateFilter);
+        updateFilters();
     }
 
     private boolean isSearchingChats() {
-        return mDrawerSearch.hasFocus() || mDrawerSearch.length() > 0;
+        return mDrawerSearch.hasFocus() || mDrawerSearch.length() > 0 || mFilter.isOn();
+    }
+
+    // ---------------------------------------------------------------- filters of the search
+
+    /** Which chats the search looks in. */
+    static final class Filter {
+        /** How far back, in days. */
+        static final int[] DAYS = {0, 7, 30, 365};
+
+        /** A project's id, or null: all of them. */
+        @Nullable String projectId;
+        /** Only the ones with a message in the last days, or 0: all of them. */
+        int days;
+
+        boolean isOn() {
+            return projectId != null || days > 0;
+        }
+
+        boolean accepts(ClaudedroidChats.Saved chat, long now) {
+            return (projectId == null || projectId.equals(chat.projectId))
+                && (days == 0 || chat.date >= now - java.util.concurrent.TimeUnit.DAYS.toMillis(days));
+        }
+    }
+
+    private final Filter mFilter = new Filter();
+
+    private TextView filterButton(LinearLayout filters, Runnable action) {
+        TextView button = newText(13, R.attr.cdTextSecondary);
+        button.setSingleLine(true);
+        button.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        button.setGravity(Gravity.CENTER_VERTICAL);
+        button.setMinHeight(dp(40));
+        button.setBackgroundResource(R.drawable.claudedroid_drawer_row); // before the padding: its inset would replace it
+        button.setPadding(dp(12), 0, dp(8), 0);
+        button.setOnClickListener(v -> action.run());
+        filters.addView(button, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        return button;
+    }
+
+    /** What each filter is set to, in orange when it leaves chats out. */
+    private void updateFilters() {
+        String project = getString(R.string.claudedroid_filter_projects);
+        for (ClaudedroidProjects.Project one : ClaudedroidProjects.list(mActivity)) if (one.id.equals(mFilter.projectId)) project = one.name;
+        showFilter(mProjectFilter, project, mFilter.projectId != null);
+        showFilter(mDateFilter, dateName(mFilter.days), mFilter.days > 0);
+    }
+
+    private void showFilter(TextView button, String text, boolean on) {
+        button.setText(text);
+        button.setTextColor(on ? ClaudedroidTheme.accent(mActivity) : ClaudedroidTheme.color(mActivity, R.attr.cdTextSecondary));
+        ClaudedroidViews.chevron(button, on ? 0 : R.attr.cdTextSecondary);
+    }
+
+    private String dateName(int days) {
+        return getString(days == 0 ? R.string.claudedroid_filter_always : days == 7 ? R.string.claudedroid_filter_week
+            : days == 30 ? R.string.claudedroid_filter_month : R.string.claudedroid_filter_year);
+    }
+
+    private void chooseProjectFilter() {
+        ClaudedroidSheet sheet = new ClaudedroidSheet(mActivity, getString(R.string.claudedroid_filter_project_title))
+            .option(getString(R.string.claudedroid_filter_projects), null, mFilter.projectId == null, () -> filterBy(null, mFilter.days));
+        for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mActivity))
+            sheet.option(project.name, null, project.id.equals(mFilter.projectId), () -> filterBy(project.id, mFilter.days));
+        sheet.show();
+    }
+
+    private void chooseDateFilter() {
+        ClaudedroidSheet sheet = new ClaudedroidSheet(mActivity, getString(R.string.claudedroid_filter_date_title));
+        for (int days : Filter.DAYS) sheet.option(dateName(days), null, days == mFilter.days, () -> filterBy(mFilter.projectId, days));
+        sheet.show();
+    }
+
+    private void filterBy(@Nullable String projectId, int days) {
+        mFilter.projectId = projectId;
+        mFilter.days = days;
+        updateFilters();
+        showDrawerParts();
+        fillChats();
     }
 
     /** While searching the whole menu is for the chats: with the keyboard open there is no room for more. */
@@ -89,10 +172,14 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
         mActivity.findViewById(R.id.claudedroid_drawer_line).setVisibility(others);
         mActivity.findViewById(R.id.claudedroid_drawer_recent).setVisibility(searching || mArchivedChats ? View.GONE : View.VISIBLE);
         mActivity.findViewById(R.id.claudedroid_drawer_search_end).setVisibility(searching ? View.VISIBLE : View.GONE);
+        mActivity.findViewById(R.id.claudedroid_drawer_filters).setVisibility(searching ? View.VISIBLE : View.GONE);
     }
 
     /** From the search back to the whole menu. */
     private void endSearch() {
+        mFilter.projectId = null;
+        mFilter.days = 0;
+        updateFilters();
         mDrawerSearch.setText("");
         mDrawerSearch.clearFocus();
         ((android.view.inputmethod.InputMethodManager) mActivity.getSystemService(Context.INPUT_METHOD_SERVICE))
@@ -224,10 +311,12 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
         String current = mChat.getProject().id;
         List<ChatGroup> groups = new ArrayList<>();
         List<ClaudedroidChats.Saved> pinned = new ArrayList<>();
-        boolean apart = query.isEmpty() && !mArchivedChats; // the pinned ones, above every project
+        boolean searching = !query.isEmpty() || mFilter.isOn();
+        long now = System.currentTimeMillis();
+        boolean apart = !searching && !mArchivedChats; // the pinned ones, above every project
         for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mActivity)) {
             List<ClaudedroidChats.Saved> chats = mChat.getChats(project.id, mArchivedChats);
-            if (!query.isEmpty() && !mArchivedChats) chats.addAll(mChat.getChats(project.id, true)); // the search finds them all
+            if (searching && !mArchivedChats) chats.addAll(mChat.getChats(project.id, true)); // the search finds them all
             List<View> rows = new ArrayList<>();
             long newest = 0;
             int before = pinned.size();
@@ -236,9 +325,9 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
                     pinned.add(chat);
                     continue;
                 }
-                if (!query.isEmpty() && !chat.contains(query)) continue;
+                if (!mFilter.accepts(chat, now) || !query.isEmpty() && !chat.contains(query)) continue;
                 newest = Math.max(newest, chat.date);
-                rows.add(chatRow(chat, query));
+                rows.add(chatRow(chat, query, !searching));
             }
             // The open project without chats goes first: it is new.
             boolean isNew = rows.isEmpty() && apart && pinned.size() == before && project.id.equals(current);
@@ -249,7 +338,7 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
         if (!pinned.isEmpty()) {
             java.util.Collections.sort(pinned, ClaudedroidChats.BY_ORDER);
             addHeader(getString(R.string.claudedroid_pinned));
-            for (ClaudedroidChats.Saved chat : pinned) mDrawerChats.addView(chatRow(chat, query));
+            for (ClaudedroidChats.Saved chat : pinned) mDrawerChats.addView(chatRow(chat, query, true));
         }
         for (ChatGroup group : groups) {
             ClaudedroidProjects.Project project = group.project;
@@ -263,10 +352,10 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
                 mDrawerChats.addView(empty);
                 continue;
             }
-            boolean all = !query.isEmpty() || mExpandedProjects.contains(project.id) || rows.size() <= DRAWER_CHATS + 1;
+            boolean all = searching || mExpandedProjects.contains(project.id) || rows.size() <= DRAWER_CHATS + 1;
             for (int i = 0; i < rows.size(); i++)
                 if (all || i < DRAWER_CHATS || rows.get(i).isSelected()) mDrawerChats.addView(rows.get(i)); // the one in use is always there
-            if (query.isEmpty() && rows.size() > DRAWER_CHATS + 1) {
+            if (!searching && rows.size() > DRAWER_CHATS + 1) {
                 boolean expanded = mExpandedProjects.contains(project.id);
                 View more = drawerRow(0, expanded ? getString(R.string.claudedroid_drawer_less)
                     : getString(R.string.claudedroid_drawer_more, rows.size() - DRAWER_CHATS), null, () -> {
@@ -279,7 +368,7 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
         }
         if (mDrawerChats.getChildCount() == 0) {
             TextView empty = newText(14, R.attr.cdTextSecondary);
-            empty.setText(!query.isEmpty() ? R.string.claudedroid_drawer_no_results
+            empty.setText(searching ? R.string.claudedroid_drawer_no_results
                 : mArchivedChats ? R.string.claudedroid_archived_empty : R.string.claudedroid_history_empty);
             empty.setPadding(dp(20), dp(8), dp(20), dp(8));
             mDrawerChats.addView(empty);
@@ -295,8 +384,12 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
         mDrawerChats.addView(header);
     }
 
-    /** A chat of the menu: a tap opens it, and a long press shows what can be done with it. */
-    private View chatRow(ClaudedroidChats.Saved chat, String query) {
+    /**
+     * A chat of the menu: a tap opens it, and a long press shows what can be done with it.
+     *
+     * @param withOthers the rest of its list is on screen too: it can be moved
+     */
+    private View chatRow(ClaudedroidChats.Saved chat, String query, boolean withOthers) {
         CharSequence text = excerpt(chat.original, query);
         if (chat.archived && !mArchivedChats) { // found among the others
             android.text.SpannableStringBuilder where = new android.text.SpannableStringBuilder(getString(R.string.claudedroid_archived_one));
@@ -323,7 +416,7 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
         both.setLayoutParams(apart);
         row.setBackground(null);
         both.addView(row);
-        both.addView(chatButtons(chat, query.isEmpty()));
+        both.addView(chatButtons(chat, withOthers));
         both.post(() -> both.requestRectangleOnScreen(new android.graphics.Rect(0, 0, both.getWidth(), both.getHeight())));
         return both;
     }

@@ -92,6 +92,9 @@ public final class ClaudedroidProot {
         List<String> env = new ArrayList<>();
         for (String entry : environment) {
             if (entry.startsWith("LD_LIBRARY_PATH=")) continue;
+            // Claude Code 2.1.347 and later (Bun 1.5.0) crash inside proot when it is set, on kernels without
+            // "android" in their name (oven-sh/bun#50912). Android's own programs use /system without it.
+            if (entry.startsWith("ANDROID_ROOT=")) continue;
             env.add(toVirtualPath(entry));
         }
         env.add("LD_LIBRARY_PATH=" + prootDir);

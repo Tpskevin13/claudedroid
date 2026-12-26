@@ -1,6 +1,7 @@
 package com.termux.app;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -142,6 +143,57 @@ public class ClaudedroidScreensTest {
             lookAtDialog("a task by " + trigger);
         }
         close(screen);
+    }
+
+    /** The rules of a project, and a request with more lines than its card shows: there is a way to read all of it. */
+    @Test
+    public void safeModeAndLongRequests() throws Exception {
+        for (String language : ClaudedroidLocale.ALL) {
+            ClaudedroidLocale.set(mContext, language);
+            mWhere = language + ": ";
+            ClaudedroidTutorial.setDone(mContext, true);
+            ActivityController<ClaudedroidChatActivity> screen = open(ClaudedroidChatActivity.class, null, null);
+            ClaudedroidRules.show(screen.get(), ClaudedroidProjects.general(mContext), () -> {});
+            lookAtDialog("safe mode");
+            assertEquals(View.GONE, more(screen.get(), "ls").getVisibility());
+            TextView more = (TextView) more(screen.get(), "1\n2\n3\n4\n5\n6\n7\n8\nrm -rf ~");
+            assertEquals(View.VISIBLE, more.getVisibility());
+            // "Allow" shows all of it the first time, and only then allows it.
+            org.robolectric.shadows.ShadowDialog.reset();
+            View allow = button((ViewGroup) more.getParent(), screen.get().getString(R.string.claudedroid_chat_allow));
+            allow.performClick();
+            assertNotNull(org.robolectric.shadows.ShadowDialog.getLatestDialog());
+            assertEquals(ClaudedroidChat.PENDING, mAsked.permission);
+            allow.performClick();
+            assertEquals(ClaudedroidChat.ALLOWED, mAsked.permission);
+            close(screen);
+        }
+    }
+
+    /** The last request made by {@link #more}. */
+    private ClaudedroidChat.Item mAsked;
+
+    private static View button(ViewGroup card, String text) {
+        for (int i = 0; i < card.getChildCount(); i++) {
+            View child = card.getChildAt(i);
+            if (child instanceof android.widget.Button && ((TextView) child).getText().toString().equals(text)) return child;
+            View inside = child instanceof ViewGroup ? button((ViewGroup) child, text) : null;
+            if (inside != null) return inside;
+        }
+        return null;
+    }
+
+    /** "See all" in the card of a request to run a command. */
+    private View more(ClaudedroidChatActivity activity, String command) throws Exception {
+        ClaudedroidChat.Item item = new ClaudedroidChat.Item(ClaudedroidChat.Type.PERMISSION, command);
+        item.tool = item.toolName = "Bash";
+        item.input = new org.json.JSONObject().put("command", command);
+        mAsked = item;
+        ViewGroup card = ReflectionHelpers.callInstanceMethod(activity.mMessages, "createPermissionCard", ClassParameter.from(ClaudedroidChat.Item.class, item));
+        for (int i = 0; i < card.getChildCount(); i++)
+            if (card.getChildAt(i) instanceof TextView && ((TextView) card.getChildAt(i)).getText().toString().equals(activity.getString(R.string.claudedroid_chat_permission_more)))
+                return card.getChildAt(i);
+        throw new AssertionError("No button to read all of it");
     }
 
     // ---------------------------------------------------------------- helpers

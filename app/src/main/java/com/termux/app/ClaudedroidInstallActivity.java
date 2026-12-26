@@ -83,7 +83,7 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
     private void confirmCancel() {
         mCancelDialog = new AlertDialog.Builder(this)
             .setTitle(R.string.claudedroid_install_cancel_title)
-            .setMessage(R.string.claudedroid_install_cancel_text)
+            .setMessage(ClaudedroidInstaller.isInstalled() ? R.string.claudedroid_renew_cancel_text : R.string.claudedroid_install_cancel_text)
             .setPositiveButton(R.string.claudedroid_install_cancel, (dialog, which) -> ClaudedroidInstaller.get().cancel())
             .setNegativeButton(R.string.claudedroid_install_keep, null)
             .show();

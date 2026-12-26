@@ -71,11 +71,14 @@ final class ClaudedroidBackup {
     private static final String[] UNSAFE_SETTINGS = {
         "hooks", "env", "apiKeyHelper", "statusLine", "awsAuthRefresh", "awsCredentialExport",
         "otelHeadersHelper", "forceLoginMethod", "mcpServers", "enabledMcpjsonServers"};
+    /** In "env" of settings.json: what the installer of Claude Code sets for each phone. */
+    private static final String[] INSTALLER_ENV = {"LD_PRELOAD", "USE_BUILTIN_RIPGREP"};
 
     /** App settings saved, by preferences file: the keys, or null for all of them. */
     private static final String[][] PREFS = {
         {"claudedroid", "theme", "language", "default_mode", "effort", "model", "phrases"},
         {"claudedroid_options"},
+        {ClaudedroidRules.PREFS},
         {"claudedroid_phone", "ask"},
         {"claudedroid_security", "lock_timeout_ms", "hide_screen", "notification_buttons", "private_notifications"},
     };
@@ -446,6 +449,7 @@ final class ClaudedroidBackup {
     private static int restore(Context context, InputStream source, boolean complete, boolean accounts) throws IOException, JSONException {
         File home = home().getCanonicalFile();
         File attachments = ClaudedroidImages.getDirectory().getCanonicalFile();
+        ClaudedroidChats.flush(); // one still being written would replace the restored one
         int failed = 0;
         try (ZipInputStream zip = new ZipInputStream(source)) {
             JSONObject manifest = manifest(zip);
@@ -486,9 +490,10 @@ final class ClaudedroidBackup {
                     ClaudedroidTheme.writeFile(target, ofThisPhone(new String(readAll(zip, 32 * 1024 * 1024), StandardCharsets.UTF_8), mine));
                     continue;
                 }
-                if (name.equals("home/" + CLAUDE_SETTINGS) && !complete) {
-                    String safe = safeSettings(new String(readAll(zip, 4 * 1024 * 1024), StandardCharsets.UTF_8));
-                    if (safe != null) ClaudedroidTheme.writeFile(target, safe);
+                if (name.equals("home/" + CLAUDE_SETTINGS)) {
+                    String settings = settingsOfThisPhone(new String(readAll(zip, 4 * 1024 * 1024), StandardCharsets.UTF_8),
+                        ClaudedroidTheme.readFile(target), complete);
+                    if (settings != null) ClaudedroidTheme.writeFile(target, settings);
                     continue;
                 }
                 if (name.equals("home/" + SCHEDULES)) {
@@ -517,6 +522,42 @@ final class ClaudedroidBackup {
         for (int slash = path.indexOf('/'); slash >= 0; slash = path.indexOf('/', slash + 1))
             if (LEFT_OUT.contains(path.substring(0, slash))) return true;
         return LEFT_OUT.contains(path);
+    }
+
+    /**
+     * settings.json from a backup, with what belongs to this phone: what the installer of Claude Code
+     * set in "env" (Claude's commands do not start with the one of another installation) and, unless
+     * the copy is complete, everything that a backup leaves out. Null when it is not valid.
+     */
+    @Nullable
+    static String settingsOfThisPhone(String saved, @Nullable String mine, boolean complete) {
+        try {
+            JSONObject current;
+            try {
+                current = new JSONObject(mine == null ? "{}" : mine);
+            } catch (JSONException e) {
+                current = new JSONObject();
+            }
+            if (!complete) {
+                String safe = safeSettings(saved);
+                if (safe == null) return null;
+                JSONObject json = new JSONObject(safe);
+                for (String key : UNSAFE_SETTINGS) if (current.has(key)) json.put(key, current.get(key));
+                return json.toString(2);
+            }
+            JSONObject json = new JSONObject(saved);
+            JSONObject env = json.optJSONObject("env"), currentEnv = current.optJSONObject("env");
+            if (env == null) env = new JSONObject();
+            for (String key : INSTALLER_ENV) {
+                env.remove(key);
+                if (currentEnv != null && currentEnv.has(key)) env.put(key, currentEnv.get(key));
+            }
+            if (env.length() > 0) json.put("env", env);
+            else json.remove("env");
+            return json.toString(2);
+        } catch (JSONException e) {
+            return null;
+        }
     }
 
     /** Claude Code's own file from another phone, saying that it is this one. */

@@ -312,6 +312,13 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         send();
     }
 
+    /** While a copy is coming back nothing can be sent: it says so. */
+    static boolean waitsForCopy(Context context) {
+        if (!ClaudedroidChat.get(context).isRestoring()) return false;
+        Toast.makeText(context, R.string.claudedroid_restore_wait, Toast.LENGTH_LONG).show();
+        return true;
+    }
+
     String typedText() {
         return mInput.getText().toString().trim();
     }
@@ -323,7 +330,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     }
 
     void send() {
-        if (needsInstall()) return; // the text stays in the box
+        if (needsInstall() || waitsForCopy(this)) return; // the text stays in the box
         mVoice.cancel(); // or the words still being recognized would come back into the box
         ClaudedroidSpeech.stop(); // a new question: the last answer no longer needs reading
         String text = typedText();
@@ -349,6 +356,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 "acceptEdits".equals(current), () -> setMode("acceptEdits"))
             .option(getString(R.string.claudedroid_chat_mode_plan), getString(R.string.claudedroid_mode_plan_text),
                 "plan".equals(current), () -> setMode("plan"))
+            .option(getString(R.string.claudedroid_rules_title), ClaudedroidRules.summary(this, mChat.getProject().id), false,
+                () -> ClaudedroidRules.show(this, mChat.getProject(), () -> {})).icon(R.drawable.claudedroid_ic_lock)
             .show();
     }
 
@@ -485,7 +494,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             }, () -> ClaudedroidNews.markSeen(this)); // the tour already tells what there is
             return;
         }
-        if (!showCut()) ClaudedroidNews.showIfUpdated(this);
+        if (!showCut() && !ClaudedroidInstaller.offerRenewal(this)) ClaudedroidNews.showIfUpdated(this);
     }
 
     /** The last answer was cut off: says why, once, and offers Diagnostics. Returns whether there was something to say. */
@@ -769,12 +778,12 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mUsage.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    /** Settings > Chat > Read answers aloud: the last answer of the turn that just ended. */
     /** The screen may go off again, and the style Claude changed meanwhile shows. */
     void onHandsFreeEnded() {
         updateBusy();
     }
 
+    /** Settings > Chat > Read answers aloud: the last answer of the turn that just ended. */
     private void speakLastAnswer() {
         List<ClaudedroidChat.Item> items = mChat.getItems();
         for (int i = items.size() - 1; i >= 0; i--) {

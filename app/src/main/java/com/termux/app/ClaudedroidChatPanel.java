@@ -140,6 +140,12 @@ final class ClaudedroidChatPanel extends ClaudedroidChatPart {
                 ClaudedroidInstructions.edit(mActivity, project, () -> {});
             }));
 
+        mPanel.addView(panelRow(R.drawable.claudedroid_ic_lock, getString(R.string.claudedroid_rules_title),
+            ClaudedroidRules.summary(mActivity, project.id), null, () -> {
+                close();
+                ClaudedroidRules.show(mActivity, project, () -> {});
+            }));
+
         if (!mChat.getItems().isEmpty())
             mPanel.addView(panelRow(R.drawable.claudedroid_ic_share, getString(R.string.claudedroid_export_current),
                 getString(R.string.claudedroid_export_text), null, () -> {

@@ -118,6 +118,16 @@ final class ClaudedroidToolText {
         return "";
     }
 
+    /** Lines a permission request shows, in the chat and in its notification. */
+    static final int SHOWN_LINES = 8;
+
+    /** Whether all of a text is seen in those lines: a command can be short and have many. */
+    static boolean isShownWhole(CharSequence text) {
+        int lines = 0;
+        for (String line : text.toString().split("\n", -1)) lines += Math.max(1, (line.length() + 29) / 30); // letters in one, at least
+        return lines <= SHOWN_LINES;
+    }
+
     /** The home folder as "~", as the terminal shows it. */
     static String shortenPath(String value) {
         // Claude Code runs in proot and sees /data/data/com.termux/files/home; the app the real path.

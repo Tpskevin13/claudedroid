@@ -43,7 +43,7 @@
 ## What it does
 
 - **[Chat instead of commands](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat).** Write, dictate, talk [hands-free](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#hands-free), or send photos and files. The full Linux terminal is one tap away.
-- **[You decide](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#permissions).** Claude shows the command or the change and waits for your OK. You can also undo its edits.
+- **[You decide](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#permissions).** Claude shows the command or the change and waits for your OK. You can also undo its edits, or choose what it may never do in a project.
 - **[It keeps working](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#outside-the-app)** with the screen off. Answer from the notification or the home screen widget.
 - **[Projects](https://github.com/Tpskevin13/claudedroid/wiki/Projects-and-Files),** each with its folder and its chats. Start from a template or from GitHub, edit the files, commit and push, and open the web pages Claude makes, all inside the app.
 - **From your computer:** the same chats in any browser with a [private link](https://github.com/Tpskevin13/claudedroid/wiki/Web-Link), [Remote Control](https://github.com/Tpskevin13/claudedroid/wiki/Remote-Control) from claude.ai/code, or [your computer's Claude using the phone](https://github.com/Tpskevin13/claudedroid/wiki/Use-from-Computer).
@@ -56,10 +56,10 @@ The links above are step-by-step guides. The [wiki](https://tpskevin13.github.io
 
 ## Install
 
-You need a 64-bit phone (`arm64`) with Android 8 or newer, about 1.2 GB free, and a Claude Pro or Max plan or API credits.
+You need a 64-bit phone (`arm64`) with Android 8 or newer, about 1.3 GB free, and a Claude Pro or Max plan or API credits.
 
 1. Download `claudedroid-vX.Y-arm64.apk` from [Releases](https://github.com/Tpskevin13/claudedroid/releases/latest) and open it on the phone.
-2. Choose the language and tap **Install Claude Code**. It is about 233 MB, and nothing is downloaded before that.
+2. Choose the language and tap **Install Claude Code**. It is about 350 MB, and nothing is downloaded before that.
 3. Log in to Claude and send your first message.
 
 The [installation guide](https://tpskevin13.github.io/claudedroid/wiki.html#install) explains what Android asks on the way.
@@ -111,6 +111,8 @@ To build it you need JDK 17+, the Android SDK (API 36) and the NDK version liste
 ./gradlew assembleDebug
 # APK in app/build/outputs/apk/debug/
 ```
+
+Want to help? [CONTRIBUTING.md](CONTRIBUTING.md) says how to report a bug, translate, test and send changes.
 
 ## Support
 

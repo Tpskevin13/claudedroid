@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -13,12 +14,20 @@ import com.termux.R;
 import com.termux.shared.logger.Logger;
 import com.termux.shared.termux.TermuxConstants;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileWriter;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Writer;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Claudedroid: installs the base system and Claude Code in the background and reports progress
@@ -50,12 +59,15 @@ final class ClaudedroidInstaller {
     private static final int BOOTSTRAP_END = 12;
     private static final int DOWNLOAD_START = 55;
     private static final int DOWNLOAD_END = 88;
-    /** Approximate size of the Claude Code binary (the installer says ~233 MB). */
-    private static final long DOWNLOAD_SIZE = 233L * 1024 * 1024;
+    /** Approximate size of the Claude Code binary, while the real one is not known: it grows with the versions. */
+    private static final long DOWNLOAD_SIZE = 335L * 1024 * 1024;
+    /** What the installer prints when it starts to download it. */
+    private static final Pattern DOWNLOADING = Pattern.compile("downloading (\\d[\\w.-]*) linux-arm64 binary");
 
     /** Text printed by the installer → percent when that step starts, and its label. */
     private static final Object[][] STEPS = {
         {"[claudedroid] downloading the installer", 12, R.string.claudedroid_step_installer},
+        {"refreshing the launcher", 60, R.string.claudedroid_step_test}, // Claude Code was already installed
         {"apt-get update", 14, R.string.claudedroid_step_update},
         {"apt-get full-upgrade", 18, R.string.claudedroid_step_update},
         {"installing base packages", 28, R.string.claudedroid_step_base},
@@ -70,6 +82,9 @@ final class ClaudedroidInstaller {
         {"wrapper installed", 98, R.string.claudedroid_step_finish},
     };
 
+    /** The installer in assets/install-claude.sh. An older one is renewed: see {@link #isOutdated}. */
+    static final String INSTALLER_VERSION = "3.1.0";
+
     private static ClaudedroidInstaller sInstance;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
@@ -82,6 +97,10 @@ final class ClaudedroidInstaller {
     private int mStepCeiling = BOOTSTRAP_END;
     private int mLabelRes = R.string.claudedroid_step_bootstrap;
     private boolean mDownloading;
+    /** Claude Code was already there: only what is around it is renewed. */
+    private boolean mRenewing;
+    /** Of the version that is being downloaded. */
+    private volatile long mDownloadSize = DOWNLOAD_SIZE;
     private String mErrorDetail;
     private int mNotifiedPercent = -1;
     private String mNotifiedLabel;
@@ -109,6 +128,36 @@ final class ClaudedroidInstaller {
     private static final String PREFS = "claudedroid_install";
     private static final String KEY_ACCEPTED = "accepted";
     private static final String KEY_SKIPPED = "skipped";
+    /** The {@link #INSTALLER_VERSION} that was already offered. */
+    private static final String KEY_OFFERED = "offered";
+
+    /**
+     * Claude Code was installed by an older installer. Updating Claude Code does not renew what the
+     * installer puts around it, and with the one before 3.1.0 Claude cannot search in the files.
+     */
+    static boolean isOutdated() {
+        if (!isInstalled()) return false;
+        String version = ClaudedroidTheme.readFile(new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".local/share/claude/.cca-version"));
+        return version == null || version.trim().isEmpty() || ClaudedroidUpdater.isNewer(INSTALLER_VERSION, version.trim());
+    }
+
+    /** Offers, once, to renew an older installation. Returns whether there was something to offer. */
+    static boolean offerRenewal(Activity activity) {
+        SharedPreferences prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!isOutdated() || get().isRunning() || INSTALLER_VERSION.equals(prefs.getString(KEY_OFFERED, null))) return false;
+        prefs.edit().putString(KEY_OFFERED, INSTALLER_VERSION).apply();
+        new AlertDialog.Builder(activity)
+            .setTitle(R.string.claudedroid_renew_title)
+            .setMessage(R.string.claudedroid_renew_text)
+            .setPositiveButton(R.string.claudedroid_renew_button, (dialog, which) -> {
+                get().start(activity); // before: the screen goes straight to the chat when nothing is being installed
+                activity.startActivity(new Intent(activity, ClaudedroidInstallActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            })
+            .setNegativeButton(R.string.claudedroid_setup_install_no, null)
+            .show();
+        return true;
+    }
 
     /**
      * The user chose to install Claude Code in the setup (it is downloaded from the internet and is
@@ -194,6 +243,7 @@ final class ClaudedroidInstaller {
         mState = State.RUNNING;
         mPercent = 0;
         mDownloading = false;
+        mRenewing = isInstalled();
         mErrorDetail = null;
         mNotifiedPercent = -1;
         setStep(0, BOOTSTRAP_END, R.string.claudedroid_step_bootstrap);
@@ -289,9 +339,9 @@ final class ClaudedroidInstaller {
 
     private String currentLabel() {
         if (!mDownloading) return ClaudedroidLocale.getString(mContext, mLabelRes);
-        long downloaded = downloadedBytes(); // each version is a bit bigger: never "250 of 233 MB"
+        long downloaded = downloadedBytes(); // if the real size is not known: never "250 of 233 MB"
         return ClaudedroidLocale.getString(mContext, R.string.claudedroid_step_download_mb,
-            (int) (downloaded / (1024 * 1024)), (int) (Math.max(downloaded, DOWNLOAD_SIZE) / (1024 * 1024)));
+            (int) (downloaded / (1024 * 1024)), (int) (Math.max(downloaded, mDownloadSize) / (1024 * 1024)));
     }
 
     /** Every half second: slow creep inside the step, or real progress while downloading. */
@@ -300,7 +350,7 @@ final class ClaudedroidInstaller {
         public void run() {
             if (mState != State.RUNNING) return;
             if (mDownloading) {
-                float fraction = Math.min(1f, downloadedBytes() / (float) DOWNLOAD_SIZE);
+                float fraction = Math.min(1f, downloadedBytes() / (float) mDownloadSize);
                 mPercent = Math.max(mPercent, DOWNLOAD_START + fraction * (DOWNLOAD_END - DOWNLOAD_START));
             } else {
                 float limit = mStepCeiling - 0.5f;
@@ -333,7 +383,43 @@ final class ClaudedroidInstaller {
         return size;
     }
 
+    /** The version in a line of the installer, or null when it is not the one that starts the download. */
+    @Nullable
+    static String downloadedVersion(String line) {
+        Matcher matcher = DOWNLOADING.matcher(line);
+        return matcher.find() ? matcher.group(1) : null;
+    }
+
+    /** The size of the binary in the list that Anthropic publishes with each version. */
+    static long binarySize(String manifest) throws JSONException {
+        return new JSONObject(manifest).getJSONObject("platforms").getJSONObject("linux-arm64").getLong("size");
+    }
+
+    /** Asks for the real size, on its own thread. Without it the progress goes on with the approximate one. */
+    private void askSize(String version) {
+        new Thread(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL("https://downloads.claude.ai/claude-code-releases/" + version + "/manifest.json").openConnection();
+                connection.setConnectTimeout(15_000);
+                connection.setReadTimeout(15_000);
+                StringBuilder manifest = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                    for (String line; (line = reader.readLine()) != null; ) manifest.append(line);
+                }
+                long size = binarySize(manifest.toString());
+                if (size > 0) mDownloadSize = size;
+            } catch (IOException | JSONException e) {
+                Logger.logStackTraceWithMessage(LOG_TAG, "The size of Claude Code is not known", e);
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }, "claudedroid-install-size").start();
+    }
+
     private void onOutputLine(String line, int generation) {
+        String version = downloadedVersion(line);
+        if (version != null) askSize(version);
         for (int i = 0; i < STEPS.length; i++) {
             if (!line.contains((String) STEPS[i][0])) continue;
             int floor = (int) STEPS[i][1];
@@ -414,6 +500,7 @@ final class ClaudedroidInstaller {
         if (success) {
             mPercent = 100;
             mLabelRes = R.string.claudedroid_step_done;
+            if (mRenewing) ClaudedroidChat.get(mContext).restart(); // the one that is open started with the old one
         }
         ClaudedroidInstallService.stop(mContext);
         if (mListener != null) {

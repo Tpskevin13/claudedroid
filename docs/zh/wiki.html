@@ -78,8 +78,8 @@
       <div class="cards">
         <div class="card"><h3>64 位 ARM 手机</h3><p>Claude Code 只能在 <code>arm64</code>（aarch64）上运行。近几年的手机几乎都是。</p></div>
         <div class="card"><h3>Android 8 或更高版本</h3><p>已在较新的 Android 版本上测试。不支持低于 8 的版本。</p></div>
-        <div class="card"><h3>约 1.2 GB 可用空间</h3><p>完整安装约占 1.13 GB：应用（约 40 MB）、基础系统和 Claude Code。</p></div>
-        <div class="card"><h3>网络</h3><p>首次安装需要下载数百 MB（仅 Claude Code 就约 233 MB），建议使用 Wi-Fi。你可以取消下载，不装 Claude Code 也能使用应用的其他功能。</p></div>
+        <div class="card"><h3>约 1.3 GB 可用空间</h3><p>完整安装约占 1.25 GB：应用（约 40 MB）、基础系统和 Claude Code。</p></div>
+        <div class="card"><h3>网络</h3><p>首次安装需要下载数百 MB（仅 Claude Code 就约 350 MB），建议使用 Wi-Fi。你可以取消下载，不装 Claude Code 也能使用应用的其他功能。</p></div>
         <div class="card"><h3>Claude 账号</h3><p>聊天需要：Claude 订阅（Pro 或 Max）、Anthropic Console 账号或 API 密钥。Claude 只在 <a href="https://www.anthropic.com/legal/supported-regions">Anthropic 支持的国家和地区</a>提供服务，中国大陆、香港和澳门目前不在其中。如果只是<a href="#pc">从电脑操作手机</a>，手机上不需要账号。</p></div>
       </div>
     </section>
@@ -129,7 +129,7 @@
         <div class="card"><h3>朗读与导出</h3><p>长按回答并点按<b>朗读</b>，用手机的语音收听；也可以设置为每个回答完成后自动朗读。还可以把对话导出为 Markdown 文件，分享到 WhatsApp、Drive 或电子邮件。</p></div>
         <div class="card"><h3>实时任务列表与思考过程</h3><p>Claude 计划的步骤会显示在输入框上方，并随着进度逐项勾选；它的思考过程显示在可展开的折叠区块中。</p></div>
         <div class="card"><h3>上下文与订阅限额</h3><p>圆环显示对话已占用多少上下文。点按可查看详情、订阅的 5 小时限额和每周限额及其重置时间，以及<b>压缩</b>。接近上限时会出现提醒。</p></div>
-        <div class="card"><h3>侧边菜单</h3><p>点按左上角的菜单按钮，或从左边缘向右滑动：可以搜索对话（每条结果都会显示关键词所在的文字，点按即可跳转到那条消息），对话按“通用”和各个项目分组。长按某个对话可以上移、下移、归档或删除；在<b>更多</b>中可以置顶、重命名、分享，或添加到主屏幕。已归档的对话在最上方。在这里还可以切换项目、打开项目文件、进入终端和设置。</p></div>
+        <div class="card"><h3>侧边菜单</h3><p>点按左上角的菜单按钮，或从左边缘向右滑动：可以搜索对话（每条结果都会显示关键词所在的文字，点按即可跳转到那条消息；也可以只搜索某个项目或最近几天的对话），对话按“通用”和各个项目分组。长按某个对话可以上移、下移、归档或删除；在<b>更多</b>中可以置顶、重命名、分享，或添加到主屏幕。已归档的对话在最上方。在这里还可以切换项目、打开项目文件、进入终端和设置。</p></div>
         <div class="card"><h3>导览与灵感</h3><p>首次使用时，简短的导览会逐个高亮聊天界面的按钮并加以说明；可以在“设置 → 关于”中再次查看。空对话会给出建议消息，点一下即可发送。</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/聊天">分步指南</a></p>
@@ -139,6 +139,7 @@
       <div class="cards">
         <div class="card"><h3>权限</h3><p>当 Claude 想运行命令或编辑文件时，你会看到<b>允许</b> / <b>拒绝</b>。输入框中的模式按钮可以在<b>先询问</b>、<b>自动编辑</b>和<b>计划</b>之间切换。在“计划”模式下，先阅读计划，再点按<b>批准计划</b>。</p></div>
         <div class="card"><h3>始终允许、子代理与后台</h3><p>权限请求中的第三个按钮，可以让 Claude 不再为同一命令重复询问。你还可以查看每个子代理在做什么、后台命令的输出，或停止它们。</p></div>
+        <div class="card"><h3>安全模式</h3><p>无论权限如何，Claude 在某个项目中绝不能做的事：<b>只读</b>、<b>不删除</b>、<b>不发布</b>、<b>不联网</b>或<b>不操作手机</b>。点按模式按钮 → <b>安全模式</b>。它可以防止误操作，但并非完美的屏障，并且在终端中不生效。</p></div>
         <div class="card"><h3>撤销更改</h3><p>长按你的某条消息 → <b>从此处撤销更改</b>：Claude 编辑过的文件会恢复到该消息之前的状态。执行前会先列出涉及的文件。</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/聊天#权限">分步指南</a></p>
@@ -158,7 +159,7 @@
       <h2>项目与文件</h2>
       <div class="cards">
         <div class="card"><h3>项目</h3><p>点按顶部的项目名称可以切换项目。每个项目是一个文件夹（新项目存放在手机存储空间的 <code>Claudedroid</code> 文件夹中，也可以添加任何其他文件夹），有自己的对话；Claude 在该文件夹中工作。新项目可以带有网页、Python 脚本、Telegram 机器人或 API 的初始文件，也可以来自 GitHub 仓库。</p></div>
-        <div class="card"><h3>项目文件</h3><p>通过<b>菜单 → 项目文件</b>搜索、打开、编辑和分享项目中的文件。</p></div>
+        <div class="card"><h3>项目文件</h3><p>通过<b>菜单 → 项目文件</b>搜索、打开、编辑和分享项目中的文件。网页、图片、PDF、表格（.csv）、Markdown 和代码都可以在应用内打开。</p></div>
         <div class="card"><h3>编辑器</h3><p>点按文件 → <b>编辑</b>：带有行号、代码着色、撤销和查找。<b>询问 Claude</b> 会把选中的行带到对话中。如果 Claude 更改了同一个文件，应用会询问保留哪个版本。</p></div>
         <div class="card"><h3>Git</h3><p><b>会话面板 → Git</b>：查看更改、提交、推送、拉取、切换分支和查看历史记录，无需使用终端。还可以在 GitHub 上创建仓库。</p></div>
         <div class="card"><h3>查看网页</h3><p><b>菜单 → 查看网页</b>会在应用内打开 Claude 制作的网页、它启动的服务器或项目中的 <code>index.html</code>，还可以刷新或在浏览器中打开。</p></div>
@@ -204,7 +205,7 @@
       <h2>备份</h2>
       <div class="cards">
         <div class="card"><h3>Google Drive</h3><p>设置 → Google Drive：登录后，你的账号、对话、项目和设置每天会保存到你自己的 Drive。换新手机时，<b>从 Google Drive 恢复</b>可以全部找回。应用看不到你的其他文件。备份中有你账号的密钥，请为备份设置密码。</p></div>
-        <div class="card"><h3>.zip 备份</h3><p>设置 → 存储空间：把对话、项目列表、个人资料和设置保存为 .zip（可选择包含项目文件），并在本机或另一部手机上恢复。其中绝不包含登录信息、密钥、MCP 服务器和应用锁。.zip 未加密。</p></div>
+        <div class="card"><h3>备份文件</h3><p>设置 → 存储空间：把对话、项目列表、个人资料和设置保存为一个文件（可选择包含项目文件），并在本机或另一部手机上恢复。其中绝不包含登录信息、密钥、MCP 服务器和应用锁。<b>用密码保护</b>会加密文件；如果不设密码，任何拿到文件的人都能读取。</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/备份">分步指南</a></p>
     </section>

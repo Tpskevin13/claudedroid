@@ -76,7 +76,7 @@ final class ClaudedroidDiagnostics {
     private static final long COMMAND_TIMEOUT_MS = 30_000;
     private static final int INTERNET_TIMEOUT_MS = 8000;
     static final long MB = 1024L * 1024;
-    /** Claude Code is about 230 MB, and an update keeps the old one until the new one works. */
+    /** Claude Code is about 350 MB, and an update keeps the old one until the new one works. */
     private static final long SPACE_PROBLEM = 300 * MB, SPACE_WARNING = 1024 * MB;
 
     private ClaudedroidDiagnostics() {}

@@ -181,7 +181,11 @@ public final class ClaudedroidEditorActivity extends ClaudedroidScreen {
     private boolean recover() {
         String draft = ClaudedroidTheme.readFile(draft());
         int line = draft.indexOf('\n');
-        if (line < 0 || !load()) return false;
+        if (line < 0) return false;
+        if (!load()) {
+            if (mFile.exists()) return false; // not a text any more
+            mSaved = ""; // deleted meanwhile: what was being written is all there is, and saving it makes the file again
+        }
         try {
             mChecksum = Long.parseLong(draft.substring(0, line)); // of the file it was written over
         } catch (NumberFormatException e) {

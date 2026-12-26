@@ -1,0 +1,7 @@
+- Claude Code ya no se cierra solo (desde la 2.1.347) y vuelve a buscar en archivos.
+- Modo seguro por proyecto: elegí lo que Claude nunca puede hacer ahí (borrar, publicar, usar internet, tocar el teléfono).
+- Copias con contraseña: el archivo se cifra.
+- Los PDF y las tablas (.csv) se abren dentro de la app.
+- Buscá tus chats por proyecto y por fecha.
+- Un comando largo nunca se aprueba a medio leer.
+- Muchos arreglos en Git, copias, Google Drive y control remoto.

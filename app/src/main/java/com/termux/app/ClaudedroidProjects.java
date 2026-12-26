@@ -92,7 +92,7 @@ final class ClaudedroidProjects {
         return general(context);
     }
 
-    static void setCurrent(Context context, String id) {
+    static synchronized void setCurrent(Context context, String id) {
         JSONObject json = readJson();
         try {
             json.put("current", id);
@@ -158,6 +158,14 @@ final class ClaudedroidProjects {
         if (project.isGeneral()) return;
         ClaudedroidSchedule.removeProject(context, project.id); // they would run in General instead
         ClaudedroidChats.flush();
+        removeFromList(project);
+        //noinspection ResultOfMethodCallIgnored
+        getChatFile(project.id).delete();
+        deleteHistory(project.id);
+        ClaudedroidRules.forget(context, project.id);
+    }
+
+    private static synchronized void removeFromList(Project project) {
         JSONObject json = readJson();
         JSONArray kept = new JSONArray();
         JSONArray array = json.optJSONArray("projects");
@@ -171,9 +179,6 @@ final class ClaudedroidProjects {
             if (project.id.equals(json.optString("current"))) json.put("current", GENERAL);
         } catch (Exception ignored) {}
         writeJson(json);
-        //noinspection ResultOfMethodCallIgnored
-        getChatFile(project.id).delete();
-        deleteHistory(project.id);
     }
 
     /** Deletes a project's earlier chats, the archived ones too. */
@@ -222,7 +227,7 @@ final class ClaudedroidProjects {
         return false;
     }
 
-    private static void add(Project project) {
+    private static synchronized void add(Project project) {
         JSONObject json = readJson();
         try {
             JSONArray array = json.optJSONArray("projects");
@@ -237,9 +242,16 @@ final class ClaudedroidProjects {
     private static JSONObject readJson() {
         File file = getFile();
         if (!file.isFile()) return new JSONObject();
+        String text = ClaudedroidTheme.readFile(file);
         try {
-            return new JSONObject(ClaudedroidTheme.readFile(file));
+            return new JSONObject(text);
         } catch (Exception e) {
+            // The next change writes the list again, without these projects: what there was is kept.
+            File copy = new File(file.getPath() + ".damaged");
+            if (!text.trim().isEmpty() && !text.equals(copy.isFile() ? ClaudedroidTheme.readFile(copy) : null)) {
+                Logger.logStackTraceWithMessage(LOG_TAG, "The list of projects is damaged: copied to " + copy, e);
+                ClaudedroidTheme.writeFile(copy, text);
+            }
             return new JSONObject();
         }
     }
@@ -342,7 +354,8 @@ final class ClaudedroidProjects {
         new AlertDialog.Builder(activity)
             .setMessage(message)
             .setPositiveButton(R.string.claudedroid_project_remove_button, (d, w) -> {
-                if (open && !chat.switchProject(general(activity))) {
+                // Now, not when it was asked: another screen can have opened it meanwhile.
+                if (project.id.equals(chat.getProject().id) && !chat.switchProject(general(activity))) {
                     Toast.makeText(activity, R.string.claudedroid_project_busy, Toast.LENGTH_LONG).show();
                     return;
                 }

@@ -35,6 +35,8 @@ final class ClaudedroidRemoteChats {
     private static final String REMOTE_ENTRYPOINT = "remote-control";
     private static final int MAX_ITEMS = 200;
     private static final int MAX_DETAIL = 8000;
+    /** How many messages of the user the whole conversation has. */
+    private static final String MESSAGES = "remote_messages";
     /** Older sessions are not looked at again. */
     private static final long MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000;
 
@@ -166,9 +168,12 @@ final class ClaudedroidRemoteChats {
         }
 
         JSONObject before = ours.isFile() ? read(ours) : null;
-        int userBefore = before == null ? 0 : count(before.optJSONArray("items"), "USER");
         JSONArray kept = new JSONArray();
         for (JSONObject item : items.subList(Math.max(0, items.size() - MAX_ITEMS), items.size())) kept.put(item);
+        // All of them, not only the ones kept: in a long chat those are always about the same number.
+        int messages = count(new JSONArray(items), "USER");
+        boolean more = before == null || (before.has(MESSAGES) ? messages > before.optInt(MESSAGES)
+            : count(kept, "USER") > count(before.optJSONArray("items"), "USER")); // saved by an earlier version
         boolean renamed = before != null && before.optBoolean("renamed");
         if (title.length() > 80) title = title.substring(0, 80) + "…";
         JSONObject chat = new JSONObject()
@@ -178,12 +183,13 @@ final class ClaudedroidRemoteChats {
             .put("title", renamed ? before.optString("title") : title)
             .put("renamed", renamed)
             .put("date", transcript.lastModified())
+            .put(MESSAGES, messages)
             .put("items", kept);
-        if (before != null && before.has("order") && count(kept, "USER") <= userBefore) chat.put("order", before.optLong("order"));
+        if (before != null && before.has("order") && !more) chat.put("order", before.optLong("order"));
         //noinspection ResultOfMethodCallIgnored
         history.mkdirs();
         ClaudedroidTheme.writeFile(ours, chat.toString());
-        return seenBefore && count(kept, "USER") > userBefore;
+        return seenBefore && more;
     }
 
     /**

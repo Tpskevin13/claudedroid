@@ -185,7 +185,8 @@ public class ClaudedroidEditorTest {
     @Test
     public void newFiles() throws Exception {
         File folder = mFolder.getRoot();
-        for (String bad : new String[]{"", " ", "../a", "a/../../b", "a/", ".."}) assertNull(bad, ClaudedroidFiles.newFile(folder, bad));
+        for (String bad : new String[]{"", " ", "../a", "a/../../b", "a/", ".."}) assertNull(bad, ClaudedroidFiles.newFile(mFolder.newFolder(), bad));
+        assertFalse(new File(folder, "a").exists() || new File(folder, "b").exists()); // nothing out of the folder it was asked for
         assertEquals(new File(folder, ".env"), ClaudedroidFiles.newFile(folder, " .env "));
         assertEquals(new File(folder, "src/a..b.py"), ClaudedroidFiles.newFile(folder, "src/a..b.py"));
         write("x");
@@ -193,6 +194,5 @@ public class ClaudedroidEditorTest {
         assertEquals("x", read());
         assertNull(ClaudedroidFiles.newFile(folder, "src")); // a folder
         assertArrayEquals(new String[]{"a..b.py"}, new File(folder, "src").list());
-        assertFalse(new File(folder.getParentFile(), "a").exists());
     }
 }

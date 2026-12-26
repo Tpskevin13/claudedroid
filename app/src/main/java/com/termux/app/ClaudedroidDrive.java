@@ -306,13 +306,18 @@ final class ClaudedroidDrive {
     /** Not once a copy is being written over what is here: it would be left half done. */
     static boolean cancel() {
         Work work = sWork;
-        if (work == null || work.restoring && work.percent >= WRITING) return false;
+        if (work == null || isReplacing(work)) return false;
         sCancelled = true;
         return true;
     }
 
     /** Percentage from which a copy that comes back replaces what is here. */
     private static final int WRITING = 70;
+
+    /** What is on the phone is already being written over. */
+    static boolean isReplacing(Work work) {
+        return work.restoring && work.percent >= WRITING;
+    }
 
     static void setPage(@Nullable Runnable listener) {
         sPage = listener;

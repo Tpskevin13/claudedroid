@@ -37,6 +37,23 @@
     <string name="claudedroid_chat_mode_default">先询问</string>
     <string name="claudedroid_chat_mode_acceptEdits">自动编辑</string>
     <string name="claudedroid_chat_mode_plan">计划</string>
+    <string name="claudedroid_rules_title">安全模式</string>
+    <string name="claudedroid_rules_none">Claude 在此项目中绝不能做的事</string>
+    <string name="claudedroid_rules_message">在“%1$s”中，无论权限如何，Claude 都不能做你在这里勾选的事。</string>
+    <string name="claudedroid_rules_read">只读</string>
+    <string name="claudedroid_rules_read_text">不修改文件，也不运行命令</string>
+    <string name="claudedroid_rules_delete">不删除</string>
+    <string name="claudedroid_rules_delete_text">不运行会删除文件或丢弃 Git 更改的命令</string>
+    <string name="claudedroid_rules_publish">不发布</string>
+    <string name="claudedroid_rules_publish_text">不运行 git push、GitHub 命令，也不发布软件包或 Artifact 页面</string>
+    <string name="claudedroid_rules_internet">不联网</string>
+    <string name="claudedroid_rules_internet_text">不搜索、不打开网页、不下载、不安装，也不使用 MCP 服务器或 claude.ai 连接器</string>
+    <string name="claudedroid_rules_phone">不操作手机</string>
+    <string name="claudedroid_rules_phone_text">不使用任何手机工具：屏幕、应用、通知、root</string>
+    <string name="claudedroid_rules_note">它可以防止误操作，但并非完美的屏障：脚本可能用其他方式做到同样的事。在终端中不生效。</string>
+    <string name="claudedroid_rules_saved">安全模式已保存</string>
+    <string name="claudedroid_rules_saved_remote">安全模式已保存。要用于远程控制，请将其关闭后重新开启。</string>
+    <string name="claudedroid_rules_blocked">已被此项目的安全模式阻止。</string>
     <string name="claudedroid_chat_permission">Claude 想使用 %1$s</string>
     <string name="claudedroid_chat_allow">允许</string>
     <string name="claudedroid_chat_deny">拒绝</string>
@@ -375,9 +392,11 @@
     <string name="claudedroid_options_vibrate_text">Claude 完成回答时短暂振动</string>
     <string name="claudedroid_storage_files">附件和下载内容</string>
     <string name="claudedroid_backup_title">创建备份</string>
-    <string name="claudedroid_backup_text">将对话、项目和设置保存为 .zip</string>
+    <string name="claudedroid_backup_text">将对话、项目和设置保存为一个文件</string>
     <string name="claudedroid_backup_message">它会保存你的对话（连同附件）、项目列表、个人资料、Claude 的指令和设置，以及应用的设置。其中绝不包含你的登录信息、密钥和锁定设置。</string>
     <string name="claudedroid_backup_projects">同时保存项目的文件（不含 node_modules）</string>
+    <string name="claudedroid_backup_close">用密码保护</string>
+    <string name="claudedroid_backup_close_text">文件会被加密，只有 Claudedroid 能打开。请记下密码：如果忘记，任何人都无法恢复备份。</string>
     <string name="claudedroid_backup_save">选择保存位置</string>
     <string name="claudedroid_backup_saving">正在保存备份…</string>
     <string name="claudedroid_backup_done">备份已保存：%1$s，%2$s</string>
@@ -389,12 +408,13 @@
     </plurals>
     <string name="claudedroid_backup_failed">无法保存备份</string>
     <string name="claudedroid_restore_title">恢复备份</string>
-    <string name="claudedroid_restore_text">从 Claudedroid 的 .zip 文件</string>
+    <string name="claudedroid_restore_text">从 Claudedroid 的备份文件</string>
     <string name="claudedroid_restore_confirm">%1$s 的备份（Claudedroid %2$s）：%3$s，%4$s。\n\n当前打开的对话、项目列表和设置会被备份中的内容替换；以前的对话会保留。你的 Claude 登录不会改变。</string>
     <string name="claudedroid_restore_with_files">其中也有项目的文件：同名文件会被替换。</string>
     <string name="claudedroid_restore_button">恢复</string>
     <string name="claudedroid_restore_working">正在恢复…</string>
     <string name="claudedroid_restore_done">备份已恢复</string>
+    <string name="claudedroid_restore_wait">正在恢复备份。请稍等片刻再发送。</string>
     <string name="claudedroid_restore_failed">无法恢复备份</string>
     <string name="claudedroid_restore_not_backup">该文件不是 Claudedroid 的备份</string>
     <string name="claudedroid_storage_measuring">正在计算…</string>
@@ -494,7 +514,7 @@
     <string name="claudedroid_idea_project_next">这个项目有哪些可以改进的地方？</string>
     <string name="claudedroid_news_title">Claudedroid %1$s 的新功能</string>
     <string name="claudedroid_news_ok">知道了</string>
-    <string name="claudedroid_news_text">- **免提模式**：你说话，Claude 朗读回答，然后继续聆听。长按麦克风即可开启。\n- **Git 界面**：查看更改、提交、推送、切换分支，还可以克隆你的 GitHub 仓库。\n- **项目模板和编辑器**：从网页、Python 脚本、Telegram 机器人或 API 开始，并在应用内编辑文件。\n- **对话**：置顶重要的对话，从任意一条消息另开对话，把对话或项目的图标放到主屏幕。\n- **定时任务**：接通充电器、连接 Wi-Fi 或出现新文件时也能运行。\n- **用量**：按天和按项目查看，并可设置每日上限提醒。\n- **分享到 Claudedroid**：总结、翻译、解释或保存到项目。\n- **应用支持简体中文**。</string>
+    <string name="claudedroid_news_text">- **安全模式**：为每个项目选择 Claude 绝不能做的事（删除、发布、使用互联网、操作手机或修改任何内容）。在项目面板或模式按钮中设置。\n- **带密码的备份**：文件会加密，只有输入密码才能打开。\n- **PDF 和表格**：.pdf、.csv 和 .tsv 文件可直接在应用内打开。\n- **按项目和日期搜索**：在对话菜单中使用。\n- **Claude Code 不再自行关闭**（自 2.1.347 起出现的问题），并且**可以重新搜索你的文件**。\n- **较长的命令不会在没看完时就被批准**，并修复了 Git、备份、Drive 和远程控制中的许多问题。</string>
     <string name="claudedroid_message_read">朗读</string>
     <string name="claudedroid_message_stop_reading">停止朗读</string>
     <string name="claudedroid_options_speak">朗读回答</string>
@@ -764,6 +784,7 @@
     <string name="claudedroid_files_missing">该文件已不存在。</string>
     <string name="claudedroid_files_preview">预览</string>
     <string name="claudedroid_files_cut">（只显示开头部分。）</string>
+    <string name="claudedroid_files_empty_file">（文件为空。）</string>
     <string name="claudedroid_files_new">新建文件</string>
     <string name="claudedroid_files_new_hint">名称.txt</string>
     <string name="claudedroid_files_new_failed">无法在这里创建使用该名称的文件。</string>
@@ -822,6 +843,11 @@
     <string name="claudedroid_preview_file">项目中的网页</string>
     <string name="claudedroid_preview_none">还没有网页：没有正在运行的服务器，项目中也没有 index.html。可以让 Claude 启动一个（例如：运行网站）。</string>
     <string name="claudedroid_preview_reload">重新加载</string>
+    <string name="claudedroid_preview_zoom">缩放</string>
+    <string name="claudedroid_preview_page">第 %1$d 页，共 %2$d 页</string>
+    <string name="claudedroid_preview_title_page">%1$d/%2$d · %3$s</string>
+    <string name="claudedroid_preview_pdf_locked">此 PDF 有密码：请用其他应用打开。</string>
+    <string name="claudedroid_preview_pdf_failed">无法打开此 PDF，它可能已损坏。</string>
     <string name="claudedroid_preview_browser">在浏览器中打开</string>
     <string name="claudedroid_preview_browser_file">其他应用无法读取本应用的文件：只有服务器可以在浏览器中打开。</string>
     <string name="claudedroid_ask_label">询问 Claude</string>
@@ -920,9 +946,13 @@
     <string name="claudedroid_install_cancel_title">取消下载？</string>
     <string name="claudedroid_install_cancel_text">你可以继续使用 Claudedroid：终端、工具、设置等。安装 Claude Code 之前，对话不会有回答。</string>
     <string name="claudedroid_install_keep">继续下载</string>
+    <string name="claudedroid_renew_title">修复 Claude 的搜索</string>
+    <string name="claudedroid_renew_text">当前安装的 Claude Code 无法让 Claude 搜索你的文件。修复大约需要一分钟，并需要联网。你的对话、登录和设置都会保留。\n\n也可以稍后再做：设置 → 关于 → Claude Code 版本。</string>
+    <string name="claudedroid_renew_button">修复</string>
+    <string name="claudedroid_renew_cancel_text">Claude Code 保持原样，搜索文件仍会失败。</string>
     <string name="claudedroid_install_skip">不安装，继续</string>
     <string name="claudedroid_not_installed">未安装 Claude Code</string>
-    <string name="claudedroid_not_installed_text">对话和用账号登录都需要它。它从网上下载（约 230 MB）；你可以随时取消。</string>
+    <string name="claudedroid_not_installed_text">对话和用账号登录都需要它。它从网上下载（约 350 MB）；你可以随时取消。</string>
     <string name="claudedroid_not_installed_login">用账号登录需要它。你可以现在保存 API 密钥，或者以后再完成这一步。点按这里进行安装。</string>
     <string name="claudedroid_not_installed_chat">未安装 Claude Code，因此 Claude 无法回答。打开 Claudedroid 进行安装。</string>
     <string name="claudedroid_not_installed_tap">未安装 Claude Code · 点按安装</string>
@@ -1124,6 +1154,13 @@
     <string name="claudedroid_fork_done">这是副本。另一个对话在侧边菜单中。</string>
     <string name="claudedroid_chat_answering">Claude 正在此对话中回答：请等它完成，或停止它。</string>
     <string name="claudedroid_drawer_search_end">结束搜索</string>
+    <string name="claudedroid_filter_project_title">搜索范围</string>
+    <string name="claudedroid_filter_projects">所有项目</string>
+    <string name="claudedroid_filter_date_title">最近使用</string>
+    <string name="claudedroid_filter_always">任何日期</string>
+    <string name="claudedroid_filter_week">最近 7 天</string>
+    <string name="claudedroid_filter_month">最近 30 天</string>
+    <string name="claudedroid_filter_year">最近一年</string>
 
     <!-- Google Drive -->
     <string name="claudedroid_page_drive">Google Drive</string>

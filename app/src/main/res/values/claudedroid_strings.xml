@@ -37,6 +37,23 @@
     <string name="claudedroid_chat_mode_default">Ask first</string>
     <string name="claudedroid_chat_mode_acceptEdits">Auto-edit</string>
     <string name="claudedroid_chat_mode_plan">Plan</string>
+    <string name="claudedroid_rules_title">Safe mode</string>
+    <string name="claudedroid_rules_none">What Claude may never do in this project</string>
+    <string name="claudedroid_rules_message">In “%1$s”, Claude cannot do what you tick here, whatever its permissions are.</string>
+    <string name="claudedroid_rules_read">Only read</string>
+    <string name="claudedroid_rules_read_text">It does not change files or run commands</string>
+    <string name="claudedroid_rules_delete">Do not delete</string>
+    <string name="claudedroid_rules_delete_text">No commands that delete files or throw away changes in Git</string>
+    <string name="claudedroid_rules_publish">Do not publish</string>
+    <string name="claudedroid_rules_publish_text">No git push, GitHub commands, packages or Artifact pages</string>
+    <string name="claudedroid_rules_internet">No internet</string>
+    <string name="claudedroid_rules_internet_text">No searches, web pages, downloads, installs, MCP servers or claude.ai connectors</string>
+    <string name="claudedroid_rules_phone">Do not touch the phone</string>
+    <string name="claudedroid_rules_phone_text">None of the phone\'s tools: screen, apps, notifications, root</string>
+    <string name="claudedroid_rules_note">It prevents mistakes, but it is not a perfect barrier: a script can do the same in another way. It does not apply in the terminal.</string>
+    <string name="claudedroid_rules_saved">Safe mode saved</string>
+    <string name="claudedroid_rules_saved_remote">Safe mode saved. For Remote Control, turn it off and on again.</string>
+    <string name="claudedroid_rules_blocked">Stopped by this project\'s safe mode.</string>
     <string name="claudedroid_chat_permission">Claude wants to use %1$s</string>
     <string name="claudedroid_chat_allow">Allow</string>
     <string name="claudedroid_chat_deny">Deny</string>
@@ -378,9 +395,11 @@
     <string name="claudedroid_options_vibrate_text">A short vibration when Claude finishes an answer</string>
     <string name="claudedroid_storage_files">Attachments and downloads</string>
     <string name="claudedroid_backup_title">Make a backup</string>
-    <string name="claudedroid_backup_text">Chats, projects and settings in a .zip</string>
+    <string name="claudedroid_backup_text">Chats, projects and settings in a file</string>
     <string name="claudedroid_backup_message">It saves your chats (with their attachments), the projects list, your profile, Claude\'s instructions and settings, and the app\'s settings. Your sign-ins, keys and the lock are never in it.</string>
     <string name="claudedroid_backup_projects">Also the projects\' files (without node_modules)</string>
+    <string name="claudedroid_backup_close">Protect it with a password</string>
+    <string name="claudedroid_backup_close_text">The file is encrypted and only Claudedroid can open it. Write the password down: if you forget it, nobody can recover the backup.</string>
     <string name="claudedroid_backup_save">Choose where to save</string>
     <string name="claudedroid_backup_saving">Saving the backup…</string>
     <string name="claudedroid_backup_done">Backup saved: %1$s, %2$s</string>
@@ -394,12 +413,13 @@
     </plurals>
     <string name="claudedroid_backup_failed">Could not save the backup</string>
     <string name="claudedroid_restore_title">Restore a backup</string>
-    <string name="claudedroid_restore_text">From a Claudedroid .zip</string>
+    <string name="claudedroid_restore_text">From a Claudedroid backup file</string>
     <string name="claudedroid_restore_confirm">Backup of %1$s (Claudedroid %2$s): %3$s and %4$s.\n\nThe open chat, the projects list and the settings are replaced by the ones in the backup; your earlier chats are kept. Your Claude sign-in does not change.</string>
     <string name="claudedroid_restore_with_files">It also has the projects\' files: files with the same name are replaced.</string>
     <string name="claudedroid_restore_button">Restore</string>
     <string name="claudedroid_restore_working">Restoring…</string>
     <string name="claudedroid_restore_done">Backup restored</string>
+    <string name="claudedroid_restore_wait">A copy is being recovered. Wait a moment and send it again.</string>
     <string name="claudedroid_restore_failed">Could not restore the backup</string>
     <string name="claudedroid_restore_not_backup">That file is not a Claudedroid backup</string>
     <string name="claudedroid_storage_measuring">Measuring…</string>
@@ -499,7 +519,7 @@
     <string name="claudedroid_idea_project_next">What could I improve in this project?</string>
     <string name="claudedroid_news_title">New in Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Got it</string>
-    <string name="claudedroid_news_text">- **Hands-free**: you talk, Claude answers aloud and listens again. Hold the microphone to start.\n- **Git screen**: see the changes, commit, push, change branches, and clone your GitHub repositories.\n- **Templates and an editor**: start from a web page, a Python script, a Telegram bot or an API, and edit the files inside the app.\n- **Chats**: pin the important ones, open another chat from any message, and put a chat or a project on the home screen.\n- **Scheduled tasks** also start with the charger, with the Wi-Fi or when a file appears.\n- **Usage** by day and by project, with a daily limit that warns you.\n- **Share to Claudedroid**: summarize, translate, explain or save in a project.\n- **The app is also in simplified Chinese.**</string>
+    <string name="claudedroid_news_text">- **Safe mode** for each project: choose what Claude may never do there (delete, publish, use the internet, touch the phone or change anything). In the project\'s panel or in the mode button.\n- **Backups with a password**: the file is encrypted and only opens with it.\n- **PDF and tables**: .pdf, .csv and .tsv files open inside the app.\n- **Search by project and by date** in the chats menu.\n- **Claude Code no longer closes by itself** (it happened since 2.1.347) and **can search in your files again**.\n- **A long command is never approved half read**, and many fixes in Git, backups, Drive and Remote Control.</string>
     <string name="claudedroid_message_read">Read aloud</string>
     <string name="claudedroid_message_stop_reading">Stop reading</string>
     <string name="claudedroid_options_speak">Read answers aloud</string>
@@ -769,6 +789,7 @@
     <string name="claudedroid_files_missing">That file is no longer there.</string>
     <string name="claudedroid_files_preview">Preview</string>
     <string name="claudedroid_files_cut">(Only the beginning is shown.)</string>
+    <string name="claudedroid_files_empty_file">(The file is empty.)</string>
     <string name="claudedroid_files_new">New file</string>
     <string name="claudedroid_files_new_hint">name.txt</string>
     <string name="claudedroid_files_new_failed">A file with that name cannot be created here.</string>
@@ -828,6 +849,11 @@
     <string name="claudedroid_preview_file">Page in the project</string>
     <string name="claudedroid_preview_none">No page yet: there is no server running and no index.html in the project. Ask Claude to start one (for example: run the site).</string>
     <string name="claudedroid_preview_reload">Reload</string>
+    <string name="claudedroid_preview_zoom">Zoom</string>
+    <string name="claudedroid_preview_page">Page %1$d of %2$d</string>
+    <string name="claudedroid_preview_title_page">%1$d/%2$d · %3$s</string>
+    <string name="claudedroid_preview_pdf_locked">This PDF has a password: open it with another app.</string>
+    <string name="claudedroid_preview_pdf_failed">Could not open this PDF. It may be damaged.</string>
     <string name="claudedroid_preview_browser">Open in the browser</string>
     <string name="claudedroid_preview_browser_file">Other apps cannot read the app\'s files: only servers open in the browser.</string>
     <string name="claudedroid_ask_label">Ask Claude</string>
@@ -929,9 +955,13 @@
     <string name="claudedroid_install_cancel_title">Cancel the download?</string>
     <string name="claudedroid_install_cancel_text">You can go on using Claudedroid: the terminal, the tools, the settings and the rest. The chat will not answer until you install Claude Code.</string>
     <string name="claudedroid_install_keep">Keep downloading</string>
+    <string name="claudedroid_renew_title">Fix for Claude\'s searches</string>
+    <string name="claudedroid_renew_text">With this installation of Claude Code, Claude cannot search in your files. The fix takes about a minute and needs internet. Your chats, your session and your settings stay.\n\nYou can also do it later: Settings → About → Claude Code version.</string>
+    <string name="claudedroid_renew_button">Fix it</string>
+    <string name="claudedroid_renew_cancel_text">Claude Code stays as it was, and the searches in your files will go on failing.</string>
     <string name="claudedroid_install_skip">Continue without installing</string>
     <string name="claudedroid_not_installed">Claude Code is not installed</string>
-    <string name="claudedroid_not_installed_text">The chat and logging in with your account need it. It is downloaded from the internet (about 230 MB); you can cancel it at any time.</string>
+    <string name="claudedroid_not_installed_text">The chat and logging in with your account need it. It is downloaded from the internet (about 350 MB); you can cancel it at any time.</string>
     <string name="claudedroid_not_installed_login">You need it to log in with your account. You can save an API key now, or do this step later. Tap here to install it.</string>
     <string name="claudedroid_not_installed_chat">Claude Code is not installed, so Claude cannot answer. Open Claudedroid to install it.</string>
     <string name="claudedroid_not_installed_tap">Claude Code is not installed · tap to install it</string>
@@ -1135,6 +1165,13 @@
     <string name="claudedroid_fork_done">This is the copy. The other chat is in the side menu.</string>
     <string name="claudedroid_chat_answering">Claude is answering in this chat: wait for it to finish, or stop it.</string>
     <string name="claudedroid_drawer_search_end">End the search</string>
+    <string name="claudedroid_filter_project_title">Search in</string>
+    <string name="claudedroid_filter_projects">All projects</string>
+    <string name="claudedroid_filter_date_title">Last used</string>
+    <string name="claudedroid_filter_always">Any date</string>
+    <string name="claudedroid_filter_week">Last 7 days</string>
+    <string name="claudedroid_filter_month">Last 30 days</string>
+    <string name="claudedroid_filter_year">Last year</string>
 
     <!-- Google Drive -->
     <string name="claudedroid_page_drive">Google Drive</string>

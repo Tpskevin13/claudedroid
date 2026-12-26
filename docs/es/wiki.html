@@ -78,8 +78,8 @@
       <div class="cards">
         <div class="card"><h3>Celular ARM de 64 bits</h3><p>Claude Code solo funciona en <code>arm64</code> (aarch64). Casi todos los celulares de los últimos años lo son.</p></div>
         <div class="card"><h3>Android 8 o más nuevo</h3><p>Probada en versiones recientes de Android. Las anteriores a la 8 no se admiten.</p></div>
-        <div class="card"><h3>Unos 1,2 GB libres</h3><p>Una instalación completa ocupa unos 1,13 GB: la app (~40 MB), el sistema base y Claude Code.</p></div>
-        <div class="card"><h3>Internet</h3><p>La primera instalación descarga varios cientos de MB (solo Claude Code pesa unos 233 MB). Mejor por Wi-Fi. Podés cancelarla y usar el resto de la app sin Claude Code.</p></div>
+        <div class="card"><h3>Unos 1,3 GB libres</h3><p>Una instalación completa ocupa unos 1,25 GB: la app (~40 MB), el sistema base y Claude Code.</p></div>
+        <div class="card"><h3>Internet</h3><p>La primera instalación descarga varios cientos de MB (solo Claude Code pesa unos 350 MB). Mejor por Wi-Fi. Podés cancelarla y usar el resto de la app sin Claude Code.</p></div>
         <div class="card"><h3>Una cuenta de Claude</h3><p>Para chatear: una suscripción de Claude (Pro o Max), una cuenta de Anthropic Console o una API key. No hace falta para <a href="#pc">usar el celular desde la compu</a>.</p></div>
       </div>
     </section>
@@ -129,7 +129,7 @@
         <div class="card"><h3>Leer en voz alta y compartir</h3><p>Mantené apretada una respuesta y tocá <b>Leer en voz alta</b> para escucharla con la voz del celular, o hacé que lea cada respuesta al terminar. Compartí un chat como archivo Markdown por WhatsApp, Drive o correo.</p></div>
         <div class="card"><h3>Lista de tareas y razonamiento en vivo</h3><p>Los pasos que planea Claude aparecen arriba de la caja de mensaje y se van tildando mientras trabaja, y su razonamiento queda en un bloque plegado que podés abrir.</p></div>
         <div class="card"><h3>Contexto y límites del plan</h3><p>Un anillo muestra qué tan lleno está el chat. Tocalo para ver los detalles, los límites de 5 horas y semanal de tu plan con la hora en que se renuevan, y <b>Compactar</b>. Cerca del límite aparece un aviso.</p></div>
-        <div class="card"><h3>Menú lateral</h3><p>Tocá el botón de menú arriba a la izquierda, o deslizá desde el borde izquierdo: buscá tus chats (cada resultado muestra el texto donde aparecen tus palabras y te lleva a ese mensaje), agrupados en General y en cada proyecto. Mantené apretado uno para subirlo, bajarlo, archivarlo o borrarlo; en <b>Más</b> lo fijás arriba, le cambiás el nombre, lo compartís o lo ponés en la pantalla de inicio. Los archivados están arriba de todo. Desde acá también cambiás de proyecto, abrís los archivos del proyecto y llegás a la terminal y a Configuración.</p></div>
+        <div class="card"><h3>Menú lateral</h3><p>Tocá el botón de menú arriba a la izquierda, o deslizá desde el borde izquierdo: buscá tus chats (cada resultado muestra el texto donde aparecen tus palabras y te lleva a ese mensaje, y podés buscar solo en un proyecto o en los últimos días), agrupados en General y en cada proyecto. Mantené apretado uno para subirlo, bajarlo, archivarlo o borrarlo; en <b>Más</b> lo fijás arriba, le cambiás el nombre, lo compartís o lo ponés en la pantalla de inicio. Los archivados están arriba de todo. Desde acá también cambiás de proyecto, abrís los archivos del proyecto y llegás a la terminal y a Configuración.</p></div>
         <div class="card"><h3>Tutorial e ideas</h3><p>La primera vez, un tutorial corto ilumina cada botón del chat y lo explica; lo ves de nuevo en Configuración → Acerca de. Un chat vacío sugiere mensajes para mandar con un toque.</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/El-chat">Guía paso a paso</a></p>
@@ -139,6 +139,7 @@
       <div class="cards">
         <div class="card"><h3>Permisos</h3><p>Cuando Claude quiere ejecutar un comando o editar un archivo, te aparece <b>Permitir</b> / <b>Rechazar</b>. El botón de modo en la caja de mensaje cambia entre <b>Preguntar</b>, <b>Editar solo</b> y <b>Planear</b>. En modo Planear leés el plan y tocás <b>Aprobar plan</b>.</p></div>
         <div class="card"><h3>Permitir siempre, agentes y segundo plano</h3><p>Un tercer botón en los pedidos de permiso hace que Claude no vuelva a preguntar por ese comando. Mirá qué hace cada subagente y la salida de los comandos que quedaron en segundo plano, o detenelos.</p></div>
+        <div class="card"><h3>Modo seguro</h3><p>Lo que Claude nunca puede hacer en un proyecto, tenga los permisos que tenga: <b>Solo leer</b>, <b>No borrar</b>, <b>No publicar</b>, <b>Sin internet</b> o <b>No tocar el teléfono</b>. Tocá el botón de modo → <b>Modo seguro</b>. Evita errores, pero no es una barrera perfecta, y no rige en la terminal.</p></div>
         <div class="card"><h3>Deshacer cambios</h3><p>Mantené apretado uno de tus mensajes → <b>Deshacer cambios desde aquí</b>: los archivos que editó Claude vuelven a como estaban antes de ese mensaje. Primero te muestra cuáles.</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/El-chat#permisos">Guía paso a paso</a></p>
@@ -158,7 +159,7 @@
       <h2>Proyectos y archivos</h2>
       <div class="cards">
         <div class="card"><h3>Proyectos</h3><p>Tocá el nombre del proyecto, arriba, para cambiar de proyecto. Cada proyecto es una carpeta (los nuevos van a la carpeta <code>Claudedroid</code> del almacenamiento del celular, o agregá cualquier otra) con sus propios chats; Claude trabaja adentro. Uno nuevo puede empezar con los primeros archivos de una página web, un script de Python, un bot de Telegram o una API, o desde un repositorio de GitHub.</p></div>
-        <div class="card"><h3>Archivos del proyecto</h3><p><b>Menú → Archivos del proyecto</b> para buscar, abrir, editar y compartir los archivos del proyecto.</p></div>
+        <div class="card"><h3>Archivos del proyecto</h3><p><b>Menú → Archivos del proyecto</b> para buscar, abrir, editar y compartir los archivos del proyecto. Las páginas, las imágenes, los PDF, las tablas (.csv), el Markdown y el código se abren dentro de la app.</p></div>
         <div class="card"><h3>Editor</h3><p>Tocá un archivo → <b>Editar</b>: números de línea, los colores del código, deshacer y buscar. <b>Preguntarle a Claude</b> lleva las líneas seleccionadas al chat. Si Claude cambia el mismo archivo, la app te pregunta qué versión queda.</p></div>
         <div class="card"><h3>Git</h3><p><b>Panel de la sesión → Git</b>: mirá qué cambió, hacé commit, push y pull, cambiá de rama y leé el historial, sin la terminal. También puede crear el repositorio en GitHub.</p></div>
         <div class="card"><h3>Ver la web</h3><p><b>Menú → Ver la web</b> abre dentro de la app la página que hizo Claude, un servidor que inició o un <code>index.html</code> del proyecto, con botones para recargar y abrir en el navegador.</p></div>
@@ -204,7 +205,7 @@
       <h2>Copias</h2>
       <div class="cards">
         <div class="card"><h3>Google Drive</h3><p>Configuración → Google Drive: iniciá sesión y tus cuentas, chats, proyectos y ajustes se guardan en tu propio Drive una vez por día. En un celular nuevo, "Recuperar de Google Drive" trae todo de vuelta. La app no puede ver tus otros archivos. Poneles una contraseña a las copias, porque llevan las claves de tus cuentas.</p></div>
-        <div class="card"><h3>Copia de seguridad</h3><p>Configuración → Almacenamiento: guardá tus chats, la lista de proyectos, tu perfil y los ajustes en un .zip (si querés, con los archivos de los proyectos) y restauralo en este u otro celular. Las sesiones, las claves, los servidores MCP y el bloqueo nunca van. El .zip no está cifrado.</p></div>
+        <div class="card"><h3>Copia de seguridad</h3><p>Configuración → Almacenamiento: guardá tus chats, la lista de proyectos, tu perfil y los ajustes en un archivo (si querés, con los archivos de los proyectos) y restauralo en este u otro celular. Las sesiones, las claves, los servidores MCP y el bloqueo nunca van. <b>Protegerla con contraseña</b> cifra el archivo; sin ella, cualquiera que lo tenga puede leerlo.</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Copias-de-seguridad">Guía paso a paso</a></p>
     </section>

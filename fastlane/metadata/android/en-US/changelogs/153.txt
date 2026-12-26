@@ -1,0 +1,7 @@
+- Claude Code no longer crashes (since 2.1.347) and can search files again.
+- Safe mode for each project: choose what Claude may never do there (delete, publish, use the internet, touch the phone).
+- Backups with a password: the file is encrypted.
+- PDF files and tables (.csv) open inside the app.
+- Search your chats by project and by date.
+- A long command is never approved half read.
+- Many fixes in Git, backups, Google Drive and Remote Control.

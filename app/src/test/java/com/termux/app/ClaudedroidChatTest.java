@@ -408,6 +408,21 @@ public class ClaudedroidChatTest {
         assertTrue(permission(new JSONObject().put("command", command.toString()).toString()).hasMore());
     }
 
+    /** From the notification only what is seen whole there can be allowed: also with many short lines. */
+    @Test
+    public void notificationsOnlyAllowWhatTheyShow() throws Exception {
+        permission("{command:'ls'}");
+        assertEquals(2, buttons());
+        permission(new JSONObject().put("command", "echo 1\necho 2\necho 3\necho 4\necho 5\necho 6\necho 7\necho 8\nrm -rf ~").toString());
+        assertEquals(0, buttons());
+    }
+
+    private int buttons() {
+        android.app.NotificationManager manager = (android.app.NotificationManager) mContext.getSystemService(Context.NOTIFICATION_SERVICE);
+        android.app.Notification notification = org.robolectric.Shadows.shadowOf(manager).getNotification(ClaudedroidNotifications.PERMISSION_ID);
+        return notification.actions == null ? 0 : notification.actions.length;
+    }
+
     private ClaudedroidChat.Item permission(String input) throws Exception {
         receive(new JSONObject().put("type", "control_request").put("request_id", "p" + mChat.getItems().size()).put("request",
             new JSONObject().put("subtype", "can_use_tool").put("tool_name", "Some").put("input", new JSONObject(input))).toString());

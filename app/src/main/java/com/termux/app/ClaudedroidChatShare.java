@@ -48,7 +48,7 @@ final class ClaudedroidChatShare extends ClaudedroidChatPart {
      * Claude answers it waits its turn there. What was in the box before stays.
      */
     private void ask(int question, String text, String typed, List<String> attached) {
-        if (mActivity.needsInstall()) return; // it stays in the box
+        if (mActivity.needsInstall() || ClaudedroidChatActivity.waitsForCopy(mActivity)) return; // it stays in the box
         mActivity.mAttachments.whenReady(() -> {
             List<String> images = mActivity.mAttachments.getImages(), files = mActivity.mAttachments.getFiles();
             images.removeAll(attached);

@@ -71,13 +71,15 @@ public final class ClaudedroidScheduleService extends Service {
         mQueue.execute(() -> {
             try {
                 run(entry, more == null || more.isEmpty() ? entry.prompt : entry.prompt + "\n\n" + more);
-            } finally {
+                ClaudedroidDrive.saveSignIns(this); // Claude Code may have renewed its own meanwhile
+            } catch (RuntimeException e) {
+                Logger.logStackTraceWithMessage("ClaudedroidSchedule", "The task failed", e);
+            } finally { // or the service, and its notification, would stay for ever
                 ClaudedroidTriggers.finished(this, entry.id);
+                mHandler.post(() -> {
+                    if (--mPending == 0) stopSelf();
+                });
             }
-            ClaudedroidDrive.saveSignIns(this); // Claude Code may have renewed its own meanwhile
-            mHandler.post(() -> {
-                if (--mPending == 0) stopSelf();
-            });
         });
         return START_NOT_STICKY;
     }
@@ -107,6 +109,7 @@ public final class ClaudedroidScheduleService extends Service {
                 command.add("--add-dir");
                 command.add(entry.folder);
             }
+            command.addAll(ClaudedroidRules.claudeArguments(this, project.id));
             command.add("--permission-mode");
             command.add(ClaudedroidChat.get(this).getDefaultMode());
             String model = ClaudedroidModels.getChosen(this);

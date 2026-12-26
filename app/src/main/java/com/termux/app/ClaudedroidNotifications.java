@@ -28,7 +28,7 @@ final class ClaudedroidNotifications {
     private static final int STATUS_ID = 1701;
     static final int WORKING_ID = 1702;
     private static final int REPLY_ID = 1703;
-    private static final int PERMISSION_ID = 1704;
+    static final int PERMISSION_ID = 1704;
     private static final int LOGIN_ID = 1705;
     private static final int PHONE_ID = 1706;
     private static final String CHANNEL_PROGRESS = "claudedroid_install_progress";

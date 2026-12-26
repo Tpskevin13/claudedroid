@@ -37,7 +37,8 @@ import java.util.TreeSet;
  * Claudedroid: shows the page Claude is making, inside the app. {@link #choose} lists the local
  * servers this app runs (Claude's "npm run dev", "python -m http.server"...) and the project's
  * index.html files; the page opens in a WebView with reload and "open in the browser". It is also
- * the preview of a single file: pages and pictures in the WebView, Markdown and code as text.
+ * the preview of a single file: pages, pictures and tables in the WebView, Markdown and code as
+ * text, and PDFs ({@link ClaudedroidPdf}).
  */
 public final class ClaudedroidWebActivity extends Activity {
 
@@ -52,6 +53,7 @@ public final class ClaudedroidWebActivity extends Activity {
     /** Null when the file is shown as text ({@link #mText}). */
     @Nullable private WebView mWeb;
     @Nullable private TextView mText;
+    @Nullable private ClaudedroidPdf mPdf;
     /** Set in the preview of a file. */
     @Nullable private File mFile;
     private TextView mTitle;
@@ -105,7 +107,7 @@ public final class ClaudedroidWebActivity extends Activity {
     }
 
     static boolean canPreview(File file) {
-        return isWeb(file) || isText(file);
+        return isWeb(file) || isText(file) || ClaudedroidPdf.isPdf(file);
     }
 
     private static boolean isWeb(File file) {
@@ -188,13 +190,19 @@ public final class ClaudedroidWebActivity extends Activity {
         mTitle.setEllipsize(TextUtils.TruncateAt.END);
         mTitle.setText(mFile != null ? mFile.getName() : url);
         bar.addView(mTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        boolean pdf = mFile != null && !isWeb(mFile) && ClaudedroidPdf.isPdf(mFile), table = mFile != null && ClaudedroidCsv.isTable(mFile);
+        if (pdf) bar.addView(button(R.drawable.claudedroid_ic_search, R.string.claudedroid_preview_zoom, v -> mPdf.zoom()));
         bar.addView(button(R.drawable.claudedroid_ic_refresh, R.string.claudedroid_preview_reload, v -> reload()));
         bar.addView(mFile != null
             ? button(R.drawable.claudedroid_ic_share, R.string.claudedroid_message_share, v -> ClaudedroidFiles.open(this, mFile, Intent.ACTION_SEND))
             : button(R.drawable.claudedroid_ic_share, R.string.claudedroid_preview_browser, v -> openInBrowser()));
         root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        if (mFile != null && !isWeb(mFile)) {
+        if (pdf) {
+            showPdf(root);
+            return;
+        }
+        if (mFile != null && !isWeb(mFile) && !table) {
             mText = new TextView(this);
             mText.setTextColor(ClaudedroidTheme.color(this, R.attr.cdText));
             mText.setLinkTextColor(ClaudedroidTheme.accent(this));
@@ -210,7 +218,7 @@ public final class ClaudedroidWebActivity extends Activity {
         }
         mWeb = new WebView(this);
         WebSettings settings = mWeb.getSettings();
-        settings.setJavaScriptEnabled(true);
+        settings.setJavaScriptEnabled(!table);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
         // Pinch to zoom; a picture starts whole on the screen.
@@ -222,38 +230,109 @@ public final class ClaudedroidWebActivity extends Activity {
         mWeb.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onReceivedTitle(WebView view, String title) {
-                if (title != null && !title.isEmpty()) mTitle.setText(title);
+                if (!table && title != null && !title.isEmpty()) mTitle.setText(title); // a table has no title: it would be "about:blank"
             }
         });
         root.addView(mWeb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
         ClaudedroidTheme.paintContent(this);
-        if (savedInstanceState == null || mWeb.restoreState(savedInstanceState) == null) mWeb.loadUrl(url);
+        if (table) showTable();
+        else if (savedInstanceState == null || mWeb.restoreState(savedInstanceState) == null) mWeb.loadUrl(url);
     }
 
     private void reload() {
-        if (mWeb != null) mWeb.reload();
-        else showText();
+        if (mPdf != null) mPdf.show(mFile);
+        else if (mWeb == null) showText();
+        else if (isTable()) showTable();
+        else mWeb.reload();
     }
 
+    private boolean isTable() {
+        return mFile != null && ClaudedroidCsv.isTable(mFile);
+    }
+
+    private void showPdf(LinearLayout root) {
+        mPdf = new ClaudedroidPdf(this, new ClaudedroidPdf.Listener() {
+            @Override
+            public void onPage(int page, int count) {
+                mTitle.setText(getString(R.string.claudedroid_preview_title_page, page, count, mFile.getName()));
+            }
+
+            @Override
+            public void onFailed(boolean locked) {
+                mTitle.setText(mFile.getName());
+                new android.app.AlertDialog.Builder(ClaudedroidWebActivity.this)
+                    .setMessage(locked ? R.string.claudedroid_preview_pdf_locked : R.string.claudedroid_preview_pdf_failed)
+                    .setPositiveButton(R.string.claudedroid_files_open, (d, w) -> ClaudedroidFiles.open(ClaudedroidWebActivity.this, mFile, Intent.ACTION_VIEW))
+                    .setNegativeButton(R.string.claudedroid_close, null)
+                    .show();
+            }
+        });
+        root.addView(mPdf, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        setContentView(root);
+        ClaudedroidTheme.paintContent(this);
+        mPdf.show(mFile);
+    }
+
+    /** A .csv as a table. It is read on another thread: it can be long. */
+    private void showTable() {
+        int background = ClaudedroidTheme.color(this, R.attr.cdBackground), text = ClaudedroidTheme.color(this, R.attr.cdText);
+        int line = ClaudedroidTheme.color(this, R.attr.cdTrack), header = ClaudedroidTheme.color(this, R.attr.cdSurface);
+        String cut = getString(R.string.claudedroid_files_cut), missing = getString(R.string.claudedroid_files_missing);
+        String empty = getString(R.string.claudedroid_files_empty_file);
+        new Thread(() -> {
+            String page;
+            try {
+                ClaudedroidCsv table = ClaudedroidCsv.read(mFile);
+                page = table.toHtml(background, text, line, header, table.cut ? cut : table.rows.isEmpty() ? empty : "");
+            } catch (java.io.IOException e) {
+                page = ClaudedroidCsv.parse("").toHtml(background, text, line, header, missing);
+            }
+            String html = page;
+            runOnUiThread(() -> {
+                if (!isDestroyed()) mWeb.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+            });
+        }, "claudedroid-table").start();
+    }
+
+    /** Read on another thread: it can be on a slow memory card. */
     private void showText() {
+        String cut = getString(R.string.claudedroid_files_cut);
+        new Thread(() -> {
+            String text = readText(mFile, cut);
+            runOnUiThread(() -> {
+                if (!isDestroyed()) showText(text);
+            });
+        }, "claudedroid-text").start();
+    }
+
+    /** What a file says, up to a size; then, a note that there is more. Null when it cannot be read. */
+    @Nullable
+    static String readText(File file, String cut) {
         StringBuilder text = new StringBuilder();
-        try (java.io.Reader in = new java.io.InputStreamReader(new java.io.FileInputStream(mFile), java.nio.charset.StandardCharsets.UTF_8)) {
+        try (java.io.Reader in = new java.io.InputStreamReader(new java.io.FileInputStream(file), java.nio.charset.StandardCharsets.UTF_8)) {
             char[] buffer = new char[8192];
             int count;
-            while (text.length() < MAX_TEXT && (count = in.read(buffer)) > 0) text.append(buffer, 0, count);
+            while (text.length() <= MAX_TEXT && (count = in.read(buffer)) > 0) text.append(buffer, 0, count); // one more, to know if there is
         } catch (java.io.IOException e) {
+            return null;
+        }
+        if (text.length() <= MAX_TEXT) return text.toString();
+        text.setLength(MAX_TEXT);
+        return text.append("\n\n").append(cut).toString();
+    }
+
+    private void showText(@Nullable String text) {
+        if (text == null) {
             mText.setText(R.string.claudedroid_files_missing);
             return;
         }
-        boolean cut = text.length() >= MAX_TEXT;
-        if (cut) text.append("\n\n").append(getString(R.string.claudedroid_files_cut));
         if (mFile.getName().toLowerCase(java.util.Locale.ROOT).matches(".*\\.(md|markdown)")) {
             File folder = mFile.getParentFile();
             mText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             mText.setMovementMethod(ClaudedroidFileLinks.TapMovement.get());
             ClaudedroidFileLinks.show(this, io.noties.markwon.Markwon.builder(this)
-                .usePlugin(ClaudedroidFileLinks.plugin(this, () -> folder)).build(), mText, text.toString(), folder);
+                .usePlugin(ClaudedroidFileLinks.plugin(this, () -> folder)).build(), mText, text, folder);
         } else {
             mText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             mText.setTypeface(Typeface.MONOSPACE);
@@ -299,18 +378,19 @@ public final class ClaudedroidWebActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        if (mWeb != null) mWeb.saveState(outState);
+        if (mWeb != null && !isTable()) mWeb.saveState(outState);
     }
 
     @Override
     public void onBackPressed() {
-        if (mWeb != null && mWeb.canGoBack()) mWeb.goBack();
+        if (mWeb != null && !isTable() && mWeb.canGoBack()) mWeb.goBack();
         else super.onBackPressed();
     }
 
     @Override
     protected void onDestroy() {
         if (mWeb != null) mWeb.destroy();
+        if (mPdf != null) mPdf.close();
         super.onDestroy();
     }
 

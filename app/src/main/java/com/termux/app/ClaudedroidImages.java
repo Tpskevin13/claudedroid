@@ -230,13 +230,22 @@ final class ClaudedroidImages {
             //noinspection ResultOfMethodCallIgnored
             file.getParentFile().mkdirs();
             try (OutputStream out = new FileOutputStream(file)) {
-                result.compress(Bitmap.CompressFormat.JPEG, 85, out);
+                onWhite(result).compress(Bitmap.CompressFormat.JPEG, 85, out);
             }
             return file.getAbsolutePath();
         } catch (Exception | OutOfMemoryError e) {
             Logger.logStackTraceWithMessage(LOG_TAG, "Could not read the picture", new Exception(e));
             return null;
         }
+    }
+
+    /** A JPEG has nothing transparent: it would come out black, and black letters over it could not be read. */
+    static Bitmap onWhite(Bitmap bitmap) {
+        if (!bitmap.hasAlpha()) return bitmap;
+        Bitmap white = Bitmap.createBitmap(bitmap.getWidth(), bitmap.getHeight(), Bitmap.Config.ARGB_8888);
+        white.eraseColor(android.graphics.Color.WHITE);
+        new android.graphics.Canvas(white).drawBitmap(bitmap, 0, 0, null);
+        return white;
     }
 
     /** Camera photos are often saved sideways with a "rotate" tag. */

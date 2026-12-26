@@ -238,6 +238,13 @@ public class ClaudedroidDriveTest {
         api.download(entry, back, (done, total) -> {});
         assertArrayEquals(data, all(new java.io.FileInputStream(back)));
 
+        // A long one: the permission ends twice, each time after a cut with a part more of it.
+        int gone = tokens.forgotten.size();
+        mDrive.faults.addAll(Arrays.asList("cut", "ended", "cut", "ended", ""));
+        api.download(entry, back, (done, total) -> {});
+        assertArrayEquals(data, all(new java.io.FileInputStream(back)));
+        assertEquals(gone + 2, tokens.forgotten.size());
+
         mDrive.files.get(entry.id).data[5] ^= 1; // it is not what was saved any more
         try {
             api.download(entry, back, (done, total) -> {});
@@ -715,7 +722,7 @@ public class ClaudedroidDriveTest {
         private final Map<String, Stored> mUploads = new LinkedHashMap<>();
         /**
          * What goes wrong, one per request ("": nothing). "cut": the connection ends in the middle;
-         * "busy": 503; "lost": it is done, but the answer does not arrive; "403 reason".
+         * "busy": 503; "lost": it is done, but the answer does not arrive; "ended": the permission is not good any more; "403 reason".
          */
         final List<String> faults = Collections.synchronizedList(new ArrayList<>());
         /** The only one it takes. */
@@ -761,7 +768,7 @@ public class ClaudedroidDriveTest {
             }
             String path = request[1];
             boolean upload = path.startsWith("/session/");
-            if (!upload && !("Bearer " + token).equals(headers.get("authorization"))) {
+            if (!upload && (fault.equals("ended") || !("Bearer " + token).equals(headers.get("authorization")))) {
                 answer(socket, "401 Unauthorized", "", "{\"error\":{\"message\":\"Invalid Credentials\"}}".getBytes(StandardCharsets.UTF_8));
                 return;
             }

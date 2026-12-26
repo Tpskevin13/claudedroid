@@ -1182,7 +1182,8 @@ public class ClaudedroidSettingsActivity extends Activity {
     /**
      * The launcher of the claude-code-android installer checks for a new version, downloads it,
      * checks it and patches it for Android ("claude --update-now"). Then the chat starts the new
-     * version with its next message.
+     * version with its next message. An older installer is renewed first: that does not come with
+     * the new version.
      */
     private void updateClaude() {
         sUpdatingClaude = true;
@@ -1192,7 +1193,9 @@ public class ClaudedroidSettingsActivity extends Activity {
             String last = "";
             int exitCode = -1;
             try {
-                Process process = ClaudedroidProcess.startBash(app, true, "-c", "exec claude --update-now --version");
+                Process process = ClaudedroidProcess.startBash(app, true, "-c",
+                    (ClaudedroidInstaller.isOutdated() ? "bash \"$1\" </dev/null; " : "") + "exec claude --update-now --version",
+                    "bash", ClaudedroidSetup.getInstallScript().getAbsolutePath());
                 process.getOutputStream().close();
                 try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
@@ -1330,36 +1333,97 @@ public class ClaudedroidSettingsActivity extends Activity {
 
     private static final int REQUEST_BACKUP = 1811;
     private static final int REQUEST_RESTORE = 1812;
+    /** Like REQUEST_BACKUP, for one that has to be closed with {@link #mBackupPassword}. */
+    private static final int REQUEST_BACKUP_CLOSED = 1814;
+    private static final String STATE_BACKUP_PROJECTS = "backup_projects";
     /** The backup being saved includes the projects' files. */
     private boolean mBackupProjects;
+    /** Only in memory: if Android closes the app while the user chooses where to save, the backup is not made. */
+    @Nullable private String mBackupPassword;
 
     /** What goes in the backup, then where to save it (the phone, Drive...). */
     private void askBackup() {
-        android.widget.CheckBox projects = new android.widget.CheckBox(this);
+        android.widget.CheckBox projects = new android.widget.CheckBox(this), close = new android.widget.CheckBox(this);
         projects.setText(R.string.claudedroid_backup_projects);
         projects.setTextColor(ClaudedroidTheme.color(this, R.attr.cdText));
-        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        close.setText(R.string.claudedroid_backup_close);
+        close.setTextColor(ClaudedroidTheme.color(this, R.attr.cdText));
+        android.widget.EditText first = passwordField(R.string.claudedroid_drive_password_hint), second = passwordField(R.string.claudedroid_drive_password_repeat);
+        TextView warning = text(13, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
+        warning.setText(R.string.claudedroid_backup_close_text);
+        LinearLayout password = new LinearLayout(this);
+        password.setOrientation(LinearLayout.VERTICAL);
+        password.addView(first);
+        password.addView(second);
+        password.addView(warning);
+        password.setVisibility(View.GONE);
+        close.setOnCheckedChangeListener((view, checked) -> {
+            password.setVisibility(checked ? View.VISIBLE : View.GONE);
+            if (checked) first.requestFocus();
+        });
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(8), dp(20), 0);
         box.addView(projects);
-        new AlertDialog.Builder(this)
+        box.addView(close);
+        box.addView(password);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(box);
+        AlertDialog dialog = new AlertDialog.Builder(this)
             .setTitle(R.string.claudedroid_backup_title)
             .setMessage(R.string.claudedroid_backup_message)
-            .setView(box)
-            .setPositiveButton(R.string.claudedroid_backup_save, (d, w) -> {
-                mBackupProjects = projects.isChecked();
-                String date = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
-                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("application/zip")
-                    .putExtra(Intent.EXTRA_TITLE, "claudedroid-backup-" + date + ".zip");
-                try {
-                    startActivityForResult(intent, REQUEST_BACKUP);
-                } catch (android.content.ActivityNotFoundException e) {
-                    Toast.makeText(this, R.string.claudedroid_backup_failed, Toast.LENGTH_LONG).show();
-                }
-            })
+            .setView(scroll)
+            .setPositiveButton(R.string.claudedroid_backup_save, null)
             .setNegativeButton(android.R.string.cancel, null)
             .show();
+        // Set apart from the builder: the dialog stays when the passwords are not right.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String chosen = close.isChecked() ? first.getText().toString() : null;
+            if (chosen != null && chosen.length() < ClaudedroidDrive.MIN_PASSWORD) {
+                first.setError(getString(R.string.claudedroid_drive_password_short));
+            } else if (chosen != null && !chosen.equals(second.getText().toString())) {
+                second.setError(getString(R.string.claudedroid_drive_password_different));
+            } else {
+                dialog.dismiss();
+                chooseBackupPlace(projects.isChecked(), chosen);
+            }
+        });
+    }
+
+    private void chooseBackupPlace(boolean projects, @Nullable String password) {
+        mBackupProjects = projects;
+        mBackupPassword = password;
+        String date = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(password == null ? "application/zip" : "application/octet-stream") // closed, no other app can open it
+            .putExtra(Intent.EXTRA_TITLE, "claudedroid-backup-" + date + (password == null ? ".zip" : ".cdvault"));
+        try {
+            startActivityForResult(intent, password == null ? REQUEST_BACKUP : REQUEST_BACKUP_CLOSED);
+        } catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.claudedroid_backup_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private android.widget.EditText passwordField(int hint) {
+        android.widget.EditText field = new android.widget.EditText(this);
+        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        field.setHint(hint);
+        field.setTextColor(ClaudedroidTheme.color(this, R.attr.cdText));
+        field.setHintTextColor(ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
+        return field;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean(STATE_BACKUP_PROJECTS, mBackupProjects); // Android can close this screen while the user chooses the place
+    }
+
+    @Override
+    protected void onRestoreInstanceState(Bundle state) {
+        super.onRestoreInstanceState(state);
+        mBackupProjects = state.getBoolean(STATE_BACKUP_PROJECTS);
     }
 
     private void pickBackup() {
@@ -1390,28 +1454,64 @@ public class ClaudedroidSettingsActivity extends Activity {
             return;
         }
         Uri uri = data == null ? null : data.getData();
-        if (resultCode != RESULT_OK || uri == null) return;
-        if (requestCode == REQUEST_BACKUP) saveBackup(uri);
+        if (resultCode != RESULT_OK || uri == null) {
+            mBackupPassword = null;
+            return;
+        }
+        if (requestCode == REQUEST_BACKUP) saveBackup(uri, null);
+        else if (requestCode == REQUEST_BACKUP_CLOSED) saveClosedBackup(uri);
         else if (requestCode == REQUEST_RESTORE) checkBackup(uri);
     }
 
-    private void saveBackup(Uri uri) {
+    private void saveClosedBackup(Uri uri) {
+        String password = mBackupPassword;
+        mBackupPassword = null;
+        if (password != null) {
+            saveBackup(uri, password);
+            return;
+        }
+        // Never one without the password that was asked for. Only the empty file just made is deleted: it can be an older backup.
+        new Thread(() -> {
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null || in.read() != -1) return;
+            } catch (Exception e) {
+                return;
+            }
+            deleteDocument(uri);
+        }).start();
+        Toast.makeText(this, R.string.claudedroid_backup_failed, Toast.LENGTH_LONG).show();
+    }
+
+    /** A backup that could not be written whole: nobody should trust it later. */
+    private void deleteDocument(Uri uri) {
+        try {
+            android.provider.DocumentsContract.deleteDocument(getContentResolver(), uri);
+        } catch (Exception ignored) {} // where it is does not let the app delete it
+    }
+
+    private void saveBackup(Uri uri, @Nullable String password) {
         AlertDialog progress = progressDialog(R.string.claudedroid_backup_saving);
         boolean projects = mBackupProjects;
         Context app = getApplicationContext();
         new Thread(() -> {
             String message;
-            try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
+            boolean started = false;
+            // "wt": over an older and longer backup, "w" alone leaves the end of the older one since Android 10.
+            try (java.io.OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
                 if (out == null) throw new java.io.IOException("No stream");
-                ClaudedroidBackup.Saved saved = ClaudedroidBackup.write(app, new java.io.BufferedOutputStream(out), projects);
+                started = true;
+                java.io.OutputStream target = new java.io.BufferedOutputStream(out);
+                if (password != null) target = ClaudedroidVault.close(target, ClaudedroidVault.newKey(password));
+                ClaudedroidBackup.Saved saved = ClaudedroidBackup.write(app, target, projects);
                 message = getString(R.string.claudedroid_backup_done,
                     getResources().getQuantityString(R.plurals.claudedroid_count_chats, saved.chats, saved.chats),
                     android.text.format.Formatter.formatShortFileSize(app, saved.bytes));
             } catch (Exception e) {
                 com.termux.shared.logger.Logger.logStackTraceWithMessage("ClaudedroidSettings", "Backup failed", e);
-                message = getString(R.string.claudedroid_backup_failed);
+                message = null;
             }
-            String result = message;
+            if (message == null && started) deleteDocument(uri);
+            String result = message != null ? message : getString(R.string.claudedroid_backup_failed);
             runOnUiThread(() -> {
                 if (!isDestroyed()) progress.dismiss();
                 Toast.makeText(app, result, Toast.LENGTH_LONG).show();
@@ -1419,38 +1519,141 @@ public class ClaudedroidSettingsActivity extends Activity {
         }).start();
     }
 
-    /** Reads what the backup has and asks before replacing the chats and settings with it. */
+    /** Where a backup is read from: twice, to say what it has and to restore it. */
+    private interface BackupSource {
+        java.io.InputStream open() throws Exception;
+    }
+
+    /** One with a password is copied here to be read: it has to be checked to its end first. */
+    private java.io.File closedBackup() {
+        return new java.io.File(getCacheDir(), "restoring.cdvault");
+    }
+
     private void checkBackup(Uri uri) {
+        BackupSource source = () -> {
+            java.io.InputStream in = getContentResolver().openInputStream(uri);
+            if (in == null) throw new java.io.IOException("No stream");
+            return new java.io.BufferedInputStream(in);
+        };
+        AlertDialog progress = progressDialog(R.string.claudedroid_drive_checking);
         new Thread(() -> {
-            ClaudedroidBackup.Summary summary = null;
-            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
-                if (in != null) summary = ClaudedroidBackup.read(new java.io.BufferedInputStream(in));
-            } catch (Exception ignored) {}
-            ClaudedroidBackup.Summary found = summary;
+            boolean closed = false;
+            byte[] header = new byte[ClaudedroidVault.HEADER];
+            try (java.io.InputStream in = source.open()) {
+                new java.io.DataInputStream(in).readFully(header);
+                closed = ClaudedroidVault.isClosed(header);
+                if (closed) try (java.io.OutputStream copy = new java.io.FileOutputStream(closedBackup())) {
+                    copy.write(header);
+                    byte[] buffer = new byte[64 * 1024];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) copy.write(buffer, 0, read);
+                }
+            } catch (Exception e) { // too short, or it cannot be read: it is not one
+                com.termux.shared.logger.Logger.logStackTraceWithMessage("ClaudedroidSettings", "Could not read the backup", e);
+                closed = false;
+                deleteClosedBackup();
+            }
+            boolean locked = closed;
+            ClaudedroidBackup.Summary found = closed ? null : summary(source);
             runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                if (found == null) {
-                    Toast.makeText(this, R.string.claudedroid_restore_not_backup, Toast.LENGTH_LONG).show();
+                if (isFinishing() || isDestroyed()) {
+                    deleteClosedBackup();
                     return;
                 }
-                String date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
-                    .format(new java.util.Date(found.date));
-                new AlertDialog.Builder(this)
-                    .setTitle(R.string.claudedroid_restore_title)
-                    .setMessage(getString(R.string.claudedroid_restore_confirm, date, found.version,
-                        getResources().getQuantityString(R.plurals.claudedroid_count_chats, found.chats, found.chats),
-                        getResources().getQuantityString(R.plurals.claudedroid_count_projects, found.projects, found.projects))
-                        + (found.projectFiles ? "\n\n" + getString(R.string.claudedroid_restore_with_files) : ""))
-                    .setPositiveButton(R.string.claudedroid_restore_button,
-                        (d, w) -> ClaudedroidChatActivity.confirmTasksEnd(this, () -> restoreBackup(uri)))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                progress.dismiss();
+                if (locked) askBackupPassword(header, false);
+                else confirmRestore(source, found);
             });
         }).start();
     }
 
-    private void restoreBackup(Uri uri) {
-        if (ClaudedroidChat.get(this).isBusy()) {
+    @Nullable
+    private static ClaudedroidBackup.Summary summary(BackupSource source) {
+        try (java.io.InputStream in = source.open()) {
+            return ClaudedroidBackup.read(in);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void deleteClosedBackup() {
+        //noinspection ResultOfMethodCallIgnored
+        closedBackup().delete();
+    }
+
+    private void askBackupPassword(byte[] header, boolean wrong) {
+        android.widget.EditText field = passwordField(R.string.claudedroid_drive_password_hint);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        box.addView(field);
+        if (wrong) field.setError(getString(R.string.claudedroid_drive_password_wrong));
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_drive_password_ask)
+            .setView(box)
+            .setPositiveButton(R.string.claudedroid_drive_continue, (d, w) -> openClosedBackup(header, field.getText().toString()))
+            .setNegativeButton(android.R.string.cancel, (d, w) -> deleteClosedBackup())
+            .setOnCancelListener(d -> deleteClosedBackup())
+            .show();
+        field.requestFocus();
+    }
+
+    private void openClosedBackup(byte[] header, String password) {
+        if (password.isEmpty()) {
+            askBackupPassword(header, true);
+            return;
+        }
+        AlertDialog progress = progressDialog(R.string.claudedroid_drive_checking);
+        java.io.File file = closedBackup();
+        new Thread(() -> {
+            ClaudedroidVault.Key opened = null;
+            boolean damaged = false;
+            try {
+                opened = ClaudedroidVault.open(password, header);
+            } catch (java.security.GeneralSecurityException e) {
+                damaged = true;
+            }
+            ClaudedroidVault.Key key = opened;
+            boolean broken = damaged;
+            BackupSource source = () -> ClaudedroidVault.open(file, key);
+            ClaudedroidBackup.Summary found = key == null ? null : summary(source);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    deleteClosedBackup();
+                    return;
+                }
+                progress.dismiss();
+                if (key == null && !broken) askBackupPassword(header, true);
+                else confirmRestore(source, found);
+            });
+        }).start();
+    }
+
+    /** Says what the backup has and asks before replacing the chats and settings with it. @param found null: it is not one */
+    private void confirmRestore(BackupSource source, @Nullable ClaudedroidBackup.Summary found) {
+        if (found == null) {
+            deleteClosedBackup();
+            Toast.makeText(this, R.string.claudedroid_restore_not_backup, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+            .format(new java.util.Date(found.date));
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.claudedroid_restore_title)
+            .setMessage(getString(R.string.claudedroid_restore_confirm, date, found.version,
+                getResources().getQuantityString(R.plurals.claudedroid_count_chats, found.chats, found.chats),
+                getResources().getQuantityString(R.plurals.claudedroid_count_projects, found.projects, found.projects))
+                + (found.projectFiles ? "\n\n" + getString(R.string.claudedroid_restore_with_files) : ""))
+            .setPositiveButton(R.string.claudedroid_restore_button,
+                (d, w) -> ClaudedroidChatActivity.confirmTasksEnd(this, () -> restoreBackup(source)))
+            .setNegativeButton(android.R.string.cancel, (d, w) -> deleteClosedBackup())
+            .setOnCancelListener(d -> deleteClosedBackup())
+            .show();
+    }
+
+    private void restoreBackup(BackupSource source) {
+        // It ends first, with what it had in the background: it would write over what is restored.
+        if (!ClaudedroidChat.get(this).stopToRestore()) {
+            deleteClosedBackup();
             Toast.makeText(this, R.string.claudedroid_history_busy, Toast.LENGTH_LONG).show();
             return;
         }
@@ -1458,21 +1661,33 @@ public class ClaudedroidSettingsActivity extends Activity {
         Context app = getApplicationContext();
         new Thread(() -> {
             int result;
-            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
-                result = in == null ? ClaudedroidBackup.NOT_BACKUP : ClaudedroidBackup.restore(app, new java.io.BufferedInputStream(in));
+            boolean broken = false;
+            try {
+                Thread.sleep(ClaudedroidDrive.sWait); // Claude Code writes its own files when it ends: before they are replaced
+            } catch (InterruptedException ignored) {}
+            try (java.io.InputStream in = source.open()) {
+                result = ClaudedroidBackup.restore(app, in);
             } catch (Exception e) {
                 com.termux.shared.logger.Logger.logStackTraceWithMessage("ClaudedroidSettings", "Restore failed", e);
                 result = ClaudedroidBackup.NOT_BACKUP;
+                broken = true;
             }
+            deleteClosedBackup();
             int missing = result;
+            boolean halfWay = broken;
             runOnUiThread(() -> {
                 if (!isDestroyed()) progress.dismiss();
+                // Half way too: what the app had open would be saved over what did come back.
+                if (missing != ClaudedroidBackup.NOT_BACKUP || halfWay) {
+                    ClaudedroidChat.reload(app);
+                    ClaudedroidSchedule.reschedule(app);
+                } else {
+                    ClaudedroidChat.get(app).restoreCancelled();
+                }
                 if (missing == ClaudedroidBackup.NOT_BACKUP) {
                     Toast.makeText(app, getString(R.string.claudedroid_restore_failed), Toast.LENGTH_LONG).show();
                     return;
                 }
-                ClaudedroidChat.reload(app);
-                ClaudedroidSchedule.reschedule(app);
                 String text = getString(R.string.claudedroid_restore_done);
                 if (missing > 0) text += "\n" + getResources().getQuantityString(R.plurals.claudedroid_drive_missing, missing, missing);
                 if (!ClaudedroidSchedule.list().isEmpty()) text += "\n" + getString(R.string.claudedroid_restore_tasks_off);

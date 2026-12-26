@@ -245,7 +245,7 @@ final class ClaudedroidUsage {
     /** 1234 → "1.2k", 2000 → "2k". */
     static String formatTokens(long tokens) {
         if (tokens < 1000) return String.valueOf(tokens);
-        boolean millions = tokens >= 1_000_000;
+        boolean millions = tokens >= 999_950; // "1M", not "1000k"
         return String.format(Locale.US, "%.1f", tokens / (millions ? 1_000_000.0 : 1000.0)).replace(".0", "") + (millions ? "M" : "k");
     }
 
