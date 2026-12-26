@@ -81,11 +81,11 @@ To update, go to **Settings → About**.
 **Privacy.** The app has no server of its own, no ads and no analytics. What you write and the files Claude reads go to
 Anthropic to get the answer. See the [privacy policy](https://tpskevin13.github.io/claudedroid/privacy.html?en).
 
-**Virus scan.** Every APK is checked before release. Latest, v3.7
-(`claudedroid-v3.7-arm64.apk`, SHA-256 `1551a6c395f33a89009e850d6621d90c9aa6b2e71febd595c99656bcfac394bc`):
+**Virus scan.** Every APK is checked before release. Latest, v3.8
+(`claudedroid-v3.8-arm64.apk`, SHA-256 `c4e4d128b2aac754ea425f6c7e11206049bcdb03e74bb8555c0afe9ec29326c7`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 64 antivirus engines flags it ([full report](https://www.virustotal.com/gui/file/1551a6c395f33a89009e850d6621d90c9aa6b2e71febd595c99656bcfac394bc)).
+- **VirusTotal:** 1 of 54 antivirus engines flags it ([full report](https://www.virustotal.com/gui/file/c4e4d128b2aac754ea425f6c7e11206049bcdb03e74bb8555c0afe9ec29326c7)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
