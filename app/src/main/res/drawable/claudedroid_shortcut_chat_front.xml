@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid: the drawing of the icon that opens a chat, in the middle that every launcher shows. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="33" android:translateY="33" android:scaleX="1.75" android:scaleY="1.75">
+        <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="2"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M4,5 h16 a1,1 0 0 1 1,1 v10 a1,1 0 0 1 -1,1 h-9 l-4,3.5 v-3.5 h-3 a1,1 0 0 1 -1,-1 v-10 a1,1 0 0 1 1,-1 z M8,9.5 h8 M8,12.5 h5" />
+    </group>
+</vector>

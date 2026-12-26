@@ -72,8 +72,10 @@ final class ClaudedroidDrivePage {
                 ClaudedroidDrive.setWithProjects(mActivity, on);
                 return true;
             });
-        mActivity.row(R.drawable.claudedroid_ic_lock, text(R.string.claudedroid_drive_password),
-            text(ClaudedroidDrive.hasPassword(mActivity) ? R.string.claudedroid_drive_password_on : R.string.claudedroid_drive_password_off), v -> askPassword());
+        boolean closed = ClaudedroidDrive.hasPassword(mActivity);
+        View password = mActivity.row(R.drawable.claudedroid_ic_lock, text(R.string.claudedroid_drive_password),
+            text(closed ? R.string.claudedroid_drive_password_on : R.string.claudedroid_drive_password_off), v -> askPassword());
+        if (!closed) ((TextView) password.findViewWithTag("text")).setTextColor(ClaudedroidTheme.accent(mActivity)); // it is worth it
         mActivity.note(text(R.string.claudedroid_drive_what));
         update();
     }
@@ -170,7 +172,7 @@ final class ClaudedroidDrivePage {
         }
         background(R.string.claudedroid_drive_looking, () -> ClaudedroidDrive.copies(mActivity), copies -> {
             if (copies.isEmpty()) {
-                save();
+                askFirst();
                 return;
             }
             for (ClaudedroidDrive.Copy copy : copies) if (ClaudedroidDrive.isMine(mActivity, copy)) return;
@@ -178,6 +180,18 @@ final class ClaudedroidDrivePage {
                 .setPositiveButton(R.string.claudedroid_drive_recover, (d, w) -> showCopies(copies))
                 .setNegativeButton(R.string.claudedroid_drive_not_now, null).show();
         });
+    }
+
+    /** Before anything goes up: what the copies have, and that a password closes them. */
+    private void askFirst() {
+        if (ClaudedroidDrive.hasPassword(mActivity)) {
+            save();
+            return;
+        }
+        new AlertDialog.Builder(mActivity).setTitle(R.string.claudedroid_drive_first_title).setMessage(R.string.claudedroid_drive_first_text)
+            .setCancelable(false)
+            .setPositiveButton(R.string.claudedroid_drive_first_password, (d, w) -> askPassword())
+            .setNegativeButton(R.string.claudedroid_drive_first_without, (d, w) -> save()).show();
     }
 
     private void askSignOut() {
@@ -298,7 +312,8 @@ final class ClaudedroidDrivePage {
 
     private void showCopies(List<ClaudedroidDrive.Copy> copies) {
         if (copies.isEmpty()) {
-            new AlertDialog.Builder(mActivity).setMessage(R.string.claudedroid_drive_none).setPositiveButton(android.R.string.ok, null).show();
+            new AlertDialog.Builder(mActivity).setMessage(text(R.string.claudedroid_drive_none)
+                + (mSetup ? "\n\n" + text(R.string.claudedroid_drive_none_password) : "")).setPositiveButton(android.R.string.ok, null).show();
             return;
         }
         ClaudedroidSheet sheet = new ClaudedroidSheet(mActivity, text(R.string.claudedroid_drive_recover));

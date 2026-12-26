@@ -84,29 +84,42 @@ final class ClaudedroidImages {
      */
     @Nullable
     static String importFile(Context context, Uri uri) {
+        File file = newFile(nameOf(context, uri));
+        if (copy(context, uri, file, MAX_FILE_BYTES)) return file.getAbsolutePath();
+        discard(file);
+        return null;
+    }
+
+    /** The name another app gives to what it shares, for {@link #safeName}. */
+    static String nameOf(Context context, Uri uri) {
         String name = null;
         try (android.database.Cursor cursor = context.getContentResolver().query(uri,
             new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
         } catch (Exception ignored) {}
         if (name == null && uri.getPath() != null) name = new File(uri.getPath()).getName(); // file:
-        File file = newFile(name);
+        return safeName(name);
+    }
+
+    /** Copies what another app shares. False when it cannot be read, or it is too big: nothing is left. */
+    static boolean copy(Context context, Uri uri, File file, long max) {
         try (InputStream in = context.getContentResolver().openInputStream(uri);
              OutputStream out = new FileOutputStream(file)) {
-            if (in == null) return null;
+            if (in == null) throw new java.io.IOException("empty");
             byte[] buffer = new byte[64 * 1024];
             long total = 0;
             int read;
             while ((read = in.read(buffer)) > 0) {
                 total += read;
-                if (total > MAX_FILE_BYTES) throw new java.io.IOException("too big");
+                if (total > max) throw new java.io.IOException("too big");
                 out.write(buffer, 0, read);
             }
-            return file.getAbsolutePath();
+            return true;
         } catch (Exception e) {
             Logger.logDebug(LOG_TAG, "Could not copy the file: " + e.getMessage());
-            discard(file);
-            return null;
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+            return false;
         }
     }
 

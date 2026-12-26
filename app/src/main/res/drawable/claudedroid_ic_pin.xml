@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid: a pinned chat (a drawing pin). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="@color/claudedroid_orange" android:strokeWidth="1.8"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M8.5,3.5 H15.5 M9.5,3.5 V9 L6.5,12.5 V14 H17.5 V12.5 L14.5,9 V3.5 M12,14 V20.5" />
+</vector>

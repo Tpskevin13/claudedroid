@@ -20,7 +20,6 @@ import androidx.annotation.Nullable;
 import com.termux.R;
 
 import java.util.ArrayList;
-import java.util.Locale;
 
 /**
  * Claudedroid: voice input for the chat's microphone button. Uses Android's speech recognition
@@ -44,6 +43,13 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
     private String mBaseText = "";
     /** Called after the words were recognized (the widget's panel sends them then), or null. */
     @Nullable private Runnable mOnResult;
+    /** Told instead of the user when there were no words (hands-free), or null. */
+    @Nullable private OnNothing mOnNothing;
+
+    interface OnNothing {
+        /** @param silence nothing was said or understood; otherwise it cannot listen, and the message says why */
+        void onNothing(boolean silence, int message);
+    }
 
     ClaudedroidVoiceInput(Activity activity, EditText input, ImageButton button, View pulse) {
         mActivity = activity;
@@ -65,22 +71,52 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
         mOnResult = onResult;
     }
 
+    void setOnNothing(@Nullable OnNothing onNothing) {
+        mOnNothing = onNothing;
+    }
+
+    /** Whether the phone has a speech recognition service: without it, there is only the system's dialog. */
+    static boolean isAvailable(Activity activity) {
+        return SpeechRecognizer.isRecognitionAvailable(activity);
+    }
+
+    boolean hasPermission() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+            || mActivity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    void askPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+            mActivity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, PERMISSION_REQUEST_CODE);
+    }
+
+    /** The words of the last time, without what the box had before. */
+    String heard() {
+        String text = mInput.getText().toString();
+        return text.startsWith(mBaseText) ? text.substring(mBaseText.length()) : text;
+    }
+
+    /** Takes those words out of the box, and leaves what it had before. */
+    void forget() {
+        mInput.setText(mBaseText);
+        mInput.setSelection(mInput.length());
+    }
+
     /** Starts listening (the widget's microphone button). */
     void listen() {
         if (!mListening) start();
     }
 
     private void start() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-            && mActivity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            mActivity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, PERMISSION_REQUEST_CODE);
+        if (!hasPermission()) {
+            askPermission();
             return;
         }
 
         String text = mInput.getText().toString();
         mBaseText = text.isEmpty() || text.endsWith(" ") ? text : text + " ";
 
-        if (!SpeechRecognizer.isRecognitionAvailable(mActivity)) {
+        if (!isAvailable(mActivity)) {
             try {
                 mActivity.startActivityForResult(recognizerIntent(), SPEECH_REQUEST_CODE);
             } catch (ActivityNotFoundException e) {
@@ -99,15 +135,7 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
         return new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag());
-    }
-
-    /** The app language, with the phone's country when it is the same language (es-AR, en-GB...). */
-    private String languageTag() {
-        String language = ClaudedroidLocale.current(mActivity);
-        Locale phone = Locale.getDefault();
-        if (language.equals(phone.getLanguage())) return phone.toLanguageTag();
-        return ClaudedroidLocale.SPANISH.equals(language) ? "es-ES" : "en-US";
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, ClaudedroidLocale.voice(mActivity).toLanguageTag());
     }
 
     /** Call from the activity's onPause: stops listening. */
@@ -172,20 +200,21 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
         ArrayList<String> words = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
         if (words != null && !words.isEmpty()) showText(words.get(0));
         cancel();
-        if (words != null && !words.isEmpty() && mOnResult != null) mOnResult.run();
+        boolean heard = words != null && !words.isEmpty() && !words.get(0).trim().isEmpty();
+        if (heard && mOnResult != null) mOnResult.run();
+        else if (!heard && mOnNothing != null) mOnNothing.onNothing(true, R.string.claudedroid_voice_no_match);
     }
 
     @Override
     public void onError(int error) {
         cancel();
-        if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
-            Toast.makeText(mActivity, R.string.claudedroid_voice_no_match, Toast.LENGTH_SHORT).show();
-        else if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
-            Toast.makeText(mActivity, R.string.claudedroid_voice_permission, Toast.LENGTH_LONG).show();
-        else if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT)
-            Toast.makeText(mActivity, R.string.claudedroid_voice_network, Toast.LENGTH_LONG).show();
-        else // the service is busy, has no such language, or failed
-            Toast.makeText(mActivity, R.string.claudedroid_voice_failed, Toast.LENGTH_LONG).show();
+        boolean silence = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT;
+        int message = silence ? R.string.claudedroid_voice_no_match
+            : error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? R.string.claudedroid_voice_permission
+            : error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT ? R.string.claudedroid_voice_network
+            : R.string.claudedroid_voice_failed; // the service is busy, has no such language, or failed
+        if (mOnNothing != null) mOnNothing.onNothing(silence, message);
+        else Toast.makeText(mActivity, message, silence ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
     }
 
     @Override public void onReadyForSpeech(Bundle params) {}

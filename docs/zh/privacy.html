@@ -66,13 +66,13 @@
     </ul>
 
     <h2>2. 手机上的数据</h2>
-    <p>应用在手机上保存：你的对话及其附件、项目、个人资料、指令和设置，你的 Claude 和 GitHub 登录信息，API 密钥，以及你添加的 MCP 服务器（含其令牌）。如果你使用 Google Drive，还会保存所选账号的名称；如果你设置了密码，还会保存由密码派生的密钥（不保存密码本身）。</p>
+    <p>应用在手机上保存：你的对话及其附件、项目、个人资料、指令和设置，每天的用量，你的 Claude 和 GitHub 登录信息，API 密钥，以及你添加的 MCP 服务器（含其令牌）。如果你使用 Google Drive，还会保存所选账号的名称；如果你设置了密码，还会保存由密码派生的密钥（不保存密码本身）。</p>
     <p>部分附件和项目文件可能位于手机的共享存储空间，其他拥有存储权限的应用可以访问它们。Claudedroid 已关闭 Android 的应用自动备份。</p>
-    <p>如何删除：<strong>Settings → Security → Delete all chats</strong>（设置 → 安全 → 删除所有对话）会删除对话；清除应用数据或卸载应用会删除应用内的内容。共享存储空间中的文件和 Google Drive 中的备份会保留。</p>
+    <p>如何删除：<strong>设置 → 安全 → 删除所有对话</strong>会删除对话；清除应用数据或卸载应用会删除应用内的内容。共享存储空间中的文件和 Google Drive 中的备份会保留。</p>
     <p>你也可以制作 <strong>.zip 备份</strong>，并保存到任意位置。它不包含你的登录信息、API 密钥或 MCP 服务器，但包含你的对话，而且<strong>未加密</strong>；如果选择包含项目文件，写在其中的机密信息也会一并备份。</p>
 
     <h2>3. Google Drive（云端硬盘，可选）</h2>
-    <p>除非你在 <strong>Settings → Google Drive</strong> 中登录，或在初始设置时选择恢复备份，否则不会在 Google Drive 中保存任何内容。登录通过 Android 的 Google 账号系统进行：应用永远看不到你的密码。</p>
+    <p>除非你在 <strong>设置 → Google Drive</strong> 中登录，或在初始设置时选择恢复备份，否则不会在 Google Drive 中保存任何内容。登录通过 Android 的 Google 账号系统进行：应用永远看不到你的密码。</p>
     <h3>权限</h3>
     <p>应用只请求一项权限：<code>https://www.googleapis.com/auth/drive.appdata</code>。它只能访问你的 Drive 中属于本应用的隐藏文件夹。凭此权限，Claudedroid 无法查看你的其他文件。</p>
     <h3>保存的内容</h3>
@@ -88,12 +88,12 @@
     <h3>何时保存</h3>
     <p>如果该账号还没有备份，登录后会立即创建第一份。此后，默认每天在 Wi-Fi 下备份一次（前提是内容有变化）；登录信息变化时也会重新保存。你可以允许使用移动数据，也可以关闭自动备份，只手动保存。</p>
     <h3>加密</h3>
-    <p>备份通过 HTTPS 传输。对内容加密是<strong>可选的，默认关闭</strong>。如果没有设置密码，任何能进入你的 Google 账号的人都可能恢复这些备份。如果开启 <strong>Password of the copies</strong>（备份密码，至少 8 个字符），备份会先在手机上加密再上传（AES-256，并用 HMAC-SHA256 校验；密钥由你的密码通过 PBKDF2 派生）。密码不会上传：如果忘记密码，这些备份将无法打开。设置密码后，从下一次备份开始生效；完成那次备份后，由当前安装创建的旧备份会被删除。来自其他手机或更早安装的备份保持不变。</p>
+    <p>备份通过 HTTPS 传输。对内容加密是<strong>可选的，默认关闭</strong>。如果没有设置密码，任何能进入你的 Google 账号的人都可能恢复这些备份。如果开启 <strong>备份密码</strong>，备份会先在手机上加密再上传（AES-256，并用 HMAC-SHA256 校验；密钥由你的密码通过 PBKDF2 派生）。密码不会上传：如果忘记密码，这些备份将无法打开。设置密码后，从下一次备份开始生效；完成那次备份后，由当前安装创建的旧备份会被删除。来自其他手机或更早安装的备份保持不变。</p>
     <h3>保留数量与删除方法</h3>
     <ul>
       <li>应用的每次安装会保留最近两份备份（有时还有一个包含较新登录信息的文件）。更早安装的备份会一直保留，直到你删除它们。</li>
-      <li>删除单份备份：进入 <strong>Settings → Google Drive → Recover a copy</strong>（设置 → Google Drive → 恢复备份），选中后删除。删除后无法找回。</li>
-      <li>删除全部备份：在 <strong>Settings → Google Drive</strong> 中退出登录，并勾选 <strong>Also delete all the copies in my Drive</strong>（同时删除我的 Drive 中的所有备份）。</li>
+      <li>删除单份备份：进入 <strong>设置 → Google Drive → 恢复备份</strong>，选中后删除。删除后无法找回。</li>
+      <li>删除全部备份：在 <strong>设置 → Google Drive</strong> 中退出登录，并勾选 <strong>同时删除我的 Drive 中的所有备份</strong>。</li>
       <li>如果退出登录时没有勾选该项，或者直接卸载应用，<strong>备份会留在</strong>你的 Drive 中。</li>
     </ul>
     <p>在应用中退出登录，不会移除你在 Google 账号中授予的权限。要移除权限，请前往 <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>。如果不想保留备份，请先删除备份。</p>
@@ -105,11 +105,11 @@
     <ul>
       <li><strong>Anthropic：</strong>你在聊天中写的内容，以及 Claude 为回答而读取的文件和其他内容（使用手机控制时还包括屏幕截图），会发送给 Anthropic，并适用 <a href="https://www.anthropic.com/legal/privacy">Anthropic 的隐私政策</a>。Claude Code 是 Anthropic 的程序。Remote Control（远程控制）让你可以在 claude.ai 或 Claude 应用中跟进会话。</li>
       <li><strong>Google：</strong>Google Drive，仅在你使用时连接。</li>
-      <li><strong>GitHub：</strong>用于检查新版本（在你打开 Settings 时，或在你开启自动更新后自动进行）并下载新版本，下载 Claude Code 的安装脚本，以及在你登录 GitHub 时访问你的账号。参见 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub 隐私声明</a>。</li>
+      <li><strong>GitHub：</strong>用于检查新版本（在你打开“设置”时，或在你开启自动更新后自动进行）并下载新版本，下载 Claude Code 的安装脚本，以及在你登录 GitHub 时访问你的账号（例如显示你的仓库）。参见 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub 隐私声明</a>。</li>
       <li><strong>下载：</strong>安装程序和软件包管理器会从各自的服务器（例如 Termux 的软件包仓库）下载 Claude Code、工具和库。</li>
       <li><strong>Cloudflare：</strong>仅在你开启 <em>Web Link</em>（网页链接）或 <em>Use from computer</em>（从电脑使用）的互联网链接时使用；连接会经过 Cloudflare 隧道。参见 <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare 隐私政策</a>。任何拥有链接或密钥的人都能进入，请妥善保管。</li>
-      <li><strong>你或 Claude 选择的服务：</strong>你添加的 MCP 服务器、Claude 运行的命令，以及你打开的链接（例如 Ko-fi），可能会连接到任何其他网站。</li>
-      <li><strong>语音：</strong>语音输入和朗读使用手机自带的语音服务，适用其提供商的政策。</li>
+      <li><strong>你或 Claude 选择的服务：</strong>你添加的 MCP 服务器、你克隆、拉取或推送的仓库、Claude 运行的命令，以及你打开的链接（例如 Ko-fi），可能会连接到任何其他网站。</li>
+      <li><strong>语音：</strong>语音输入、朗读和免提模式使用手机自带的语音服务，适用其提供商的政策。</li>
       <li><strong>问题报告：</strong>仅在你主动创建时。应用会移除看起来涉及隐私的内容，由你检查和编辑文字，然后打开填好内容的 GitHub issue 页面。只有你在那里提交后才会发布，而 issue 是公开的。</li>
       <li><strong>本网站：</strong>托管在 GitHub Pages 上，没有广告，也没有统计分析。首页会向 GitHub 查询最新版本。你的浏览器会记住你选择的语言。</li>
     </ul>
@@ -118,7 +118,7 @@
     <ul>
       <li><strong>网络和网络状态：</strong>用于与上述服务通信。</li>
       <li><strong>存储空间，包括所有文件：</strong>让 Claude 可以处理你的文件。可选；授予后，它可以访问你的照片和下载内容。</li>
-      <li><strong>麦克风：</strong>语音输入。</li>
+      <li><strong>麦克风：</strong>语音输入和免提模式。</li>
       <li><strong>无障碍服务（手机控制）：</strong>默认关闭，由你开启。它让 Claude 可以查看屏幕、点按、输入文字和打开应用。执行操作前会先询问，除非你关闭该选项；查看屏幕时不会询问。手机锁定时不起作用。</li>
       <li><strong>指纹或面部：</strong>用于可选的应用锁。</li>
       <li><strong>安装应用：</strong>用于安装本应用的更新。</li>

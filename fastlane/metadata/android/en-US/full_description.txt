@@ -6,6 +6,8 @@ Claudedroid is a fork of Termux that opens straight into <b>Claude Code</b>, Ant
 <li>Asks before installing Claude Code, then installs it in the background, with a progress bar and a notification when it is done.</li>
 <li>A chat screen with message bubbles, a normal text box (autocorrect, dictation, paste) and Allow / Deny buttons when Claude wants to run a command or edit a file.</li>
 <li>Permission modes (Ask first, Auto-edit, Plan), live task list, context meter, scheduled tasks, a home screen widget and "Ask Claude" from selected text.</li>
+<li>Projects with their own chats: start from a template or from GitHub, edit the files, commit and push.</li>
+<li>Hands-free conversations: you talk, Claude answers aloud and listens again.</li>
 <li>The full terminal is one tap away, with apt and the Termux packages.</li>
 </ul>
 
@@ -17,4 +19,4 @@ Claudedroid is a fork of Termux that opens straight into <b>Claude Code</b>, Ant
 <li>It has its own app id (com.claudedroid), so it can live next to Termux.</li>
 </ul>
 
-The app is in English and Spanish.
+The app is in English, Spanish and simplified Chinese.

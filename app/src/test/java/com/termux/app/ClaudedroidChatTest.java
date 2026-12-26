@@ -51,7 +51,7 @@ public class ClaudedroidChatTest {
 
     @Before
     public void setUp() throws Exception {
-        ClaudedroidChat.flush();
+        ClaudedroidChats.flush();
         ClaudedroidProjects.getChatFile(ClaudedroidProjects.GENERAL).delete(); // the chat of an earlier run
         File[] history = ClaudedroidProjects.getHistoryDirectory(ClaudedroidProjects.GENERAL).listFiles();
         if (history != null) for (File file : history) file.delete();
@@ -109,13 +109,112 @@ public class ClaudedroidChatTest {
     }
 
     private JSONObject saved() throws Exception {
-        ClaudedroidChat.flush();
+        ClaudedroidChats.flush();
         return new JSONObject(ClaudedroidTheme.readFile(ClaudedroidProjects.getChatFile(ClaudedroidProjects.GENERAL)));
     }
 
     private static final String REQUESTING = "{type:system,subtype:status,status:requesting}";
     private static final String RESULT = "{type:result,subtype:success,result:ok}";
     private static final String ASK = "{type:control_request,request_id:r1,request:{subtype:can_use_tool,tool_name:Bash,input:{command:'rm x'}}}";
+
+    /** A turn: what the user wrote, and Claude's answer with its uuid. */
+    private void turn(String question, String answer) throws Exception {
+        run();
+        assertTrue(mChat.send(question, new ArrayList<>(), new ArrayList<>()));
+        receive("{type:system,subtype:init,session_id:s1}");
+        receive("{type:stream_event,event:{type:message_start,message:{id:m-" + answer + "}}}");
+        receive("{type:stream_event,event:{type:content_block_start,content_block:{type:text}}}");
+        receive("{type:stream_event,event:{type:content_block_delta,delta:{type:text_delta,text:'" + answer + "'}}}");
+        receive("{type:assistant,uuid:u-" + answer + ",message:{id:m-" + answer + ",content:[{type:text,text:'" + answer + "'}]}}");
+        receive("{type:stream_event,event:{type:content_block_stop}}");
+        receive(RESULT);
+    }
+
+    @SuppressWarnings("unchecked")
+    private String sessionArguments() throws Exception {
+        Method method = ClaudedroidChat.class.getDeclaredMethod("sessionArguments");
+        method.setAccessible(true);
+        return String.join(" ", (List<String>) method.invoke(mChat));
+    }
+
+    private String texts() {
+        StringBuilder texts = new StringBuilder();
+        for (ClaudedroidChat.Item item : mChat.getItems()) texts.append(item.text).append(' ');
+        return texts.toString().trim();
+    }
+
+    /** v3.7: a copy of the chat from one of its messages, with Claude Code's session cut at the same place. */
+    @Test
+    public void chatIsCopiedFromAMessage() throws Exception {
+        turn("one", "first");
+        turn("two", "second");
+        assertEquals("--resume s1", sessionArguments());
+        assertEquals("one first two second", texts());
+
+        // From an answer: with it.
+        assertTrue(mChat.duplicate(mChat.getItems().get(1)));
+        assertEquals("one first", texts());
+        assertEquals("--resume s1 --fork-session --resume-session-at u-first", sessionArguments());
+        assertTrue(mChat.getTitle().endsWith(" one"));
+        // It is still a copy after the app is closed; with its own session, no more.
+        startApp();
+        assertEquals("--resume s1 --fork-session --resume-session-at u-first", sessionArguments());
+        receive("{type:system,subtype:init,session_id:s2}");
+        assertEquals("--resume s2", sessionArguments());
+
+        // The first chat is in the list, whole.
+        List<ClaudedroidChats.Saved> chats = mChat.getHistory();
+        assertEquals(1, chats.size());
+        assertNull(mChat.openChat(chats.get(0)));
+        assertEquals("one first two second", texts());
+        assertEquals("--resume s1", sessionArguments());
+
+        // From a message of the user's: without it.
+        assertTrue(mChat.duplicate(mChat.getItems().get(2)));
+        assertEquals("one first", texts());
+        assertEquals("--resume s1 --fork-session --resume-session-at u-first", sessionArguments());
+        // A copy of a copy has only one "Copy:", and the whole of it needs no place to end.
+        String title = mChat.getTitle();
+        assertTrue(mChat.duplicate(mChat.getItems().get(1)));
+        assertEquals(title, mChat.getTitle());
+        assertEquals("--resume s1 --fork-session --resume-session-at u-first", sessionArguments());
+        // Before the first message there is nothing to go on with.
+        assertTrue(mChat.duplicate(mChat.getItems().get(0)));
+        assertEquals("", texts());
+        assertEquals("", sessionArguments());
+    }
+
+    /** The chats from before 3.7 do not know the answers' uuids: the copy gets the last messages as text. */
+    @Test
+    public void oldChatIsCopiedAsText() throws Exception {
+        turn("one", "first");
+        turn("two", "second");
+        for (ClaudedroidChat.Item item : mChat.getItems()) if (item.type == ClaudedroidChat.Type.ASSISTANT) item.uuid = null;
+        // Whole, it does not need them.
+        assertTrue(mChat.duplicate(last()));
+        assertEquals("--resume s1 --fork-session", sessionArguments());
+        assertNull(mChat.openChat(mChat.getHistory().get(0)));
+        assertTrue(mChat.duplicate(mChat.getItems().get(1)));
+        assertEquals("", sessionArguments());
+        startApp(); // closed before writing in it
+        run();
+        assertTrue(mChat.send("three", new ArrayList<>(), new ArrayList<>()));
+        String sent = written().get(0).getJSONObject("message").getString("content");
+        assertTrue(sent, sent.contains("Claude: first") && sent.endsWith("three"));
+        assertFalse(sent, sent.contains("second"));
+    }
+
+    /** Claude Code does not have the message where the copy ends (it summarized the conversation): it goes on as text. */
+    @Test
+    public void copyWithoutItsMessageStartsOver() throws Exception {
+        turn("one", "first");
+        turn("two", "second");
+        assertTrue(mChat.duplicate(mChat.getItems().get(1)));
+        run();
+        receive("{type:result,subtype:error_during_execution,is_error:true,errors:['No message found with message.uuid of: u-first']}");
+        assertEquals("", sessionArguments());
+        assertEquals("one first", texts());
+    }
 
     /** An API error comes as an answer, and again as the result: it is shown once. */
     @Test
@@ -238,7 +337,7 @@ public class ClaudedroidChatTest {
         assertNotNull(mChat.getActivity());
         receive("{type:system,subtype:compact_boundary,compact_metadata:{trigger:auto,pre_tokens:120000,post_tokens:20000}}");
         assertEquals(ClaudedroidChat.Type.NOTICE, last().type);
-        assertTrue(last().text.toString().contains("120.0k"));
+        assertTrue(last().text.toString().contains("120k"));
         receive(REQUESTING);
         assertNull(mChat.getActivity());
         receive(RESULT);
@@ -337,18 +436,18 @@ public class ClaudedroidChatTest {
     /** The web page: only what changed, and the dots while Claude thinks. */
     @Test
     public void webPageState() throws Exception {
-        JSONObject state = mChat.webState(-1);
+        JSONObject state = ClaudedroidWebState.state(mContext, mChat, -1);
         assertFalse(state.getBoolean("typing"));
         receive(REQUESTING);
-        assertTrue(mChat.webState(-1).getBoolean("typing"));
+        assertTrue(ClaudedroidWebState.state(mContext, mChat, -1).getBoolean("typing"));
         long before = mChat.getVersion();
         receive(ASK);
-        state = mChat.webState(before);
+        state = ClaudedroidWebState.state(mContext, mChat, before);
         assertFalse(state.getBoolean("typing")); // it waits for the user
         assertEquals(1, state.getJSONObject("items").length());
-        assertEquals(0, mChat.webState(mChat.getVersion()).getJSONObject("items").length());
+        assertEquals(0, ClaudedroidWebState.state(mContext, mChat, mChat.getVersion()).getJSONObject("items").length());
         mChat.sendOrQueue("later", new ArrayList<>(), new ArrayList<>());
-        assertEquals(new JSONArray().put("later").toString(), mChat.webState(-1).getJSONArray("queue").toString());
+        assertEquals(new JSONArray().put("later").toString(), ClaudedroidWebState.state(mContext, mChat, -1).getJSONArray("queue").toString());
         assertEquals(0, state.getInt("tasks"));
     }
 }

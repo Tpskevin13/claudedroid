@@ -338,26 +338,34 @@ final class ClaudedroidTheme {
         }
     }
 
-    /**
-     * Written next to it first and then renamed: if Android closes the app in the middle, the old
-     * file is still there whole, instead of half of the new one.
-     */
     static void writeFile(File file, String content) {
-        File temporary = null;
         try {
-            File target = file.getCanonicalFile(); // a link stays a link
-            File directory = target.getParentFile();
-            //noinspection ResultOfMethodCallIgnored
-            directory.mkdirs();
-            temporary = File.createTempFile("claudedroid-", ".tmp", directory);
-            try (OutputStream out = new FileOutputStream(temporary)) {
-                out.write(content.getBytes(StandardCharsets.UTF_8));
-            }
-            if (!temporary.renameTo(target)) throw new java.io.IOException("could not replace it");
+            replaceFile(file, content.getBytes(StandardCharsets.UTF_8));
         } catch (Exception e) {
-            if (temporary != null) //noinspection ResultOfMethodCallIgnored
-                temporary.delete();
             Logger.logStackTraceWithMessage(LOG_TAG, "Could not write " + file, e);
+        }
+    }
+
+    /**
+     * Written next to it first and then renamed: if Android closes the app in the middle, or there
+     * is no space left, the old file is still there whole, instead of half of the new one.
+     */
+    static void replaceFile(File file, byte[] content) throws java.io.IOException {
+        File target = file.getCanonicalFile(); // a link stays a link
+        File directory = target.getParentFile();
+        //noinspection ResultOfMethodCallIgnored
+        directory.mkdirs();
+        File temporary = File.createTempFile("claudedroid-", ".tmp", directory);
+        try {
+            try (OutputStream out = new FileOutputStream(temporary)) {
+                out.write(content);
+            }
+            //noinspection ResultOfMethodCallIgnored
+            if (target.canExecute()) temporary.setExecutable(true); // a script stays one
+            if (!temporary.renameTo(target)) throw new java.io.IOException("could not replace it");
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            temporary.delete(); // nothing, once it has the other name
         }
     }
 

@@ -1,0 +1,7 @@
+- The app is now in simplified Chinese too.
+- Hands-free: you talk, Claude answers aloud and listens again.
+- New projects from a template or from GitHub, a file editor and a Git screen to commit and push.
+- Scheduled tasks can wait for the charger, the Wi-Fi or a new file.
+- Pin a chat, copy it from any message, or put it on the home screen.
+- Usage by day and by project, with a limit that warns you.
+- Share a text or a file to summarize, translate or explain it.

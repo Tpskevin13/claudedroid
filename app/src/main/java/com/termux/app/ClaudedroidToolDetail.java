@@ -57,7 +57,7 @@ final class ClaudedroidToolDetail {
             text.append("\n");
             header(text, activity.getString(item.toolError ? R.string.claudedroid_tool_detail_error : R.string.claudedroid_tool_detail_result), secondary);
             int start = text.length();
-            text.append(lines(ClaudedroidChat.shortenPath(item.output), MAX_LINES));
+            text.append(lines(ClaudedroidToolText.shortenPath(item.output), MAX_LINES));
             if (item.toolError) text.setSpan(new ForegroundColorSpan(removed(activity)), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         } else if (item.output == null || item.toolError) {
             if (item.agentLog != null && item.agentLog.length() > 0) text.append("\n").append(item.agentLog);
@@ -97,24 +97,49 @@ final class ClaudedroidToolDetail {
             .setPositiveButton(R.string.claudedroid_close, null);
     }
 
+    /** What git says that changed, with the colors of the changes. More than {@link #MAX_DIFF_LINES} lines are left out. */
+    static AlertDialog.Builder diff(Activity activity, String title, String diff) {
+        int added = added(activity), removed = removed(activity), secondary = ClaudedroidTheme.color(activity, R.attr.cdTextSecondary);
+        SpannableStringBuilder text = new SpannableStringBuilder();
+        String[] lines = diff.trim().split("\n", -1);
+        boolean header = false; // before the first change of each file
+        for (int i = 0; i < Math.min(lines.length, MAX_DIFF_LINES); i++) {
+            String line = lines[i];
+            if (line.startsWith("diff ")) header = true;
+            else if (line.startsWith("@@")) header = false;
+            if (header || line.startsWith("@@")) colored(text, line + "\n", secondary);
+            else if (line.startsWith("+")) colored(text, line + "\n", added);
+            else if (line.startsWith("-")) colored(text, line + "\n", removed);
+            else text.append(line).append("\n");
+        }
+        if (lines.length > MAX_DIFF_LINES) colored(text, "… (+" + (lines.length - MAX_DIFF_LINES) + ")", secondary);
+        return dialog(activity, title, text);
+    }
+
+    private static final int MAX_DIFF_LINES = 1500;
+
     private static boolean light(Activity activity) {
         return ClaudedroidTheme.LIGHT.equals(ClaudedroidTheme.get(activity));
     }
 
-    private static int removed(Activity activity) {
+    static int removed(Activity activity) {
         return light(activity) ? 0xFFCF222E : 0xFFF85149;
+    }
+
+    static int added(Activity activity) {
+        return light(activity) ? 0xFF1A7F37 : 0xFF3FB950;
     }
 
     /** What a tool was asked to do: a diff for the files, the command, or each field. */
     private static void input(Activity activity, SpannableStringBuilder text, String tool, JSONObject input, int max) {
-        int added = light(activity) ? 0xFF1A7F37 : 0xFF3FB950;
+        int added = added(activity);
         int removed = removed(activity);
         int secondary = ClaudedroidTheme.color(activity, R.attr.cdTextSecondary);
         if ("Edit".equals(tool)) {
-            header(text, ClaudedroidChat.shortenPath(input.optString("file_path")), secondary);
+            header(text, ClaudedroidToolText.shortenPath(input.optString("file_path")), secondary);
             diff(text, input.optString("old_string"), input.optString("new_string"), added, removed, max);
         } else if ("MultiEdit".equals(tool)) {
-            header(text, ClaudedroidChat.shortenPath(input.optString("file_path")), secondary);
+            header(text, ClaudedroidToolText.shortenPath(input.optString("file_path")), secondary);
             JSONArray edits = input.optJSONArray("edits");
             for (int i = 0; edits != null && i < edits.length(); i++) {
                 JSONObject edit = edits.optJSONObject(i);
@@ -123,7 +148,7 @@ final class ClaudedroidToolDetail {
                 diff(text, edit.optString("old_string"), edit.optString("new_string"), added, removed, max);
             }
         } else if ("Write".equals(tool)) {
-            header(text, ClaudedroidChat.shortenPath(input.optString("file_path")), secondary);
+            header(text, ClaudedroidToolText.shortenPath(input.optString("file_path")), secondary);
             diff(text, "", input.optString("content"), added, removed, max);
         } else if ("Bash".equals(tool)) {
             colored(text, "$ " + input.optString("command") + "\n", secondary);
@@ -131,7 +156,7 @@ final class ClaudedroidToolDetail {
             for (Iterator<String> keys = input.keys(); keys.hasNext(); ) {
                 String key = keys.next();
                 colored(text, key + ": ", secondary);
-                text.append(lines(ClaudedroidChat.shortenPath(String.valueOf(input.opt(key))), max)).append("\n");
+                text.append(lines(ClaudedroidToolText.shortenPath(String.valueOf(input.opt(key))), max)).append("\n");
             }
         }
     }

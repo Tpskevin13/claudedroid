@@ -10,22 +10,24 @@ import com.termux.R;
 import java.util.Locale;
 
 /**
- * Claudedroid: the app language (English or Spanish), chosen in the setup and in Settings.
- * Without a choice the app follows the phone's language.
+ * Claudedroid: the app language, chosen in the setup and in Settings. Without a choice the app
+ * follows the phone's language. To add one: values-xx/claudedroid_strings.xml, {@link #ALL},
+ * {@link #nameOf}, {@link #voice}, resourceConfigurations in build.gradle and claudedroid_web.html.
  *
  * Every Claudedroid screen wraps its context with {@link #wrap} (attachBaseContext), and the
  * notifications and chat messages take their texts from {@link #wrap} too.
  */
 final class ClaudedroidLocale {
 
-    static final String ENGLISH = "en", SPANISH = "es";
+    /** The languages of the app, with the names their folders have in res (values-xx). */
+    static final String[] ALL = {"en", "es", "zh"};
 
     private static final String PREFS = "claudedroid";
     private static final String KEY_LANGUAGE = "language";
 
     private ClaudedroidLocale() {}
 
-    /** "en", "es" or null (phone language). */
+    /** One of {@link #ALL}, or null (the phone's language). */
     @Nullable
     static String getChosen(Context context) {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_LANGUAGE, null);
@@ -35,15 +37,30 @@ final class ClaudedroidLocale {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_LANGUAGE, language).apply();
     }
 
-    /** The language in use: the chosen one, or the phone's if it is Spanish, otherwise English. */
+    /** The language of the texts on the screen. They say it themselves: without a choice, Android picks them. */
     static String current(Context context) {
-        String chosen = getChosen(context);
-        if (chosen != null) return chosen;
-        return SPANISH.equals(Locale.getDefault().getLanguage()) ? SPANISH : ENGLISH;
+        return getString(context, R.string.claudedroid_language_code);
     }
 
-    static int nameOf(String language) {
-        return SPANISH.equals(language) ? R.string.claudedroid_language_spanish : R.string.claudedroid_language_english;
+    /** Its name in the language itself, so that anyone finds theirs whatever the app is in. */
+    static String nameOf(String language) {
+        switch (language) {
+            case "es": return "Español";
+            case "zh": return "简体中文";
+            default: return "English";
+        }
+    }
+
+    /** The app's language for the phone's voice and dictation, with the phone's country if it speaks the same (es-AR, en-GB...). */
+    static Locale voice(Context context) {
+        String language = current(context);
+        Locale phone = Locale.getDefault();
+        if (language.equals(phone.getLanguage())) return phone;
+        switch (language) {
+            case "es": return new Locale("es", "ES");
+            case "zh": return Locale.SIMPLIFIED_CHINESE;
+            default: return Locale.US;
+        }
     }
 
     /** A context whose texts are in the chosen language. */
@@ -53,6 +70,12 @@ final class ClaudedroidLocale {
         Configuration configuration = new Configuration(base.getResources().getConfiguration());
         configuration.setLocale(new Locale(language));
         return base.createConfigurationContext(configuration);
+    }
+
+    /** A date in the app's language, with the parts of a skeleton ("EEEEMMMMd") in the order of that language. */
+    static String date(Context context, String skeleton, long time) {
+        Locale locale = wrap(context).getResources().getConfiguration().locale;
+        return new java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(new java.util.Date(time));
     }
 
     static String getString(Context context, int resId, Object... args) {

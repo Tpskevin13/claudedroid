@@ -138,10 +138,10 @@ final class ClaudedroidRemoteChats {
                         JSONObject block = content.optJSONObject(i);
                         if (block == null) continue;
                         if ("text".equals(block.optString("type")) && !block.optString("text").trim().isEmpty()) {
-                            items.add(item("ASSISTANT", block.optString("text"), ""));
+                            items.add(item("ASSISTANT", block.optString("text"), "").put("uuid", entry.optString("uuid"))); // a copy can end there
                         } else if ("tool_use".equals(block.optString("type"))) {
                             JSONObject input = block.optJSONObject("input");
-                            JSONObject tool = item("TOOL", ClaudedroidChat.describeTool(input), block.optString("name"));
+                            JSONObject tool = item("TOOL", ClaudedroidToolText.describeTool(input), block.optString("name"));
                             if (input != null) tool.put("input", limit(input.toString()));
                             tools.put(block.optString("id"), tool);
                             items.add(tool);
@@ -152,7 +152,7 @@ final class ClaudedroidRemoteChats {
         }
         if (items.isEmpty() || started == 0) return false;
 
-        ClaudedroidChat.flush(); // the open chat's file, read below
+        ClaudedroidChats.flush(); // the open chat's file, read below
         File history = ClaudedroidProjects.getHistoryDirectory(projectId);
         File archive = ClaudedroidProjects.getArchiveDirectory(projectId);
         File ours = new File(archive, started + ".json"); // where the user put it
@@ -210,7 +210,7 @@ final class ClaudedroidRemoteChats {
                 JSONObject tool = tools.get(block.optString("tool_use_id"));
                 if (tool != null) {
                     String output = resultText(block.opt("content"));
-                    tool.put("output", ClaudedroidChat.isStopped(output) ? "" : limit(output));
+                    tool.put("output", ClaudedroidToolText.isStopped(output) ? "" : limit(output));
                     if (block.optBoolean("is_error")) tool.put("error", true);
                 }
             }

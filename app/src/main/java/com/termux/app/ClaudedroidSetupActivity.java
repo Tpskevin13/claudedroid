@@ -247,14 +247,13 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mTitle.setText(R.string.claudedroid_setup_language_title);
         mSubtitle.setText(R.string.claudedroid_setup_language_subtitle);
         String current = ClaudedroidLocale.current(this);
-        for (String language : new String[]{ClaudedroidLocale.ENGLISH, ClaudedroidLocale.SPANISH}) {
+        for (String language : ClaudedroidLocale.ALL) {
             boolean selected = language.equals(current);
-            View card = card(getString(ClaudedroidLocale.nameOf(language)),
-                language.equals(ClaudedroidLocale.SPANISH) ? "Español" : "English", v -> {
-                    if (language.equals(ClaudedroidLocale.getChosen(this))) return;
-                    ClaudedroidLocale.set(this, language);
-                    recreate(); // shows the screen in the new language
-                });
+            View card = card(ClaudedroidLocale.nameOf(language), null, v -> {
+                if (language.equals(ClaudedroidLocale.getChosen(this))) return;
+                ClaudedroidLocale.set(this, language);
+                recreate(); // shows the screen in the new language
+            });
             if (selected) {
                 card.setBackgroundResource(R.drawable.claudedroid_option_selected);
                 // A check at the right of the title.
@@ -728,7 +727,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     }
 
     /** A card with a title and a description; tappable when listener is not null. */
-    private View card(String title, String description, @Nullable View.OnClickListener listener) {
+    private View card(String title, @Nullable String description, @Nullable View.OnClickListener listener) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.claudedroid_option);
@@ -741,9 +740,11 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         titleView.setText(title);
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(titleView);
-        TextView descriptionView = text(13, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
-        descriptionView.setText(description);
-        card.addView(descriptionView);
+        if (description != null) {
+            TextView descriptionView = text(13, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
+            descriptionView.setText(description);
+            card.addView(descriptionView);
+        }
 
         if (listener != null) {
             card.setOnClickListener(listener);

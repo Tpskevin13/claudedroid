@@ -35,6 +35,8 @@ import java.util.concurrent.TimeUnit;
 public final class ClaudedroidScheduleService extends Service {
 
     static final String EXTRA_ID = "id";
+    /** Something else to tell Claude, after the task. */
+    static final String EXTRA_MORE = "more";
     private static final String LOG_TAG = "ClaudedroidSchedule";
     /** A task that runs longer is stopped. */
     private static final long MAX_MINUTES = 30;
@@ -65,8 +67,13 @@ public final class ClaudedroidScheduleService extends Service {
             mWakeLock.setReferenceCounted(false);
         }
         mWakeLock.acquire(TimeUnit.MINUTES.toMillis(MAX_MINUTES + 5) * mPending);
+        String more = intent.getStringExtra(EXTRA_MORE);
         mQueue.execute(() -> {
-            run(entry);
+            try {
+                run(entry, more == null || more.isEmpty() ? entry.prompt : entry.prompt + "\n\n" + more);
+            } finally {
+                ClaudedroidTriggers.finished(this, entry.id);
+            }
             ClaudedroidDrive.saveSignIns(this); // Claude Code may have renewed its own meanwhile
             mHandler.post(() -> {
                 if (--mPending == 0) stopSelf();
@@ -75,7 +82,7 @@ public final class ClaudedroidScheduleService extends Service {
         return START_NOT_STICKY;
     }
 
-    private void run(ClaudedroidSchedule.Entry entry) {
+    private void run(ClaudedroidSchedule.Entry entry, String prompt) {
         if (!ClaudedroidInstaller.isInstalled()) {
             ClaudedroidNotifications.notifyScheduleDone(this, entry.title(), getString(R.string.claudedroid_not_installed_chat), true);
             return;
@@ -96,19 +103,23 @@ public final class ClaudedroidScheduleService extends Service {
             command.add("-p");
             command.add("--output-format");
             command.add("json");
+            if (!entry.folder.isEmpty()) { // or it could not read the new files
+                command.add("--add-dir");
+                command.add(entry.folder);
+            }
             command.add("--permission-mode");
             command.add(ClaudedroidChat.get(this).getDefaultMode());
-            String model = ClaudedroidChat.get(this).getModel();
+            String model = ClaudedroidModels.getChosen(this);
             if (!"default".equals(model)) {
                 command.add("--model");
                 command.add(model);
             }
-            String effort = ClaudedroidChat.get(this).getEffort();
-            if (!effort.isEmpty() && ClaudedroidChat.get(this).getEffortLevels().contains(effort)) {
+            String effort = ClaudedroidModels.getEffort(this);
+            if (!effort.isEmpty() && ClaudedroidModels.getEffortLevels(this).contains(effort)) {
                 command.add("--effort");
                 command.add(effort);
             }
-            command.add(entry.prompt.startsWith("-") ? " " + entry.prompt : entry.prompt);
+            command.add(prompt.startsWith("-") ? " " + prompt : prompt);
             File directory = project.getDirectory();
             //noinspection ResultOfMethodCallIgnored
             directory.mkdirs();
@@ -148,7 +159,8 @@ public final class ClaudedroidScheduleService extends Service {
             answer = String.valueOf(e.getMessage());
             error = true;
         }
-        keep(project, entry, answer, sessionId, cost, tokens, error);
+        keep(project, entry, prompt, answer, sessionId, cost, tokens, error);
+        ClaudedroidUsage.add(this, project, tokens, cost);
         ClaudedroidNotifications.notifyScheduleDone(this, entry.title(), answer.length() > 600 ? answer.substring(0, 600) + "…" : answer, error);
     }
 
@@ -181,11 +193,11 @@ public final class ClaudedroidScheduleService extends Service {
     }
 
     /** The question and answer as a chat of the project (side menu), which continues the session. */
-    private void keep(ClaudedroidProjects.Project project, ClaudedroidSchedule.Entry entry, String answer,
+    private void keep(ClaudedroidProjects.Project project, ClaudedroidSchedule.Entry entry, String prompt, String answer,
                       String sessionId, double cost, long tokens, boolean error) {
         try {
             JSONArray items = new JSONArray()
-                .put(new JSONObject().put("type", "USER").put("text", entry.prompt).put("tool", ""))
+                .put(new JSONObject().put("type", "USER").put("text", prompt).put("tool", ""))
                 .put(new JSONObject().put("type", error ? "ERROR" : "ASSISTANT").put("text", answer).put("tool", ""));
             JSONObject chat = new JSONObject()
                 .put("session_id", sessionId)

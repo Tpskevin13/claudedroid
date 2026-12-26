@@ -70,6 +70,8 @@ public class TermuxApplication extends Application {
 
         if (isTermuxFilesDirectoryAccessible) {
             TermuxShellEnvironment.writeEnvironmentToFile(this);
+            ClaudedroidUsage.prepare(this); // before anything is counted
+            ClaudedroidTriggers.listen(this); // tasks that wait for the charger or the Wi-Fi
         }
     }
 

@@ -94,7 +94,7 @@ public class ClaudedroidDriveTest {
 
     /** Another phone, or the same one after a reset: nothing of the app in it. */
     private void clearHome() throws Exception {
-        ClaudedroidChat.flush();
+        ClaudedroidChats.flush();
         java.lang.reflect.Field instance = ClaudedroidChat.class.getDeclaredField("sInstance");
         instance.setAccessible(true);
         instance.set(null, null);

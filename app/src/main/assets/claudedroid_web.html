@@ -252,8 +252,10 @@
   "use strict";
 
   // ------------------------------------------------------------ texts
-  var es = (navigator.language || "").toLowerCase().indexOf("es") === 0;
-  var T = es ? {
+  // The browser's language, if the page has it. As in the app, traditional Chinese (Taiwan, Hong Kong) sees English.
+  var lang = (navigator.language || "").toLowerCase();
+  lang = /^es\b/.test(lang) ? "es" : /^zh(-(hans|cn|sg)\b.*)?$/.test(lang) ? "zh" : "en";
+  var T = { es: {
     send: "Enviar", stop: "Detener", placeholder: "Escribile a Claude…", connecting: "Conectando…",
     reconnecting: "Sin conexión con el celu. Reintentando…", working: "Trabajando…", ready: "Listo",
     wants: "Claude quiere usar: ", question: "Claude pregunta",
@@ -279,7 +281,33 @@
     remove: "Quitar", picture: "Imagen", queueAdd: "Enviar cuando Claude termine", queued: "En espera: ",
     seeAll: "Ver todo", other: "Otra…", skip: "Saltear",
     tasksEnd: "Claude tiene comandos en segundo plano en este chat: se van a detener. ¿Seguir?"
-  } : {
+  }, zh: {
+    send: "发送", stop: "停止", placeholder: "给 Claude 发消息…", connecting: "正在连接…",
+    reconnecting: "无法连接手机。正在重试…", working: "正在工作…", ready: "就绪",
+    wants: "Claude 想使用：", question: "Claude 提问",
+    plan: "Claude 提出了这个计划", allow: "允许", deny: "拒绝", approve: "批准计划",
+    allowed: "已允许", denied: "已拒绝", onPhone: "出于安全考虑，此命令只能在手机上允许。", answered: "已回答", sendAnswers: "发送答案",
+    goneTitle: "此链接已失效", gone: "它已在手机上停止，或者密钥无效。请获取新的链接。",
+    noKey: "链接缺少密钥。请打开在 Claudedroid 中复制的完整链接。",
+    general: "通用", untitled: "无标题对话", open: "已打开", search: "搜索对话",
+    noChats: "还没有对话", noResults: "未找到对话", newChat: "新对话", newIn: "新对话：",
+    menu: "对话", settings: "设置", attach: "添加图片或文件", copy: "复制", copied: "已复制",
+    emptyTitle: "有什么可以帮你？", emptyText: "你在这里写的内容会发送给手机上的 Claude。",
+    modes: { "default": "先询问", acceptEdits: "自动编辑", plan: "计划" },
+    mode: "模式", model: "模型", effort: "思考强度", moreModels: "更多模型",
+    efforts: { "": "自动", low: "低", medium: "中", high: "高", xhigh: "很高", max: "最高" },
+    theme: "主题", auto: "自动", light: "浅色", dark: "深色", size: "文字大小",
+    alerts: "通知", alertsOn: "Claude 完成或请求权限时通知我", alertsBlocked: "浏览器阻止了通知：请在网站权限中允许。",
+    install: "安装为应用", installNote: "每次开启时链接都会改变：已安装的应用只在此链接有效期间可用。",
+    done: "Claude 已完成", asks: "Claude 请求权限", tooBig: "文件太大（最大 30 MB）：",
+    uploadFailed: "无法上传：", uploading: "正在上传文件…", tooMany: "每条消息最多 10 个附件。",
+    output: "输出", command: "命令", input: "输入", file: "文件", changes: "更改", content: "内容",
+    loading: "正在加载…", noDetail: "没有详细信息", busyOpen: "请等 Claude 完成后再切换对话。",
+    more: "再显示 %d 个", less: "收起", errorGeneric: "出了点问题。请重试。", chatGone: "该对话已不存在。",
+    remove: "移除", picture: "图片", queueAdd: "Claude 完成后发送", queued: "等待中：",
+    seeAll: "查看全部", other: "其他…", skip: "跳过",
+    tasksEnd: "Claude 在此对话中有正在后台运行的命令：它们将被停止。继续吗？"
+  }, en: {
     send: "Send", stop: "Stop", placeholder: "Message Claude…", connecting: "Connecting…",
     reconnecting: "No connection to the phone. Retrying…", working: "Working…", ready: "Ready",
     wants: "Claude wants to use: ", question: "Claude asks",
@@ -305,8 +333,8 @@
     remove: "Remove", picture: "Picture", queueAdd: "Send when Claude finishes", queued: "Waiting: ",
     seeAll: "See everything", other: "Other…", skip: "Skip",
     tasksEnd: "Claude has commands running in the background in this chat: they will be stopped. Go on?"
-  };
-  document.documentElement.lang = es ? "es" : "en";
+  } }[lang];
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
 
   // ------------------------------------------------------------ helpers
   var $ = function (id) { return document.getElementById(id); };

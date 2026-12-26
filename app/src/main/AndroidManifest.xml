@@ -407,6 +407,29 @@
             android:exported="false"
             android:theme="@style/Theme.Claudedroid.Install" />
 
+        <!-- Claudedroid: the editor of a project's files (session panel > Files). -->
+        <activity
+            android:name=".app.ClaudedroidEditorActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:theme="@style/Theme.Claudedroid.Install"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Claudedroid: tokens and cost by day and by project (Settings > Work). -->
+        <activity
+            android:name=".app.ClaudedroidUsageActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:theme="@style/Theme.Claudedroid.Install" />
+
+        <!-- Claudedroid: Git of a project (session panel > Git). -->
+        <activity
+            android:name=".app.ClaudedroidGitActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:theme="@style/Theme.Claudedroid.Install"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Claudedroid: scheduled tasks (an alarm, then Claude runs in a foreground service). -->
         <receiver
             android:name=".app.ClaudedroidScheduleReceiver"
@@ -422,6 +445,10 @@
         <service
             android:name=".app.ClaudedroidScheduleService"
             android:exported="false" />
+        <service
+            android:name=".app.ClaudedroidTriggerJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- Claudedroid: home screen widget (ask, follow the answer, allow, new chat). -->
         <receiver

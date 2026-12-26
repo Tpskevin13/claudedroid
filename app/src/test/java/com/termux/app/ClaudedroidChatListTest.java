@@ -34,14 +34,14 @@ public class ClaudedroidChatListTest {
 
     @Before
     public void setUp() throws Exception {
-        ClaudedroidChat.flush();
+        ClaudedroidChats.flush();
         ClaudedroidProjects.getChatFile(GENERAL).delete(); // of an earlier test
         ClaudedroidProjects.deleteHistory(GENERAL);
         startApp();
     }
 
     private void startApp() throws Exception {
-        ClaudedroidChat.flush();
+        ClaudedroidChats.flush();
         Field instance = ClaudedroidChat.class.getDeclaredField("sInstance");
         instance.setAccessible(true);
         instance.set(null, null);
@@ -64,13 +64,13 @@ public class ClaudedroidChatListTest {
 
     private String titles(boolean archived) {
         List<String> titles = new ArrayList<>();
-        for (ClaudedroidChat.Saved chat : mChat.getChats(GENERAL, archived)) titles.add(chat.title);
+        for (ClaudedroidChats.Saved chat : mChat.getChats(GENERAL, archived)) titles.add(chat.title);
         return String.join(" ", titles);
     }
 
-    private ClaudedroidChat.Saved chat(String title) {
+    private ClaudedroidChats.Saved chat(String title) {
         for (boolean archived : new boolean[]{false, true})
-            for (ClaudedroidChat.Saved chat : mChat.getChats(GENERAL, archived)) if (chat.title.equals(title)) return chat;
+            for (ClaudedroidChats.Saved chat : mChat.getChats(GENERAL, archived)) if (chat.title.equals(title)) return chat;
         throw new AssertionError("There is no " + title);
     }
 
@@ -83,6 +83,40 @@ public class ClaudedroidChatListTest {
         Method method = ClaudedroidChat.class.getDeclaredMethod("handle", JSONObject.class);
         method.setAccessible(true);
         method.invoke(mChat, new JSONObject(json));
+    }
+
+    /** v3.7: the pinned ones go first, move among themselves and are never archived to make room. */
+    @Test
+    public void pinnedChatsGoFirst() throws Exception {
+        saveABC();
+        assertTrue(mChat.setPinned(chat("a"), true));
+        assertEquals("a c b", titles(false));
+        assertFalse(mChat.move(chat("a"), false)); // the only pinned one
+        assertFalse(mChat.move(chat("c"), true)); // the first of the others
+        assertTrue(mChat.setPinned(chat("b"), true));
+        assertEquals("b a c", titles(false));
+        assertTrue(mChat.move(chat("a"), true));
+        assertEquals("a b c", titles(false));
+
+        // The open one too, wherever it goes after.
+        assertNull(mChat.openChat(chat("c")));
+        assertTrue(mChat.setPinned(chat("c"), true));
+        startApp();
+        assertEquals(3, mChat.getPinned().size());
+        mChat.clear();
+        for (int i = 10; i < 70; i++) save(String.valueOf(i), "n" + i, 5000 + i);
+        send();
+        mChat.clear();
+        assertEquals(3, mChat.getPinned().size());
+        assertTrue(mChat.countArchived() > 0);
+
+        assertTrue(mChat.setPinned(chat("a"), false));
+        assertFalse(chat("a").pinned);
+        // Archived, it is not pinned any more, nor when it is back.
+        assertTrue(mChat.setArchived(chat("b"), true));
+        assertTrue(mChat.setArchived(chat("b"), false));
+        assertFalse(chat("b").pinned);
+        assertEquals("c", mChat.getPinned().get(0).title);
     }
 
     @Test
@@ -122,7 +156,7 @@ public class ClaudedroidChatListTest {
     @Test
     public void equalDatesMoveOnePlace() throws Exception {
         for (int i = 1; i <= 4; i++) save(String.valueOf(i), "x" + i, 5000);
-        List<ClaudedroidChat.Saved> chats = mChat.getChats(GENERAL, false);
+        List<ClaudedroidChats.Saved> chats = mChat.getChats(GENERAL, false);
         assertTrue(mChat.move(chats.get(3), true));
         assertEquals(chats.get(0).title + " " + chats.get(1).title + " " + chats.get(3).title + " " + chats.get(2).title, titles(false));
         assertTrue(mChat.move(chats.get(0), false));
@@ -214,7 +248,7 @@ public class ClaudedroidChatListTest {
         assertEquals("Elegiste verde oscuro con rm -rf y más", ClaudedroidText.searchable("Elegiste **verde\noscuro** con `rm -rf` y ~~más~~"));
         assertEquals("Título Cita 5 # 3", ClaudedroidText.searchable("## Título\n> Cita\n5 # 3"));
         assertEquals("2 3 a_b", ClaudedroidText.searchable("2 * 3 a_b"));
-        ClaudedroidChat.Saved chat = new ClaudedroidChat.Saved(GENERAL, new File("x"), "t", 1, 1, false, "t\nElegiste **verde oscuro**.", false);
+        ClaudedroidChats.Saved chat = new ClaudedroidChats.Saved(GENERAL, new File("x"), "t", 1, 1, false, false, "t\nElegiste **verde oscuro**.", false);
         for (String query : new String[]{"elegiste verde", "ELEGISTE **verde", "oscuro."})
             assertTrue(query, chat.contains(ClaudedroidText.fold(ClaudedroidText.searchable(query))));
         assertFalse(chat.contains("rojo"));
@@ -227,7 +261,7 @@ public class ClaudedroidChatListTest {
         mChat.setArchived(chat("c"), true);
         mChat.move(chat("a"), true);
         assertNull(mChat.openChat(chat("b")));
-        JSONArray chats = mChat.webChats("").getJSONArray("projects").getJSONObject(0).getJSONArray("chats");
+        JSONArray chats = ClaudedroidWebState.chats(mContext, mChat, "").getJSONArray("projects").getJSONObject(0).getJSONArray("chats");
         assertEquals(2, chats.length());
         assertEquals("a", chats.getJSONObject(0).getString("title"));
         assertFalse(chats.getJSONObject(0).getBoolean("open"));

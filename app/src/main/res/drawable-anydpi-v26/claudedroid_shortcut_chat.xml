@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid: icon on the home screen that opens a chat. Android 8 or later: earlier ones cannot add it. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/claudedroid_orange" />
+    <foreground android:drawable="@drawable/claudedroid_shortcut_chat_front" />
+</adaptive-icon>

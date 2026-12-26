@@ -189,6 +189,9 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
         } else {
             if (toChat && ACTION_NEW_CHAT.equals(action)) next.putExtra(ClaudedroidChatActivity.EXTRA_NEW_CHAT, true);
             if (toChat && ACTION_VOICE.equals(action)) next.putExtra(ClaudedroidChatActivity.EXTRA_VOICE, true);
+            if (toChat && ClaudedroidShortcuts.ACTION_OPEN.equals(action))
+                next.putExtra(ClaudedroidShortcuts.EXTRA_PROJECT, getIntent().getStringExtra(ClaudedroidShortcuts.EXTRA_PROJECT))
+                    .putExtra(ClaudedroidShortcuts.EXTRA_CHAT, getIntent().getStringExtra(ClaudedroidShortcuts.EXTRA_CHAT));
             if (toChat && (Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action))) addShared(getIntent(), next);
             startActivity(next);
         }

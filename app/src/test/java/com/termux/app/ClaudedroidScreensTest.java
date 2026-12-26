@@ -1,0 +1,200 @@
+package com.termux.app;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import com.termux.R;
+import com.termux.shared.termux.TermuxConstants;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowDialog;
+import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
+
+import java.io.File;
+import java.util.regex.Pattern;
+
+/**
+ * v3.7: every screen opens, in every language and in every theme (not the one of the installation:
+ * it would start it). It finds what only fails when a screen is made: a color that a theme does not
+ * have, a text whose blanks (%1$s) nobody filled in.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 28, application = android.app.Application.class)
+public class ClaudedroidScreensTest {
+
+    private static final Pattern BLANK = Pattern.compile("%(\\d+\\$)?[ds]|\\{\\{");
+    private static final String[] PAGES = {null, ClaudedroidSettingsActivity.SECTION_ACCOUNT, ClaudedroidSettingsActivity.SECTION_CLAUDE,
+        ClaudedroidSettingsActivity.SECTION_SECURITY, ClaudedroidSettingsActivity.SECTION_APPEARANCE, ClaudedroidSettingsActivity.SECTION_CHAT,
+        ClaudedroidSettingsActivity.SECTION_WORK, ClaudedroidSettingsActivity.SECTION_STORAGE, ClaudedroidSettingsActivity.SECTION_POWER,
+        ClaudedroidSettingsActivity.SECTION_ABOUT, ClaudedroidSettingsActivity.SECTION_DRIVE};
+
+    @Rule public final TemporaryFolder mFolder = new TemporaryFolder();
+    private final Context mContext = RuntimeEnvironment.getApplication();
+    private String mWhere;
+
+    @Before
+    public void setUp() {
+        // As if an update was being downloaded: the About page does not ask GitHub for one.
+        ReflectionHelpers.setStaticField(ClaudedroidSettingsActivity.class, "sDownloading", true);
+    }
+
+    @After
+    public void tearDown() {
+        ReflectionHelpers.setStaticField(ClaudedroidSettingsActivity.class, "sDownloading", false);
+        ClaudedroidChats.flush();
+        ReflectionHelpers.setStaticField(ClaudedroidChat.class, "sInstance", null); // the next test has its own
+    }
+
+    @Test
+    public void everyLanguage() throws Exception {
+        for (String language : ClaudedroidLocale.ALL) openAll(language, ClaudedroidTheme.DARK);
+    }
+
+    @Test
+    public void everyTheme() throws Exception {
+        for (String theme : ClaudedroidTheme.ALL) openAll("en", theme);
+    }
+
+    private void openAll(String language, String theme) throws Exception {
+        ClaudedroidLocale.set(mContext, language);
+        ClaudedroidTheme.set(mContext, theme);
+        mWhere = language + ", " + theme + ": ";
+
+        for (String page : PAGES) close(open(ClaudedroidSettingsActivity.class, ClaudedroidSettingsActivity.EXTRA_SECTION, page));
+        for (int step = ClaudedroidSetupActivity.STEP_LANGUAGE; step <= ClaudedroidSetupActivity.STEP_INSTALL; step++)
+            close(open(ClaudedroidSetupActivity.class, ClaudedroidSetupActivity.EXTRA_STEP, step));
+        close(open(ClaudedroidDiagnosticsActivity.class, null, null));
+        close(open(ClaudedroidLockActivity.class, null, null));
+        close(open(ClaudedroidPcActivity.class, null, null));
+        close(open(ClaudedroidUsageActivity.class, null, null));
+        close(open(ClaudedroidWebActivity.class, "url", "http://localhost:3000"));
+
+        File file = new File(mFolder.getRoot(), "main.py");
+        ClaudedroidTheme.writeFile(file, "def main():\n    print(\"Hi\")  # says hi\n");
+        close(open(ClaudedroidEditorActivity.class, "file", file.getAbsolutePath()));
+        git();
+        chat();
+
+        // The panel for a quick question asks for a finished setup: here, without Claude Code.
+        ReflectionHelpers.callStaticMethod(ClaudedroidInstaller.class, "setSkipped", ClassParameter.from(Context.class, mContext));
+        mContext.getSharedPreferences("claudedroid", Context.MODE_PRIVATE).edit().putBoolean("setup_done", true).apply();
+        assertTrue(ClaudedroidWidget.isChatReady(mContext));
+        close(open(ClaudedroidQuickAskActivity.class, "text", "Hi"));
+    }
+
+    /** A repository with all there can be: conflicts, files of every kind, commits to push and to pull, history. */
+    private void git() {
+        ActivityController<ClaudedroidGitActivity> screen = open(ClaudedroidGitActivity.class, "project", ClaudedroidProjects.GENERAL);
+        ClaudedroidGit.State state = ClaudedroidGit.parse("## main...origin/main [ahead 2, behind 1]\0"
+            + "UU both.txt\0 M a.txt\0A  new.txt\0R  to.txt\0from.txt\0 D gone.txt\0?? other/\0"
+            + "\u001eabc123\u001fFix the title\u001fAda\u001f1700000000\u001d\u001erefs/heads/main\nrefs/remotes/origin/main\n\u001eorigin\n");
+        assertTrue(state.hasConflicts() && state.commits.size() == 1 && state.remotes.size() == 1);
+        ReflectionHelpers.setField(screen.get(), "mState", state);
+        ReflectionHelpers.callInstanceMethod(screen.get(), "fill");
+        look(screen.get().getWindow().getDecorView(), "Git");
+        close(screen);
+    }
+
+    /** The chat, and the sheets and dialogs that v3.7 adds. */
+    private void chat() {
+        ClaudedroidTutorial.setDone(mContext, true);
+        mContext.getSharedPreferences("claudedroid_news", Context.MODE_PRIVATE).edit().putInt("seen_version", 1).apply(); // just updated
+        ActivityController<ClaudedroidChatActivity> screen = open(ClaudedroidChatActivity.class, null, null);
+        Activity activity = screen.get();
+        lookAtDialog("news");
+        ClaudedroidProjects.showPicker(activity, project -> {});
+        lookAtDialog("projects");
+        ClaudedroidProjects.chooseKind(activity, project -> {});
+        lookAtDialog("new project");
+        ClaudedroidScheduleSheet.show(activity, null);
+        lookAtDialog("tasks");
+        for (String trigger : ClaudedroidTriggers.ALL) {
+            ClaudedroidSchedule.Entry entry = new ClaudedroidSchedule.Entry();
+            entry.prompt = "Summary";
+            entry.trigger = trigger;
+            entry.folder = TermuxConstants.TERMUX_HOME_DIR_PATH;
+            assertTrue(!ClaudedroidScheduleSheet.describe(activity, entry).isEmpty());
+            ReflectionHelpers.callStaticMethod(ClaudedroidScheduleSheet.class, "edit", ClassParameter.from(Activity.class, activity),
+                ClassParameter.from(ClaudedroidSchedule.Entry.class, entry), ClassParameter.from(Runnable.class, null));
+            lookAtDialog("a task by " + trigger);
+        }
+        close(screen);
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private <T extends Activity> ActivityController<T> open(Class<T> screen, String extra, Object value) {
+        Intent intent = new Intent(mContext, screen);
+        if (value instanceof Integer) intent.putExtra(extra, (Integer) value);
+        else if (value != null) intent.putExtra(extra, (String) value);
+        String name = screen.getSimpleName() + (value == null ? "" : " " + value);
+        try {
+            ActivityController<T> controller = Robolectric.buildActivity(screen, intent).create().start();
+            if (screen != (Class<?>) ClaudedroidDiagnosticsActivity.class) controller.resume(); // its checks are of a phone, and use the network
+            controller.visible();
+            assertEquals(mWhere + name, ClaudedroidLocale.getChosen(mContext), controller.get().getString(R.string.claudedroid_language_code));
+            look(controller.get().getWindow().getDecorView(), name);
+            return controller;
+        } catch (RuntimeException e) {
+            throw new AssertionError(mWhere + name, e);
+        }
+    }
+
+    private static void close(ActivityController<?> screen) {
+        shadowOf(Looper.getMainLooper()).idle();
+        screen.pause().stop().destroy();
+    }
+
+    private void lookAtDialog(String name) {
+        shadowOf(Looper.getMainLooper()).idle(); // it is in its window
+        Dialog dialog = ShadowDialog.getLatestDialog();
+        assertTrue(mWhere + name, dialog != null && dialog.isShowing());
+        look(dialog.getWindow().getDecorView(), name);
+        dialog.dismiss();
+    }
+
+    /** Measures and draws it, as the phone does, and reads its texts. */
+    private void look(View root, String name) {
+        root.measure(View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1600, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 720, 1600);
+        root.draw(new Canvas(Bitmap.createBitmap(720, 1600, Bitmap.Config.ARGB_8888)));
+        assertTrue(mWhere + name + " is empty", read(root, name) > 0);
+    }
+
+    private int read(View view, String name) {
+        int texts = 0;
+        if (view instanceof TextView) {
+            TextView text = (TextView) view;
+            for (CharSequence said : new CharSequence[]{text.getText(), text.getHint(), text.getContentDescription()}) {
+                if (said == null || said.length() == 0) continue;
+                assertTrue(mWhere + name + ": " + said, !BLANK.matcher(said).find());
+                texts++;
+            }
+        }
+        if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) texts += read(((ViewGroup) view).getChildAt(i), name);
+        return texts;
+    }
+}

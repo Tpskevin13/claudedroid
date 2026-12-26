@@ -78,7 +78,7 @@
     </ul>
 
     <h2>2. Data on your phone</h2>
-    <p>The app keeps on the phone your chats and their attachments, projects, profile, instructions and settings, your Claude and GitHub sign-ins, the API key and the MCP servers you add (with their tokens). If you use Google Drive, also the name of the chosen account and, if you set a password, the key derived from it (not the password itself).</p>
+    <p>The app keeps on the phone your chats and their attachments, projects, profile, instructions and settings, how much you used each day, your Claude and GitHub sign-ins, the API key and the MCP servers you add (with their tokens). If you use Google Drive, also the name of the chosen account and, if you set a password, the key derived from it (not the password itself).</p>
     <p>Some attachments and project files can be in the phone's shared storage, where other apps with storage access can reach them. Android's automatic app backup is turned off for Claudedroid.</p>
     <p>To delete it: <strong>Settings → Security → Delete all chats</strong> deletes the chats; clearing the app's data or uninstalling it deletes what is inside the app. Files in shared storage and copies in Google Drive stay.</p>
     <p>You can also make a <strong>.zip backup</strong> and save it wherever you want. It does not include your sign-ins, API keys or MCP servers, but it has your chats, it is <strong>not encrypted</strong>, and if you include project files it takes any secrets written in them.</p>
@@ -117,11 +117,11 @@
     <ul>
       <li><strong>Anthropic:</strong> what you write in the chat, and the files and other content Claude reads to answer (including screenshots, if you use phone control), go to Anthropic. <a href="https://www.anthropic.com/legal/privacy">Anthropic's privacy policy</a> applies. Claude Code is Anthropic's program. Remote Control lets you follow a session from claude.ai or the Claude app.</li>
       <li><strong>Google:</strong> Google Drive, only if you use it.</li>
-      <li><strong>GitHub:</strong> to check for new versions (when you open Settings, or on its own if you turn on automatic update) and download them, to download the Claude Code installer script, and, if you sign in, for your GitHub account. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</li>
+      <li><strong>GitHub:</strong> to check for new versions (when you open Settings, or on its own if you turn on automatic update) and download them, to download the Claude Code installer script, and, if you sign in, for your GitHub account (for example, to show your repositories). <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</li>
       <li><strong>Downloads:</strong> the installer and the package manager download Claude Code, tools and libraries from their servers (for example, Termux's package repositories).</li>
       <li><strong>Cloudflare:</strong> only if you turn on <em>Web Link</em> or the internet link of <em>Use from computer</em>; the connection goes through a Cloudflare tunnel. <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>. Whoever has the link or key can get in, so keep it private.</li>
-      <li><strong>What you or Claude choose:</strong> MCP servers you add, commands Claude runs, and links you open (for example Ko-fi) can connect to any other site.</li>
-      <li><strong>Voice:</strong> voice input and reading aloud use your phone's speech services, under their provider's policy.</li>
+      <li><strong>What you or Claude choose:</strong> MCP servers you add, repositories you clone, pull from or push to, commands Claude runs, and links you open (for example Ko-fi) can connect to any other site.</li>
+      <li><strong>Voice:</strong> voice input, reading aloud and hands-free use your phone's speech services, under their provider's policy.</li>
       <li><strong>Problem reports:</strong> only if you make one. The app removes things that look private, you review and edit the text, and it opens a GitHub issue page with it. It is published only if you submit it there, and issues are public.</li>
       <li><strong>This website:</strong> it is hosted on GitHub Pages and has no ads or analytics. The home page asks GitHub for the latest version. Your browser remembers the language you choose.</li>
     </ul>
@@ -130,7 +130,7 @@
     <ul>
       <li><strong>Internet and network state:</strong> to talk to the services above.</li>
       <li><strong>Storage, including all files:</strong> so Claude can work with your files. Optional; with it, it can reach your photos and downloads.</li>
-      <li><strong>Microphone:</strong> voice input.</li>
+      <li><strong>Microphone:</strong> voice input and hands-free.</li>
       <li><strong>Accessibility service (phone control):</strong> off until you turn it on. It lets Claude see the screen and tap, type and open apps. Actions ask first unless you turn that off; looking at the screen does not ask. It does not work while the phone is locked.</li>
       <li><strong>Fingerprint or face:</strong> the optional app lock.</li>
       <li><strong>Install apps:</strong> to install the app's updates.</li>

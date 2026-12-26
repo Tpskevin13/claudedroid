@@ -43,6 +43,8 @@ final class ClaudedroidNotifications {
     static final int DRIVE_ID = 1711;
     private static final int DRIVE_DONE_ID = 1712;
     private static final String CHANNEL_DRIVE = "claudedroid_drive";
+    private static final int USAGE_ID = 1713;
+    private static final String CHANNEL_USAGE = "claudedroid_usage";
 
     private ClaudedroidNotifications() {}
 
@@ -66,6 +68,22 @@ final class ClaudedroidNotifications {
         manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL_DRIVE,
             NotificationManagerCompat.IMPORTANCE_DEFAULT)
             .setName(ClaudedroidLocale.getString(context, R.string.claudedroid_page_drive)).build());
+        manager.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL_USAGE,
+            NotificationManagerCompat.IMPORTANCE_DEFAULT)
+            .setName(ClaudedroidLocale.getString(context, R.string.claudedroid_usage_day_limit)).build());
+    }
+
+    /** Today went over the limit that the user chose. */
+    static void notifyUsage(Context context, String text) {
+        createChannels(context);
+        Intent intent = new Intent(context, ClaudedroidUsageActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        notify(context, USAGE_ID, new NotificationCompat.Builder(context, CHANNEL_USAGE)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(ClaudedroidLocale.getString(context, R.string.claudedroid_usage_passed_title))
+            .setContentText(text)
+            .setContentIntent(PendingIntent.getActivity(context, 9, intent, immutable(PendingIntent.FLAG_UPDATE_CURRENT)))
+            .setAutoCancel(true)
+            .build());
     }
 
     /** Saving everything in Google Drive, or bringing it back. */

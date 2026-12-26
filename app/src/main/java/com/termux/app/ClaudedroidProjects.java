@@ -141,7 +141,7 @@ final class ClaudedroidProjects {
         path = path.trim();
         if (path.endsWith("/") && path.length() > 1) path = path.substring(0, path.length() - 1);
         if (!path.startsWith("~") && !path.startsWith("/")) path = "~/" + path;
-        path = ClaudedroidChat.shortenPath(path);
+        path = ClaudedroidToolText.shortenPath(path);
         String name = path.substring(path.lastIndexOf('/') + 1);
         if (name.isEmpty() || name.equals("~")) return null;
         // The same folder twice: open the project that already has it.
@@ -157,7 +157,7 @@ final class ClaudedroidProjects {
     static void remove(Context context, Project project) {
         if (project.isGeneral()) return;
         ClaudedroidSchedule.removeProject(context, project.id); // they would run in General instead
-        ClaudedroidChat.flush();
+        ClaudedroidChats.flush();
         JSONObject json = readJson();
         JSONArray kept = new JSONArray();
         JSONArray array = json.optJSONArray("projects");
@@ -268,23 +268,42 @@ final class ClaudedroidProjects {
                 () -> onChosen.onChosen(project));
         sheet.action(activity.getString(R.string.claudedroid_files_title),
             () -> ClaudedroidFiles.show(activity, current(activity).getDirectory())).icon(R.drawable.claudedroid_ic_folder);
-        sheet.action(activity.getString(R.string.claudedroid_project_new), () -> askName(activity, onChosen)).icon(R.drawable.claudedroid_ic_plus);
+        sheet.action(activity.getString(R.string.claudedroid_project_new), () -> chooseKind(activity, onChosen)).icon(R.drawable.claudedroid_ic_plus);
         sheet.action(activity.getString(R.string.claudedroid_project_add_folder), () -> askFolder(activity, onChosen)).icon(R.drawable.claudedroid_ic_folder);
+        if (ClaudedroidShortcuts.isAvailable(activity))
+            sheet.action(activity.getString(R.string.claudedroid_shortcut_project, current(activity).name),
+                () -> ClaudedroidShortcuts.add(activity, current(activity))).icon(R.drawable.claudedroid_ic_tile);
         if (projects.size() > 1)
             sheet.action(activity.getString(R.string.claudedroid_project_remove),
                 () -> showRemove(activity, projects.subList(1, projects.size()))).icon(R.drawable.claudedroid_ic_delete);
         sheet.show();
     }
 
-    private static void askName(Activity activity, OnChosen onChosen) {
+    /** A new project: empty, with its first files or from GitHub. */
+    static void chooseKind(Activity activity, OnChosen onChosen) {
+        ClaudedroidSheet sheet = new ClaudedroidSheet(activity, activity.getString(R.string.claudedroid_project_new))
+            .option(activity.getString(R.string.claudedroid_template_empty), activity.getString(R.string.claudedroid_template_empty_text), false,
+                () -> askName(activity, null, onChosen)).icon(R.drawable.claudedroid_ic_folder)
+            .option(activity.getString(R.string.claudedroid_clone_title), activity.getString(R.string.claudedroid_clone_text), false,
+                () -> ClaudedroidClone.start(activity, onChosen)).icon(R.drawable.claudedroid_ic_github);
+        for (ClaudedroidTemplates.Template template : ClaudedroidTemplates.ALL)
+            sheet.option(activity.getString(template.name), activity.getString(template.text), false,
+                () -> askName(activity, template, onChosen)).icon(template.icon);
+        sheet.show();
+    }
+
+    private static void askName(Activity activity, @Nullable ClaudedroidTemplates.Template template, OnChosen onChosen) {
         EditText input = dialogInput(activity, R.string.claudedroid_project_name_hint);
         new AlertDialog.Builder(activity)
-            .setTitle(R.string.claudedroid_project_new)
+            .setTitle(template == null ? R.string.claudedroid_project_new : template.name)
             .setMessage(R.string.claudedroid_project_new_text)
             .setView(wrap(activity, input))
             .setPositiveButton(R.string.claudedroid_project_create, (dialog, which) -> {
                 Project project = create(activity, input.getText().toString());
-                if (project != null) onChosen.onChosen(project);
+                if (project == null) return;
+                if (template != null && !ClaudedroidTemplates.write(activity, template, project))
+                    Toast.makeText(activity, R.string.claudedroid_template_failed, Toast.LENGTH_LONG).show();
+                onChosen.onChosen(project);
             })
             .setNegativeButton(R.string.claudedroid_chat_cancel, null)
             .show();

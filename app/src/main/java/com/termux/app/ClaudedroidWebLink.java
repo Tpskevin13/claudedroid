@@ -386,20 +386,20 @@ final class ClaudedroidWebLink {
                         Thread.sleep(120);
                     }
                     final long since = known;
-                    return onMain(() -> chat.webState(since).toString());
+                    return onMain(() -> ClaudedroidWebState.state(context, chat, since).toString());
                 }
                 case "/api/options":
-                    return onMain(() -> chat.webOptions().toString());
+                    return onMain(() -> ClaudedroidWebState.options(context).toString());
                 case "/api/tool": {
                     long id = number(query.get("id"), -1);
                     return onMain(() -> {
-                        JSONObject detail = chat.webToolDetail(id);
+                        JSONObject detail = ClaudedroidWebState.toolDetail(chat, id);
                         return detail == null ? "{\"ok\":false}" : detail.toString();
                     });
                 }
                 case "/api/chats": {
                     String find = query.containsKey("q") ? query.get("q") : "";
-                    return onMain(() -> chat.webChats(find).toString());
+                    return onMain(() -> ClaudedroidWebState.chats(context, chat, find).toString());
                 }
                 default:
                     return null;
@@ -440,12 +440,12 @@ final class ClaudedroidWebLink {
                     // Only what the app itself offers.
                     if (request.has("model")) {
                         String model = request.optString("model");
-                        for (ClaudedroidChat.Model offered : chat.getModels())
+                        for (ClaudedroidModels.Model offered : ClaudedroidModels.list())
                             if (offered.value.equals(model)) { chat.setModel(model); break; }
                     }
                     if (request.has("effort")) {
                         String effort = request.optString("effort");
-                        if (effort.isEmpty() || chat.getEffortLevels().contains(effort)) chat.setEffort(effort);
+                        if (effort.isEmpty() || ClaudedroidModels.getEffortLevels(context).contains(effort)) chat.setEffort(effort);
                     }
                     return "{\"ok\":true}";
                 });

@@ -45,12 +45,22 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 
 | Class | What it does |
 | --- | --- |
-| `Chat` | The conversation with Claude Code. Saved in `~/.claudedroid/chat.json`, earlier ones in `~/.claudedroid/history` |
-| `ChatActivity` | The chat's screen |
-| `ToolDetail`, `TaskOutput` | What a tool call did (edits as a diff, commands with their output), and the live output of a running command |
+| `Chat` | The conversation with Claude Code |
+| `Chats` | The chats kept in files: the open one in `~/.claudedroid/chat.json`, earlier and archived ones in `~/.claudedroid/history` |
+| `Models` | The models, effort levels and commands Claude Code offers |
+| `ChatActivity` | The chat's screen. Its parts are the next five, which share `ChatPart` |
+| `ChatMessages` | The messages, the permission and question cards, and the menu of each message |
+| `ChatMenu` | The side menu: projects, files, and every chat with its search |
+| `ChatPanel` | The session panel: folder, Git, instructions, MCP servers, links and phone control |
+| `ChatStatus` | What is above the message box: tasks, queued messages, context, plan limits and background commands |
+| `ChatAttachments`, `ChatCommands` | What goes with the message or into its box: pictures and files, saved messages and slash commands |
+| `ChatShare` | What another app shares, with what to do with it: summarize, translate, explain or save |
+| `ChatExport` | A chat as a Markdown document |
+| `ToolText`, `ToolDetail`, `TaskOutput` | What a tool does in a few words, what it did (edits as a diff, commands with their output), and the live output of a running command |
+| `Snippets` | Saved messages, with blanks to fill in |
 | `FileLinks` | File names in the messages that open with a tap |
 | `Images` | Pictures from the camera, the gallery or another app, scaled down to `~/.claudedroid/attachments` |
-| `VoiceInput`, `Speech` | Dictation, and answers read aloud |
+| `VoiceInput`, `Speech`, `HandsFree` | Dictation, answers read aloud, and both together as a conversation by voice |
 | `Options` | Text size, Enter to send and other options |
 | `Instructions`, `Profile` | The project's `CLAUDE.md`, and the profile Claude reads in every chat |
 | `Mcp` | MCP servers added by the user |
@@ -61,7 +71,10 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | Class | What it does |
 | --- | --- |
 | `Projects` | A folder and its own chats for each project |
+| `Templates`, `Clone` | New projects with their first files (`assets/templates`), or from a GitHub repository |
 | `Files` | Browser of the project's files |
+| `EditorActivity`, `Code` | Editor for those files, and the colors of the code |
+| `Git`, `GitActivity` | Git without the terminal: changes, commit, push, pull, branches and history |
 | `WebActivity` | The pages and local servers Claude makes, inside the app. Also the preview of files |
 | `Storage` | The "Claudedroid" folder in the phone's shared storage |
 | `GitHub` | GitHub login for `git` and `gh` |
@@ -75,13 +88,16 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | `Widget`, `QuickAskActivity` | Home screen widget, and its panel to ask without opening the app |
 | `AskActivity` | "Ask Claude" in the menu of selected text, and the phone's assistant |
 | `TileService` | Quick settings tile that opens a new chat |
-| `Schedule`, `ScheduleService`, `ScheduleReceiver` | Scheduled tasks: the list and its alarm, running them, and setting the alarm again after a restart |
+| `Shortcuts` | Icons on the home screen that open a project or a chat |
+| `Schedule`, `ScheduleSheet` | Scheduled tasks: the list with its alarm, and how it looks in Settings |
+| `ScheduleService`, `ScheduleReceiver` | Running a task, and setting the alarm again after a restart |
+| `Triggers`, `TriggerJob` | Tasks that wait for the charger, the Wi-Fi or a new file instead of a time |
 
 ### Other devices
 
 | Class | What it does |
 | --- | --- |
-| `WebLink` | The chats in any browser, through a Cloudflare tunnel. The page is `assets/claudedroid_web.html` |
+| `WebLink`, `WebState` | The chats in any browser, through a Cloudflare tunnel, and the chat as that page reads it. The page is `assets/claudedroid_web.html` |
 | `Remote`, `RemoteChats` | Claude Code's Remote Control, and its conversations as chats of the app |
 | `Pc`, `PcActivity` | "Use from computer": the phone as an MCP server for the computer's Claude |
 
@@ -107,7 +123,8 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | --- | --- |
 | `SettingsActivity` | The settings screen |
 | `Theme`, `Style` | The eight themes, also in the terminal and Claude Code, and the user's own colors (`~/.claudedroid/style.json`) |
-| `Locale` | English or Spanish |
+| `Locale` | The language: English, Spanish or simplified Chinese. Its comment says what to touch to add one |
+| `Usage`, `UsageActivity`, `UsageChart` | Tokens and cost by day and by project, kept in `~/.claudedroid/usage.json`, and the daily limit |
 | `Limits` | How much RAM and CPU Claude Code may use |
 | `Security`, `LockActivity` | Lock with the phone's fingerprint or PIN, and privacy options |
 | `ClaudeSettings` | Editor of `~/.claude/settings.json` |
@@ -121,6 +138,7 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | --- | --- |
 | `Process` | Starts a Termux program without a terminal, inside proot |
 | `Text` | Searches without minding capitals or accents |
+| `Screen`, `Views` | Base of the screens made in code (Git, editor, usage), and the small pieces they share |
 
 ## Other files
 
@@ -128,7 +146,7 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | --- | --- |
 | `app/src/main/assets/install-claude.sh` | Installs Claude Code with [claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android). Its log is `~/.claudedroid/install.log` |
 | `app/src/main/assets/claudedroid.sh` | Opens Claude Code in every terminal session |
-| `app/src/main/res/values*/claudedroid_strings.xml` | The app's texts in English and Spanish |
+| `app/src/main/res/values*/claudedroid_strings.xml` | The app's texts in English, Spanish (`values-es`) and Chinese (`values-zh`). `ClaudedroidLocaleTest` checks that none is missing, and `ClaudedroidScreensTest` opens the screens in each language and in each theme |
 | `app/src/main/res/values/claudedroid_styles.xml` | The themes |
 | `termux-shared/src/main/java/com/termux/shared/termux/shell/ClaudedroidProot.java` | Puts every session inside proot |
 | `scripts/make_icons.py` | Makes the PNGs of the icon |
@@ -139,8 +157,8 @@ version names), and `TermuxInstaller.java` (reports its progress and calls `Clau
 ## Website
 
 `docs/` is the [website](https://tpskevin13.github.io/claudedroid/): plain HTML with no build step, published by GitHub Pages.
-Each page exists in English (`docs/`), Spanish (`docs/es/`) and Chinese (`docs/zh/`), so a change goes in the three. The app
-itself is in English and Spanish, so the Chinese pages give the name of each button in English, as the app shows it.
+Each page exists in English (`docs/`), Spanish (`docs/es/`) and Chinese (`docs/zh/`), so a change goes in the three. Each one
+names the buttons as the app shows them in that language (`claudedroid_strings.xml`). The screenshots are in English and Spanish.
 The style, the script and the pictures are shared, in `docs/assets/`. The version, size and SHA-256 come from the latest
 release on GitHub.
 `wiki.html` explains every part of the app on one page, and links to the step-by-step guides of the

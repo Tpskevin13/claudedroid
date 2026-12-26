@@ -156,8 +156,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
     private void handleIntent(Intent intent) {
         String text = intent.getStringExtra(EXTRA_TEXT);
         if (!TextUtils.isEmpty(text)) {
-            mInput.setText(text);
-            mInput.setSelection(text.length());
+            ClaudedroidSnippets.putIn(mInput, text);
         }
         boolean voice = intent.getBooleanExtra(EXTRA_VOICE, false);
         // Talking from the widget: the words are sent when recognized.
@@ -255,7 +254,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
 
     private void fillTips() {
         List<String> tips = new ArrayList<>();
-        List<String> phrases = mChat.getPhrases();
+        List<String> phrases = ClaudedroidSnippets.list(this);
         for (int i = 0; i < phrases.size() && i < 3; i++) tips.add(phrases.get(i));
         for (String tip : getResources().getStringArray(R.array.claudedroid_widget_tips)) tips.add(tip);
         for (String tip : tips) {
@@ -269,8 +268,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
             chip.setBackgroundResource(R.drawable.claudedroid_widget_pill);
             chip.setPadding(dp(14), dp(8), dp(14), dp(8));
             chip.setOnClickListener(v -> {
-                mInput.setText(tip);
-                mInput.setSelection(tip.length());
+                ClaudedroidSnippets.putIn(mInput, tip);
                 mInput.requestFocus();
             });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -352,7 +350,7 @@ public class ClaudedroidQuickAskActivity extends Activity implements Claudedroid
                 text.setLineSpacing(0, 1.15f);
                 text.setTextIsSelectable(true);
                 text.setMovementMethod(ClaudedroidFileLinks.TapMovement.get()); // after: selecting has its own
-                ClaudedroidFileLinks.show(this, mMarkwon, text, ClaudedroidChat.shortenPath(item.text.toString().trim()),
+                ClaudedroidFileLinks.show(this, mMarkwon, text, ClaudedroidToolText.shortenPath(item.text.toString().trim()),
                     mChat.getProject().getDirectory());
                 LinearLayout.LayoutParams params = wrap();
                 params.bottomMargin = dp(8);

@@ -61,7 +61,7 @@
         <a class="btn main" data-apk href="https://github.com/Tpskevin13/claudedroid/releases/latest"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg>下载 APK</a>
         <a class="btn" href="#install">安装方法</a>
       </div>
-      <p class="facts"><span data-latest>最新版本，来自 GitHub</span><br>免费开源，适用于 Android 8 及以上版本。非官方应用，并非由 Anthropic 开发。<br>应用界面目前只有英文和西班牙文，但你可以用中文和 Claude 聊天。</p>
+      <p class="facts"><span data-latest>最新版本，来自 GitHub</span><br>免费开源，适用于 Android 8 及以上版本。非官方应用，并非由 Anthropic 开发。<br>应用支持简体中文。</p>
       <p class="scan"><img src="../assets/qr.svg" alt="本页的二维码" width="96" height="96">正在用电脑？用手机扫描二维码，打开本页。</p>
     </div>
 
@@ -70,29 +70,29 @@
         <div class="screen">
           <div class="bar" aria-hidden="true">
             <svg class="icon"><use href="../assets/icons.svg#lines"/></svg>
-            <b>General <svg class="icon"><use href="../assets/icons.svg#down"/></svg></b>
+            <b>通用 <svg class="icon"><use href="../assets/icons.svg#down"/></svg></b>
             <span><svg class="icon"><use href="../assets/icons.svg#sliders"/></svg><svg class="icon"><use href="../assets/icons.svg#pencil"/></svg></span>
           </div>
           <div class="chat" aria-live="polite">
             <p class="me">做一个简单的网页，放一个会变色的按钮</p>
             <p class="tool"><i class="spin"></i><svg class="icon ok" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><svg class="icon bad" aria-hidden="true"><use href="../assets/icons.svg#cross"/></svg><b>Write</b> <span>~/color-button/index.html</span></p>
             <div class="ask">
-              <p>Claude wants to use Write</p>
+              <p>Claude 想使用 Write</p>
               <span>~/color-button/index.html</span>
               <div class="choice">
-                <button data-go="wait">Always allow</button>
-                <button class="no" data-go="no">Deny</button>
-                <button class="yes" data-go="wait">Allow</button>
+                <button data-go="wait">始终允许</button>
+                <button class="no" data-go="no">拒绝</button>
+                <button class="yes" data-go="wait">允许</button>
               </div>
-              <em class="yes-note">Allowed</em><em class="no-note">Denied</em>
+              <em class="yes-note">已允许</em><em class="no-note">已拒绝</em>
             </div>
             <p class="dots" aria-label="Claude 正在输入"><i></i><i></i><i></i></p>
             <p class="bot made">好了，网页上有一个按钮，每点一次就换一种颜色。点按文件即可查看：<button class="file" data-go="page">~/color-button/index.html</button></p>
             <p class="bot refused">好的，我没有创建任何文件。要不要换一种做法？</p>
           </div>
           <div class="box" aria-hidden="true">
-            Message Claude
-            <div><svg class="icon"><use href="../assets/icons.svg#plus"/></svg><small>Ask first <svg class="icon"><use href="../assets/icons.svg#down"/></svg></small><small>Opus <svg class="icon"><use href="../assets/icons.svg#down"/></svg></small><span class="send"><svg class="icon"><use href="../assets/icons.svg#up"/></svg></span></div>
+            给 Claude 发消息
+            <div><svg class="icon"><use href="../assets/icons.svg#plus"/></svg><small>先询问 <svg class="icon"><use href="../assets/icons.svg#down"/></svg></small><small>Opus <svg class="icon"><use href="../assets/icons.svg#down"/></svg></small><span class="send"><svg class="icon"><use href="../assets/icons.svg#up"/></svg></span></div>
           </div>
           <div class="page">
             <div class="bar"><button data-go="done" aria-label="返回聊天"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#back"/></svg></button><b>index.html</b></div>
@@ -100,18 +100,18 @@
           </div>
         </div>
       </div>
-      <p>这是演示：点按 Allow（允许）或 Deny（拒绝）。<button class="again" hidden>重新开始</button></p>
+      <p>这是演示：点按“允许”或“拒绝”。<button class="again" hidden>重新开始</button></p>
       <div class="themes" role="group" aria-label="应用主题">
-        <button data-theme="dark" aria-label="Dark" aria-pressed="false"></button>
-        <button data-theme="black" aria-label="Black" aria-pressed="false"></button>
-        <button data-theme="light" aria-label="Light" aria-pressed="false"></button>
-        <button data-theme="midnight" aria-label="Midnight" aria-pressed="false"></button>
-        <button data-theme="nebula" aria-label="Nebula" aria-pressed="false"></button>
-        <button data-theme="aurora" aria-label="Aurora" aria-pressed="false"></button>
-        <button data-theme="sunset" aria-label="Sunset" aria-pressed="true"></button>
-        <button data-theme="ocean" aria-label="Ocean" aria-pressed="false"></button>
+        <button data-theme="dark" aria-label="深色" aria-pressed="false"></button>
+        <button data-theme="black" aria-label="纯黑" aria-pressed="false"></button>
+        <button data-theme="light" aria-label="浅色" aria-pressed="false"></button>
+        <button data-theme="midnight" aria-label="午夜" aria-pressed="false"></button>
+        <button data-theme="nebula" aria-label="星云" aria-pressed="false"></button>
+        <button data-theme="aurora" aria-label="极光" aria-pressed="false"></button>
+        <button data-theme="sunset" aria-label="日落" aria-pressed="true"></button>
+        <button data-theme="ocean" aria-label="海洋" aria-pressed="false"></button>
       </div>
-      <p>应用自带这八个主题。当前：<b id="theme-name" aria-live="polite">Sunset</b></p>
+      <p>应用自带这八个主题。当前：<b id="theme-name" aria-live="polite">日落</b></p>
     </div>
   </div>
 
@@ -121,29 +121,29 @@
       <div class="what">
         <ul class="feats">
           <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#chat"/></svg><h3>用聊天代替敲命令</h3>
-            <p>打字、口述，或发送照片和文件。需要时，点一下就能打开完整的 Linux 终端。<a href="wiki.html#chat">聊天</a></p></li>
+            <p>打字、口述、免提对话，或发送照片和文件。需要时，点一下就能打开完整的 Linux 终端。<a href="wiki.html#chat">聊天</a></p></li>
           <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#shield"/></svg><h3>它能做什么，由你决定</h3>
             <p>Claude 会显示要运行的命令或要做的改动，等你答复。你还可以从自己的任意一条消息处撤销它的编辑。<a href="wiki.html#permissions">权限</a></p></li>
           <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#bell"/></svg><h3>让它在后台继续工作</h3>
             <p>熄屏后它也会继续。在通知或桌面小组件上就能回复、允许或停止。<a href="wiki.html#outside">应用之外</a></p></li>
           <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#folder"/></svg><h3>项目各自独立</h3>
-            <p>每个项目都有自己的文件夹和对话。Claude 制作的网页可以直接在应用内打开。<a href="wiki.html#projects">项目</a></p></li>
+            <p>每个项目都有自己的文件夹和对话。可以从模板或 GitHub 开始，在应用内编辑文件，并直接打开 Claude 制作的网页。<a href="wiki.html#projects">项目</a></p></li>
           <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#computer"/></svg><h3>在电脑上接着用</h3>
             <p>用私密链接在任意浏览器中打开同样的对话，或者让电脑上的 Claude 操作手机。<a href="wiki.html#devices">该用哪一种</a></p></li>
           <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#clock"/></svg><h3>安排定时任务</h3>
-            <p>Claude 在你设定的时间执行一次，或每天执行，并把结果发给你。<a href="wiki.html#tasks">定时任务</a></p></li>
+            <p>Claude 在你设定的时间执行，也可以在接通充电器、连接 Wi-Fi 或出现新文件时执行，并把结果发给你。<a href="wiki.html#tasks">定时任务</a></p></li>
           <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#hand"/></svg><h3>让它操作手机</h3>
             <p>在你提出要求时，它可以查看屏幕、点按、输入文字和打开应用。默认关闭，由你开启。<a href="wiki.html#phone">手机控制</a></p></li>
           <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#cloud"/></svg><h3>换手机，什么都不丢</h3>
             <p>登录 Google 后，你的账号、对话和项目每天会自动保存到你自己的 Google Drive（云端硬盘）。<a href="wiki.html#copies">备份</a></p></li>
           <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#branch"/></svg><h3>连接 GitHub 和其他工具</h3>
-            <p>Claude 可以克隆你的仓库、提交和推送代码，还能使用你添加的 MCP 服务器。<a href="wiki.html#mcp">MCP 与 GitHub</a></p></li>
+            <p>Claude 可以克隆你的仓库、提交和推送代码，你自己点几下按钮也可以。它还能使用你添加的 MCP 服务器。<a href="wiki.html#mcp">MCP 与 GitHub</a></p></li>
           <li><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#sliders"/></svg><h3>按你的习惯设置</h3>
-            <p>自定义配色、Claude 在每次对话中都会读取的个人资料，以及内存和 CPU 的用量上限。<a href="wiki.html#settings">个性化</a></p></li>
+            <p>自定义配色、Claude 在每次对话中都会读取的个人资料、每日用量提醒，以及内存和 CPU 的限制。<a href="wiki.html#settings">个性化</a></p></li>
         </ul>
         <div class="shots">
-          <figure><img src="../assets/screens/en-chat.webp" width="540" height="1118" loading="lazy" alt="截图：Claude 编写脚本，两次请求许可，然后显示结果。"><figcaption>真实对话：Claude 编写并运行一个脚本。Aurora 主题。</figcaption></figure>
-          <figure><img src="../assets/screens/en-permission.webp" width="540" height="1118" loading="lazy" alt="截图：Claude 想删除一个文件，应用显示 Always allow（始终允许）、Deny（拒绝）和 Allow（允许）。"><figcaption>删除文件之前，它会先询问。Light 主题。</figcaption></figure>
+          <figure><img src="../assets/screens/en-chat.webp" width="540" height="1118" loading="lazy" alt="截图：Claude 编写脚本，两次请求许可，然后显示结果。"><figcaption>真实对话：Claude 编写并运行一个脚本（截图为英文界面）。“极光”主题。</figcaption></figure>
+          <figure><img src="../assets/screens/en-permission.webp" width="540" height="1118" loading="lazy" alt="截图：Claude 想删除一个文件，应用显示 Always allow（始终允许）、Deny（拒绝）和 Allow（允许）。"><figcaption>删除文件之前，它会先询问（截图为英文界面）。“浅色”主题。</figcaption></figure>
         </div>
       </div>
     </div>
@@ -160,11 +160,11 @@
           <li><h3>打开文件并允许安装</h3>
             <p>Android 会询问一次是否允许浏览器安装应用：请开启<b>允许来自此来源的应用</b>。如果 Play 保护机制发出警告，点按<b>更多详情</b>，再点按<b>仍要安装</b>（有的手机显示为“仍然安装”）。对于不是来自 Play 商店的应用，它都会这样提示。</p></li>
           <li><h3>选择语言并安装 Claude Code</h3>
-            <p>应用界面可选英文或西班牙文。在你点按 <b>Install Claude Code</b>（安装 Claude Code）之前，不会下载任何内容。下载期间可以离开应用，完成后会有通知提醒你。</p></li>
+            <p>应用支持简体中文、英文和西班牙文。在你点按<b>安装 Claude Code</b> 之前，不会下载任何内容。下载期间可以离开应用，完成后会有通知提醒你。</p></li>
           <li><h3>登录 Claude</h3>
-            <p>可以使用 Claude 订阅、Anthropic Console 账号或 API 密钥。如果以前用过 Claudedroid，<b>Recover from Google Drive</b>（从 Google Drive 恢复）可以找回你保存的内容。</p></li>
+            <p>可以使用 Claude 订阅、Anthropic Console 账号或 API 密钥。如果以前用过 Claudedroid，<b>从 Google Drive 恢复</b>可以找回你保存的内容。</p></li>
           <li><h3>发送第一条消息</h3>
-            <p>Git、Python、Node.js 等工具是可选的，可以在初始设置时安装，也可以以后在 Settings（设置）中添加。</p></li>
+            <p>Git、Python、Node.js 等工具是可选的，可以在初始设置时安装，也可以以后在设置中添加。</p></li>
         </ol>
         <div class="panel" id="requirements">
           <h3>你需要准备</h3>
@@ -187,7 +187,7 @@
       <div class="split">
         <div class="points">
           <div><h3>先询问，再行动</h3>
-            <p>初始模式是 <b>Ask first</b>（先询问）：未经你同意，不会编辑文件，也不会运行命令。允许之前，请先看清命令内容。</p></div>
+            <p>初始模式是<b>先询问</b>：未经你同意，不会编辑文件，也不会运行命令。允许之前，请先看清命令内容。</p></div>
           <div><h3>它能访问什么，由你选择</h3>
             <p>文件访问、手机控制和 root 都是可选的。获得存储权限后，它可以访问你的照片和下载内容，所以只在需要时才授予。</p></div>
           <div><h3>你的数据不经过我们</h3>
@@ -219,7 +219,7 @@
   <section id="faq">
     <div class="wrap">
       <h2>问题与故障</h2>
-      <p class="lead">如果出了问题，先打开应用内的 <b>Settings → Diagnostics</b>（设置 → 诊断）：它会检查 Claude 所需的各项条件，并帮你修复。</p>
+      <p class="lead">如果出了问题，先打开应用内的<b>设置 → 诊断</b>：它会检查 Claude 所需的各项条件，并帮你修复。</p>
       <div class="faq">
         <div>
           <details><summary>这是 Anthropic 的官方应用吗？</summary><div>
@@ -235,11 +235,11 @@
           <details id="termux"><summary>可以保留已安装的 Termux 吗？</summary><div>
             <p>可以。它们是两个独立的应用，不共享任何内容。要在两者之间传文件，请在两边都使用 <code>~/storage/shared</code>。Termux:API 等 Termux 插件不能与 Claudedroid 一起使用。</p></div></details>
           <details id="update"><summary>如何更新？</summary><div>
-            <p>在 <b>Settings → About</b>（设置 → 关于）中点按新版本。应用会下载并校验，然后打开 Android 的安装程序。你的对话、登录信息和文件都会保留。Claude Code 每天检查一次自身的更新。</p></div></details>
+            <p>在<b>设置 → 关于</b>中点按新版本。应用会下载并校验，然后打开 Android 的安装程序。你的对话、登录信息和文件都会保留。Claude Code 每天检查一次自身的更新。</p></div></details>
         </div>
         <div id="troubleshooting">
           <details><summary>安装失败了</summary><div>
-            <p>检查网络连接，然后点按 <b>Try again</b>（重试），重试是安全的。要查看具体原因，打开终端并运行：</p>
+            <p>检查网络连接，然后点按<b>重试</b>，重试是安全的。要查看具体原因，打开终端并运行：</p>
             <pre>cat ~/.claudedroid/install.log</pre></div></details>
           <details><summary>一离开应用，Claude 就停了</summary><div>
             <p>这是 Android 在限制它。在手机的<b>设置 → 应用 → Claudedroid → 电池</b>中选择<b>无限制</b>。小米、三星、华为、荣耀等品牌还有自己的“休眠应用”名单：请把 Claudedroid 移出名单。</p></div></details>
@@ -252,7 +252,7 @@
           <details id="uninstall"><summary>如何卸载？</summary><div>
             <p>和其他应用一样卸载。应用内的所有内容都会删除，包括对话和登录信息。手机存储空间中的文件和 Google Drive 中的备份会保留。</p></div></details>
           <details><summary>这里没有我遇到的问题</summary><div>
-            <p>请查看<a href="wiki.html#troubleshooting">故障排除指南</a>。如果那里也没有，<b>Settings → Diagnostics → Report a problem</b>（设置 → 诊断 → 报告问题）会生成一份不含隐私数据的报告，供你在发送前查看。</p></div></details>
+            <p>请查看<a href="wiki.html#troubleshooting">故障排除指南</a>。如果那里也没有，<b>设置 → 诊断 → 报告问题</b>会生成一份不含隐私数据的报告，供你在发送前查看。</p></div></details>
         </div>
       </div>
     </div>

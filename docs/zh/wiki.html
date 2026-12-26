@@ -54,7 +54,7 @@
 <main class="wiki wrap">
   <header>
     <h1>Claudedroid Wiki</h1>
-    <p class="lead">应用的全部功能、安装方法，以及出问题时怎么办。分步指南在 <a href="https://github.com/Tpskevin13/claudedroid/wiki/首页">GitHub</a> 上。应用界面目前只有英文和西班牙文，所以本页保留按钮的英文名称，并附上中文说明。</p>
+    <p class="lead">应用的全部功能、安装方法，以及出问题时怎么办。分步指南在 <a href="https://github.com/Tpskevin13/claudedroid/wiki/首页">GitHub</a> 上。本页的按钮名称与应用的简体中文界面一致。</p>
   </header>
   <nav class="toc" id="index" aria-label="目录">
     <div><b>开始</b><a href="#about">简介</a><a href="#requirements">系统要求</a><a href="#install">安装</a><a href="#installed">安装内容</a></div>
@@ -89,11 +89,11 @@
       <ol class="steps">
         <li><h3>在手机上下载 APK</h3><div><p>打开<a href="https://github.com/Tpskevin13/claudedroid/releases/latest">最新版本</a>页面，下载 <code>claudedroid-vX.Y-arm64.apk</code>。要校验文件，请看<a href="./#security">如何校验 APK</a>。</p></div></li>
         <li><h3>安装</h3><div><p>打开下载的文件。第一次打开时，Android 会要求你允许从该应用（浏览器或文件管理器）安装：</p><ul><li>点按<b>设置</b>，开启<b>允许来自此来源的应用</b>，返回后点按<b>安装</b>。</li><li>如果 Google Play 保护机制提示应用未知，点按<b>更多详情 → 仍要安装</b>（有的手机显示为“仍然安装”）。APK 由公开的源代码构建，但没有在 Play 商店发布。</li><li>正在使用 v2.1 或更早版本？请先卸载：从 v2.2 起，应用使用自己的密钥签名，Android 不允许在旧版本上覆盖安装。卸载会删除你的对话、登录信息和 Claudedroid 主目录中的文件（共享存储空间中的项目会保留），所以请先复制想保留的内容。</li></ul></div></li>
-        <li><h3>选择语言</h3><div><p>英文或西班牙文（暂时没有中文）。以后可以在 Settings（设置）中更改。</p></div></li>
-        <li><h3>安装 Claude Code？</h3><div><p>在你选择 <b>Install Claude Code</b>（安装 Claude Code）之前，不会下载任何内容。进度条会显示当前步骤，下载时显示实际的 MB 数。你可以离开应用：安装会继续，完成后有通知提醒你。</p><p>你也可以选择 <b>Cancel the download</b>（取消下载）或 <b>Not now</b>（暂时不装），继续使用应用的其他部分：终端、工具和设置都能用。以后可以在聊天中再安装。</p></div></li>
-        <li><h3>选择主题</h3><div><p>可选 <b>Dark</b>（深色）、<b>Black</b>（纯黑，适合 OLED 屏幕）、<b>Light</b>（浅色）、<b>Midnight</b>（深蓝），或渐变主题：<b>Nebula</b>（星云，带星星）、<b>Aurora</b>（极光）、<b>Sunset</b>（日落）和 <b>Ocean</b>（海洋）。终端和 Claude Code 会使用同一主题。以后可以更改。</p></div></li>
-        <li><h3>登录 Claude</h3><div><p>任选一种，无需使用终端：</p><ul><li><b>Recover from Google Drive</b>（从 Google Drive 恢复）：如果以前用过 Claudedroid，并在 Drive 中保存过备份，所有内容都会恢复，包括你的账号。</li><li><b>Claude subscription</b>（Claude 订阅，Pro 或 Max，推荐）：登录页面会在浏览器中打开。允许访问后，登录通常会自动完成，并有通知带你返回应用。如果页面显示的是一串代码，点按 <b>Copy</b>（复制）后返回：应用会自动粘贴。</li><li><b>Anthropic Console</b>：步骤相同，使用你的 Console 账号（按用量消耗 API 额度）。</li><li><b>API key</b>（API 密钥）：粘贴你已有的密钥（以 <code>sk-ant-</code> 开头）。它只保存在应用内（如果开启了 Google Drive 备份，也会保存在备份中）。</li><li><b>No account: use from computer (MCP)</b>（无账号：从电脑使用）：适合只想<a href="#pc">从电脑</a>控制手机的情况。</li></ul><p>也可以跳过这一步，以后在 Settings → Account（设置 → 账号）中登录。</p></div></li>
-        <li><h3>安装工具（可选）</h3><div><p>这里列出能让 Claude 更好用的工具：Git、ripgrep、GitHub CLI、Python、Node.js、OpenSSH、jq、nano、Vim、tmux、C/C++、Rust 和 Go。勾选需要的，点按 <b>Install</b>（安装）；或点按 <b>Skip</b>（跳过），直接使用 Claude。以后随时可以从 Settings → Work → Tools（设置 → 工作 → 工具）回到这里。</p></div></li>
+        <li><h3>选择语言</h3><div><p>简体中文、英文或西班牙文。以后可以在“设置”中更改。</p></div></li>
+        <li><h3>安装 Claude Code？</h3><div><p>在你选择<b>安装 Claude Code</b> 之前，不会下载任何内容。进度条会显示当前步骤，下载时显示实际的 MB 数。你可以离开应用：安装会继续，完成后有通知提醒你。</p><p>你也可以选择<b>取消下载</b>或<b>暂不</b>，继续使用应用的其他部分：终端、工具和设置都能用。以后可以在聊天中再安装。</p></div></li>
+        <li><h3>选择主题</h3><div><p>可选<b>深色</b>、<b>纯黑</b>（适合 OLED 屏幕）、<b>浅色</b>、<b>午夜</b>（深蓝色），或渐变主题：<b>星云</b>（带星星）、<b>极光</b>、<b>日落</b>和<b>海洋</b>。终端和 Claude Code 会使用同一主题。以后可以更改。</p></div></li>
+        <li><h3>登录 Claude</h3><div><p>任选一种，无需使用终端：</p><ul><li><b>从 Google Drive 恢复</b>：如果以前用过 Claudedroid，并在 Drive 中保存过备份，所有内容都会恢复，包括你的账号。</li><li><b>Claude 订阅</b>（Pro 或 Max，推荐）：登录页面会在浏览器中打开。允许访问后，登录通常会自动完成，并有通知带你返回应用。如果页面显示的是一串代码，点按<b>复制</b>后返回：应用会自动粘贴。</li><li><b>Anthropic Console</b>：步骤相同，使用你的 Console 账号（按用量消耗 API 额度）。</li><li><b>API 密钥</b>：粘贴你已有的密钥（以 <code>sk-ant-</code> 开头）。它只保存在应用内（如果开启了 Google Drive 备份，也会保存在备份中）。</li><li><b>没有账号：从电脑使用（MCP）</b>：适合只想<a href="#pc">从电脑</a>控制手机的情况。</li></ul><p>也可以跳过这一步，以后在“设置 → 账号”中登录。</p></div></li>
+        <li><h3>安装工具（可选）</h3><div><p>这里列出能让 Claude 更好用的工具：Git、ripgrep、GitHub CLI、Python、Node.js、OpenSSH、jq、nano、Vim、tmux、C/C++、Rust 和 Go。勾选需要的，点按<b>安装</b>；或点按<b>跳过</b>，直接使用 Claude。以后随时可以从“设置 → 工作 → 工具”回到这里。</p></div></li>
         <li><h3>授予权限（可选）</h3><div><p>首次使用时，应用会请求：<b>存储权限</b>（你的文件会出现在 <code>~/storage</code> 中）、<b>麦克风</b>（语音模式）、<b>通知</b>（Android 13 及以上）和<b>不限制电池用量</b>（避免 Android 中断长时间的会话）。这些都是可选的；以后可以在手机的 设置 → 应用 → Claudedroid 中更改。</p></div></li>
       </ol>
     </section>
@@ -107,7 +107,7 @@
           <tr><td>glibc-runner, patchelf</td><td>在 Android 上运行 Claude Code 的官方 Linux 版本</td><td>是</td></tr>
           <tr><td>Claude Code</td><td>官方 Linux arm64 二进制文件，已核对校验和</td><td>是</td></tr>
           <tr><td>Claude Code 启动器</td><td>每天检查一次更新，并保留一个备用版本</td><td>是</td></tr>
-          <tr><td>开发工具（git、python、clang 等）</td><td>可选：在 Settings 中添加，或使用 <code>pkg install</code></td><td>否</td></tr>
+          <tr><td>开发工具（git、python、clang 等）</td><td>可选：在“设置”中添加，或使用 <code>pkg install</code></td><td>否</td></tr>
         </tbody>
       </table></div>
       <p>安装使用 <a href="https://github.com/ferrumclaudepilgrim/claude-code-android">claude-code-android</a> 的安装程序（Path A，原生方式），并固定在经过审核的版本。</p>
@@ -115,49 +115,53 @@
     <section id="chat">
       <h2>聊天</h2>
       <div class="cards">
-        <div class="card"><h3>聊天</h3><p>像在任何聊天应用中一样输入，支持自动更正和语音听写。Claude 工作时会显示三个点，回答会在气泡中逐步呈现。Claude 工作且输入框为空时，发送按钮会变成 <b>Stop</b>（停止）。长按你的消息可以编辑并重新发送。</p></div>
+        <div class="card"><h3>聊天</h3><p>像在任何聊天应用中一样输入，支持自动更正和语音听写。Claude 工作时会显示三个点，回答会在气泡中逐步呈现。Claude 工作且输入框为空时，发送按钮会变成<b>停止</b>。长按你的消息可以编辑并重新发送。</p></div>
         <div class="card"><h3>新对话</h3><p>点按右上角的铅笔图标；旧对话会保留在侧边菜单中。</p></div>
         <div class="card"><h3>常见问题</h3><p>当 Claude 用选项向你提问时，直接在聊天中点按答案即可。</p></div>
-        <div class="card"><h3>模型与思考强度</h3><p>模式旁边的按钮会打开与 Claude Code 中 <code>/model</code> 相同的列表：具体的模型版本（较旧的在 <b>More models</b>（更多模型）下），以及 Claude 的思考强度（effort）。</p></div>
+        <div class="card"><h3>模型与思考强度</h3><p>模式旁边的按钮会打开与 Claude Code 中 <code>/model</code> 相同的列表：具体的模型版本（较旧的在<b>更多模型</b>下），以及 Claude 的思考强度（effort）。</p></div>
         <div class="card"><h3>图片和文件</h3><p>点按输入框中的 <b>+</b>，发送用相机拍摄或图库中的照片，或不超过 30 MB 的文件（PDF、文本、代码）。发送前点按 X 可以移除。</p></div>
         <div class="card"><h3>语音</h3><p>点按输入框中的麦克风并说话：文字会随着你说话出现，按钮随声音跳动。再次点按即可停止。</p></div>
-        <div class="card"><h3>快捷命令</h3><p><b>+</b> → <b>Quick commands</b>（快捷命令），或在空的输入框中输入 <code>/</code>：Claude Code 的命令（<code>/compact</code>、<code>/usage</code> 等）和你保存的文本。</p></div>
+        <div class="card"><h3>免提模式</h3><p>长按麦克风，或点按 <b>+</b> → <b>免提模式</b>：你说话，Claude 朗读回答，然后继续聆听，不用碰手机。说“结束”即可退出。权限请求始终在屏幕上答复。</p></div>
+        <div class="card"><h3>快捷命令</h3><p><b>+</b> → <b>快捷命令</b>，或在空的输入框中输入 <code>/</code>：Claude Code 的命令（<code>/compact</code>、<code>/usage</code> 等）和你保存的文本。<b>保存的消息</b>可以留出每次填写的空白处：“检查 {文件}”。</p></div>
         <div class="card"><h3>工具做了什么</h3><p>点按工具所在的那一行，可以查看它做的改动（以红色和绿色显示）或命令的输出。</p></div>
-        <div class="card"><h3>复制与分享</h3><p>长按消息可以复制、分享或选取部分内容。在其他任何应用中，通过<b>分享 → Claudedroid</b> 可以把文字或图片发送到聊天中。</p></div>
-        <div class="card"><h3>朗读与导出</h3><p>长按回答并点按 <b>Read aloud</b>（朗读），用手机的语音收听；也可以设置为每个回答完成后自动朗读。还可以把对话导出为 Markdown 文件，分享到 WhatsApp、Drive 或电子邮件。</p></div>
+        <div class="card"><h3>复制与分享</h3><p>长按消息可以复制、分享或选取部分内容。在其他任何应用中，通过<b>分享 → Claudedroid</b> 可以把文字、图片或文件发送到聊天中，并可直接选择<b>总结</b>、<b>翻译</b>、<b>解释</b>或<b>保存到项目</b>。</p></div>
+        <div class="card"><h3>从这里另开对话</h3><p>长按某条消息 → <b>从这里另开对话</b>：复制到此处为止的对话，用来尝试别的做法。原来的对话保持不变。</p></div>
+        <div class="card"><h3>朗读与导出</h3><p>长按回答并点按<b>朗读</b>，用手机的语音收听；也可以设置为每个回答完成后自动朗读。还可以把对话导出为 Markdown 文件，分享到 WhatsApp、Drive 或电子邮件。</p></div>
         <div class="card"><h3>实时任务列表与思考过程</h3><p>Claude 计划的步骤会显示在输入框上方，并随着进度逐项勾选；它的思考过程显示在可展开的折叠区块中。</p></div>
-        <div class="card"><h3>上下文与订阅限额</h3><p>圆环显示对话已占用多少上下文。点按可查看详情、订阅的 5 小时限额和每周限额及其重置时间，以及 <b>Compact</b>（压缩）。接近上限时会出现提醒。</p></div>
-        <div class="card"><h3>侧边菜单</h3><p>点按左上角的菜单按钮，或从左边缘向右滑动：可以搜索对话（每条结果都会显示关键词所在的文字，点按即可跳转到那条消息），对话按 General 和各个项目分组。长按某个对话可以上移、下移、归档或删除；在 <b>More</b>（更多）中可以重命名或分享。已归档的对话在最上方。在这里还可以切换项目、打开项目文件、进入终端和 Settings。</p></div>
-        <div class="card"><h3>导览与灵感</h3><p>首次使用时，简短的导览会逐个高亮聊天界面的按钮并加以说明；可以在 Settings → About（设置 → 关于）中再次查看。空对话会给出建议消息，点一下即可发送。</p></div>
+        <div class="card"><h3>上下文与订阅限额</h3><p>圆环显示对话已占用多少上下文。点按可查看详情、订阅的 5 小时限额和每周限额及其重置时间，以及<b>压缩</b>。接近上限时会出现提醒。</p></div>
+        <div class="card"><h3>侧边菜单</h3><p>点按左上角的菜单按钮，或从左边缘向右滑动：可以搜索对话（每条结果都会显示关键词所在的文字，点按即可跳转到那条消息），对话按“通用”和各个项目分组。长按某个对话可以上移、下移、归档或删除；在<b>更多</b>中可以置顶、重命名、分享，或添加到主屏幕。已归档的对话在最上方。在这里还可以切换项目、打开项目文件、进入终端和设置。</p></div>
+        <div class="card"><h3>导览与灵感</h3><p>首次使用时，简短的导览会逐个高亮聊天界面的按钮并加以说明；可以在“设置 → 关于”中再次查看。空对话会给出建议消息，点一下即可发送。</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/聊天">分步指南</a></p>
     </section>
     <section id="permissions">
       <h2>权限</h2>
       <div class="cards">
-        <div class="card"><h3>权限</h3><p>当 Claude 想运行命令或编辑文件时，你会看到 <b>Allow</b>（允许）/ <b>Deny</b>（拒绝）。输入框中的模式按钮可以在 <b>Ask first</b>（先询问）、<b>Auto-edit</b>（自动编辑）和 <b>Plan</b>（计划）之间切换。在 Plan 模式下，先阅读计划，再点按 <b>Approve plan</b>（批准计划）。</p></div>
+        <div class="card"><h3>权限</h3><p>当 Claude 想运行命令或编辑文件时，你会看到<b>允许</b> / <b>拒绝</b>。输入框中的模式按钮可以在<b>先询问</b>、<b>自动编辑</b>和<b>计划</b>之间切换。在“计划”模式下，先阅读计划，再点按<b>批准计划</b>。</p></div>
         <div class="card"><h3>始终允许、子代理与后台</h3><p>权限请求中的第三个按钮，可以让 Claude 不再为同一命令重复询问。你还可以查看每个子代理在做什么、后台命令的输出，或停止它们。</p></div>
-        <div class="card"><h3>撤销更改</h3><p>长按你的某条消息 → <b>Undo changes from here</b>（从此处撤销更改）：Claude 编辑过的文件会恢复到该消息之前的状态。执行前会先列出涉及的文件。</p></div>
+        <div class="card"><h3>撤销更改</h3><p>长按你的某条消息 → <b>从此处撤销更改</b>：Claude 编辑过的文件会恢复到该消息之前的状态。执行前会先列出涉及的文件。</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/聊天#权限">分步指南</a></p>
     </section>
     <section id="outside">
       <h2>应用之外</h2>
       <div class="cards">
-        <div class="card"><h3>通知</h3><p>Claude 工作时可以离开应用：它回复时你会收到通知；它请求权限时，你可以直接在通知中选择 <b>Allow</b> 或 <b>Deny</b>。</p></div>
-        <div class="card"><h3>小组件与快捷设置图块</h3><p>跟随聊天的动态桌面小组件：自动轮换的建议、旋转的圆环和 Claude 正在做的事、<b>Allow</b> / <b>Deny</b>、<b>Stop</b>，以及最近的回复。<b>Ask</b>（提问）会在主屏幕上打开悬浮面板，无需打开应用，屏幕的其余部分保持清晰。快捷设置中还有 <b>New Claude chat</b>（新建 Claude 对话）图块。</p></div>
-        <div class="card"><h3>在任何应用中询问 Claude</h3><p>在任何应用中选中文字 → <b>Ask Claude</b>（询问 Claude），会打开引用了这段文字的悬浮面板。Claudedroid 还可以设为手机的数字助理应用（Settings → Chat）。</p></div>
+        <div class="card"><h3>通知</h3><p>Claude 工作时可以离开应用：它回复时你会收到通知；它请求权限时，你可以直接在通知中选择<b>允许</b>或<b>拒绝</b>。</p></div>
+        <div class="card"><h3>小组件与快捷设置图块</h3><p>跟随聊天的动态桌面小组件：自动轮换的建议、旋转的圆环和 Claude 正在做的事、<b>允许</b> / <b>拒绝</b>、<b>停止</b>，以及最近的回复。<b>提问</b>会在主屏幕上打开悬浮面板，无需打开应用，屏幕的其余部分保持清晰。快捷设置中还有<b>新建 Claude 对话</b>图块。</p></div>
+        <div class="card"><h3>在任何应用中询问 Claude</h3><p>在任何应用中选中文字 → <b>询问 Claude</b>，会打开引用了这段文字的悬浮面板。Claudedroid 还可以设为手机的数字助理应用（设置 → 聊天）。</p></div>
         <div class="card"><h3>长时间命令与文件</h3><p>Claude 留在后台运行的命令，在回答结束和熄屏后仍会继续，最长一天：可以实时查看输出，结束时会有通知。点按文件可以预览；Claude 回答时，你可以把下一条消息排入队列。</p></div>
-        <div class="card"><h3>快捷方式</h3><p>长按应用图标，可直接进入 <b>New chat</b>（新对话）、<b>Settings</b>（设置）和 <b>Terminal</b>（终端）。</p></div>
+        <div class="card"><h3>快捷方式</h3><p>长按应用图标，可直接进入<b>新对话</b>、<b>设置</b>和<b>终端</b>。对话或项目也可以有自己的图标：在侧边菜单中长按某个对话 → <b>更多 → 添加到主屏幕</b>。</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/聊天#应用之外">分步指南</a></p>
     </section>
     <section id="projects">
       <h2>项目与文件</h2>
       <div class="cards">
-        <div class="card"><h3>项目</h3><p>点按顶部的项目名称可以切换项目。每个项目是一个文件夹（新项目存放在手机存储空间的 <code>Claudedroid</code> 文件夹中，也可以添加任何其他文件夹），有自己的对话；Claude 在该文件夹中工作。</p></div>
-        <div class="card"><h3>项目文件</h3><p>通过 <b>Menu → Project files</b>（菜单 → 项目文件）搜索、打开和分享项目中的文件。</p></div>
-        <div class="card"><h3>查看网页</h3><p><b>Menu → View the web page</b>（菜单 → 查看网页）会在应用内打开 Claude 制作的网页、它启动的服务器或项目中的 <code>index.html</code>，还可以刷新或在浏览器中打开。</p></div>
+        <div class="card"><h3>项目</h3><p>点按顶部的项目名称可以切换项目。每个项目是一个文件夹（新项目存放在手机存储空间的 <code>Claudedroid</code> 文件夹中，也可以添加任何其他文件夹），有自己的对话；Claude 在该文件夹中工作。新项目可以带有网页、Python 脚本、Telegram 机器人或 API 的初始文件，也可以来自 GitHub 仓库。</p></div>
+        <div class="card"><h3>项目文件</h3><p>通过<b>菜单 → 项目文件</b>搜索、打开、编辑和分享项目中的文件。</p></div>
+        <div class="card"><h3>编辑器</h3><p>点按文件 → <b>编辑</b>：带有行号、代码着色、撤销和查找。<b>询问 Claude</b> 会把选中的行带到对话中。如果 Claude 更改了同一个文件，应用会询问保留哪个版本。</p></div>
+        <div class="card"><h3>Git</h3><p><b>会话面板 → Git</b>：查看更改、提交、推送、拉取、切换分支和查看历史记录，无需使用终端。还可以在 GitHub 上创建仓库。</p></div>
+        <div class="card"><h3>查看网页</h3><p><b>菜单 → 查看网页</b>会在应用内打开 Claude 制作的网页、它启动的服务器或项目中的 <code>index.html</code>，还可以刷新或在浏览器中打开。</p></div>
         <div class="card"><h3>Claudedroid 文件夹</h3><p>新项目、导出的对话和附件都保存在手机存储空间的 <code>Claudedroid</code> 文件夹中，任何文件管理器都能找到。</p></div>
         <div class="card"><h3>你的文件</h3><p>授予存储权限后，手机中的文件位于 <code>~/storage/shared</code>。</p></div>
       </div>
@@ -166,40 +170,41 @@
     <section id="devices">
       <h2>从电脑使用</h2>
       <div class="cards">
-        <div class="card"><h3>网页链接（Web link）</h3><p>可选：在会话面板中生成一个链接，通过免费的 Cloudflare 隧道，在电脑或任何地方的浏览器中打开你的对话。侧边栏中有你的项目和对话，支持完整的 Markdown、图片和文件、模式和模型、工具详情和通知，还可以作为应用安装。每次开启都会生成新的密钥；密钥错误次数过多时会自动停止；开启期间，会一直显示带有 Stop（停止）按钮的通知。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/网页链接">分步指南</a></p></div>
+        <div class="card"><h3>网页链接（Web link）</h3><p>可选：在会话面板中生成一个链接，通过免费的 Cloudflare 隧道，在电脑或任何地方的浏览器中打开你的对话。侧边栏中有你的项目和对话，支持完整的 Markdown、图片和文件、模式和模型、工具详情和通知，还可以作为应用安装。每次开启都会生成新的密钥；密钥错误次数过多时会自动停止；开启期间，会一直显示带有“停止”按钮的通知。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/网页链接">分步指南</a></p></div>
         <div class="card"><h3>Remote Control（远程控制）</h3><p>在手机上运行 Claude Code 的 Remote Control，然后从 claude.ai/code 或 Claude 应用中使用（需要 Pro 或 Max）。其中的对话也会显示在手机上该项目的对话列表中。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/使用-Remote-Control">分步指南</a></p></div>
-        <div class="card" id="pc"><h3>从电脑使用（MCP）</h3><p><b>Settings → Claude → Use from computer (MCP)</b>：用电脑上的 Claude（Claude Desktop、claude.ai、Claude Code 等）控制手机，手机上无需 Claude 账号。它可以使用终端、文件和屏幕，通过同一 Wi-Fi 或 https 链接连接。<b>Prompt for your AI</b>（给 AI 的提示词）会复制一条消息，让你的 AI 自行连接。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/从电脑使用">分步指南</a></p></div>
+        <div class="card" id="pc"><h3>从电脑使用（MCP）</h3><p><b>设置 → Claude → 从电脑使用（MCP）</b>：用电脑上的 Claude（Claude Desktop、claude.ai、Claude Code 等）控制手机，手机上无需 Claude 账号。它可以使用终端、文件和屏幕，通过同一 Wi-Fi 或 https 链接连接。<b>给 AI 的提示词</b>会复制一条消息，让你的 AI 自行连接。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/从电脑使用">分步指南</a></p></div>
       </div>
       <p>不确定？<a href="https://github.com/Tpskevin13/claudedroid/wiki/网页链接#我该用哪一种">我该用哪一种？</a></p>
     </section>
     <section id="tools">
       <h2>更多能力</h2>
       <div class="cards">
-        <div class="card" id="tasks"><h3>定时任务</h3><p>Settings → Work（设置 → 工作）：Claude 在你选定的时间每天或单次执行任务，并通过通知告诉你结果，结果也会保存为对话。由于没有人在场批准工具，它会使用新对话的模式。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/定时任务">分步指南</a></p></div>
-        <div class="card" id="phone"><h3>手机控制</h3><p>可选，默认关闭：在聊天的会话面板中开启后，Claude 可以按你的要求查看屏幕、点按、滑动、输入文字和打开应用。<b>Ask before each action</b>（每次操作前询问）默认开启；手机锁定时它什么都不做；开启期间，会一直显示带有 Stop（停止）按钮的通知。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/手机控制">分步指南</a></p></div>
+        <div class="card" id="tasks"><h3>定时任务</h3><p>设置 → 工作：Claude 自行完成任务，并通过通知告诉你结果，结果也会保存为对话。可以在设定的时间运行（一次或每天），也可以在接通充电器、手机连接 Wi-Fi 或文件夹中出现新文件时运行。由于没有人在场批准工具，它会使用新对话的模式。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/定时任务">分步指南</a></p></div>
+        <div class="card" id="phone"><h3>手机控制</h3><p>可选，默认关闭：在聊天的会话面板中开启后，Claude 可以按你的要求查看屏幕、点按、滑动、输入文字和打开应用。<b>每次操作前询问</b>默认开启；手机锁定时它什么都不做；开启期间，会一直显示带有“停止”按钮的通知。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/手机控制">分步指南</a></p></div>
         <div class="card" id="mcp"><h3>MCP 服务器与指令</h3><p>在会话面板中添加 MCP 服务器（地址和令牌），让 Claude 使用它们的工具；还可以编写项目的 <code>CLAUDE.md</code>。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/MCP-与-GitHub">分步指南</a></p></div>
-        <div class="card" id="github"><h3>GitHub 与快捷回复</h3><p>在 Settings → Account（设置 → 账号）中连接 GitHub，让 Claude 可以克隆和推送。Claude 回答后，可以直接在通知中回复；还可以保存你常发的消息。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/MCP-与-GitHub">分步指南</a></p></div>
+        <div class="card" id="github"><h3>GitHub 与快捷回复</h3><p>在“设置 → 账号”中连接 GitHub，让 Claude 可以克隆和推送，你也可以在 Git 界面中自己操作。Claude 回答后，可以直接在通知中回复；还可以保存你常发的消息。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/MCP-与-GitHub">分步指南</a></p></div>
         <div class="card" id="advanced"><h3>高级访问权限</h3><p>可选，默认关闭：Claude 可以运行系统命令，在已 root 的手机上使用 root 权限，或者通过 Shizuku 使用 adb 权限，无需 root。每条命令都会完整显示，并等待你确认。</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Root-与-Shizuku">分步指南</a></p></div>
       </div>
     </section>
     <section id="settings">
       <h2>设置</h2>
       <div class="cards">
-        <div class="card"><h3>设置</h3><p>入口在侧边菜单底部：Account（账号与退出登录）、Google Drive、Claude、Security（安全）、Appearance（外观）、Chat（聊天）、Work（工作：项目、工具、终端）、Storage（存储空间）、Advanced access（高级访问权限）、Diagnostics（诊断）和 About（关于）。</p></div>
-        <div class="card"><h3>Claude 设置与个人资料</h3><p>Settings → Claude：模型与思考强度、新对话的模式、Claude 在每次对话中都会读取的 <b>Your profile (.md)</b>（你的个人资料：你是谁、你的项目、你的手机），以及 Claude Code 的 <code>settings.json</code> 编辑器。</p></div>
-        <div class="card"><h3>自定义样式（Code injection）</h3><p>Settings → Appearance（外观）→ <b>Code injection</b>：通过样式文件 <code>~/.claudedroid/style.json</code> 更改应用的颜色、渐变、聊天气泡和背景图片。<b>Ask Claude</b>（询问 Claude）会根据你的描述写好它，你也可以自己编辑。应用只读取其中的数值，绝不会运行其中的代码。</p></div>
-        <div class="card"><h3>内存与 CPU 限制</h3><p>Settings → Work（工作）：<b>Recommended</b>（推荐）为 Claude Code 分配一半内存（最多 4 GB）并降低优先级，让手机保持流畅；<b>Saver</b>（节省）占用更少；也可以选择 <b>No limit</b>（不限制）。</p></div>
-        <div class="card"><h3>用量与选项</h3><p>在项目名称下方显示对话的 token 用量和费用、更改文字大小（Appearance）；按回车键发送、Claude 工作时保持屏幕常亮、完成时振动（Chat）；释放附件占用的空间（Storage）。</p></div>
-        <div class="card"><h3>锁定与隐私</h3><p>Settings → Security（安全）：用手机的指纹或 PIN 码锁定应用，这样别人拿到你的手机，也无法让 Claude 做事。此外还有：在最近使用的应用中隐藏屏幕内容、通知按钮、私密通知，以及删除所有对话。</p></div>
-        <div class="card"><h3>诊断与报告</h3><p>Settings → Diagnostics（诊断）会检查 Claude Code、你的账号、网络连接、电池、通知和存储空间，并在有问题的项目旁显示 <b>Fix</b>（修复）按钮。<b>Report a problem</b>（报告问题）会准备一份不含隐私数据的报告，供你在发送前查看。如果 Claude 在回答途中中断，应用会告诉你原因。</p></div>
+        <div class="card"><h3>设置</h3><p>入口在侧边菜单底部：账号（包括退出登录）、Google Drive、Claude、安全、外观、聊天、工作（项目、工具、终端）、存储空间、高级访问权限、诊断和关于。</p></div>
+        <div class="card"><h3>Claude 设置与个人资料</h3><p>设置 → Claude：模型与思考强度、新对话的模式、Claude 在每次对话中都会读取的<b>你的个人资料（.md）</b>（你是谁、你的项目、你的手机），以及 Claude Code 的 <code>settings.json</code> 编辑器。</p></div>
+        <div class="card"><h3>自定义样式（Code injection）</h3><p>设置 → 外观 → <b>自定义样式（Code injection）</b>：通过样式文件 <code>~/.claudedroid/style.json</code> 更改应用的颜色、渐变、聊天气泡和背景图片。<b>询问 Claude</b> 会根据你的描述写好它，你也可以自己编辑。应用只读取其中的数值，绝不会运行其中的代码。</p></div>
+        <div class="card"><h3>内存与 CPU 限制</h3><p>设置 → 工作：<b>推荐</b>为 Claude Code 分配一半内存（最多 4 GB）并降低优先级，让手机保持流畅；<b>节省</b>占用更少；也可以选择<b>不限制</b>。</p></div>
+        <div class="card"><h3>用量与选项</h3><p>在项目名称下方显示对话的 token 用量和费用、更改文字大小（外观）；按回车键发送、Claude 工作时保持屏幕常亮、完成时振动（聊天）；释放附件占用的空间（存储空间）。</p></div>
+        <div class="card"><h3>每日用量</h3><p>设置 → 工作 → <b>用量</b>：用图表显示每天和每个项目的 token 用量与估算费用。<b>每日上限</b>会在某一天超过上限时提醒你，Claude 不会停止。</p></div>
+        <div class="card"><h3>锁定与隐私</h3><p>设置 → 安全：用手机的指纹或 PIN 码锁定应用，这样别人拿到你的手机，也无法让 Claude 做事。此外还有：在最近使用的应用中隐藏屏幕内容、通知按钮、私密通知，以及删除所有对话。</p></div>
+        <div class="card"><h3>诊断与报告</h3><p>设置 → 诊断会检查 Claude Code、你的账号、网络连接、电池、通知和存储空间，并在有问题的项目旁显示<b>修复</b>按钮。<b>报告问题</b>会准备一份不含隐私数据的报告，供你在发送前查看。如果 Claude 在回答途中中断，应用会告诉你原因。</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/个性化">分步指南</a></p>
     </section>
     <section id="copies">
       <h2>备份</h2>
       <div class="cards">
-        <div class="card"><h3>Google Drive</h3><p>Settings → Google Drive：登录后，你的账号、对话、项目和设置每天会保存到你自己的 Drive。换新手机时，<b>Recover from Google Drive</b>（从 Google Drive 恢复）可以全部找回。应用看不到你的其他文件，你还可以用密码加密备份。</p></div>
-        <div class="card"><h3>.zip 备份</h3><p>Settings → Storage（存储空间）：把对话、项目列表、个人资料和设置保存为 .zip（可选择包含项目文件），并在本机或另一部手机上恢复。其中绝不包含登录信息、密钥、MCP 服务器和应用锁。.zip 未加密。</p></div>
+        <div class="card"><h3>Google Drive</h3><p>设置 → Google Drive：登录后，你的账号、对话、项目和设置每天会保存到你自己的 Drive。换新手机时，<b>从 Google Drive 恢复</b>可以全部找回。应用看不到你的其他文件。备份中有你账号的密钥，请为备份设置密码。</p></div>
+        <div class="card"><h3>.zip 备份</h3><p>设置 → 存储空间：把对话、项目列表、个人资料和设置保存为 .zip（可选择包含项目文件），并在本机或另一部手机上恢复。其中绝不包含登录信息、密钥、MCP 服务器和应用锁。.zip 未加密。</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/备份">分步指南</a></p>
     </section>
@@ -221,8 +226,8 @@
       <h2>更新</h2>
       <p>需要更新的有两部分，它们各自独立。</p>
       <div class="cards">
-        <div class="card"><h3>Claude Code</h3><p>会自动更新：启动器每天检查一次。要立即更新，在 Settings → About（设置 → 关于）中点按 <b>Claude Code version</b>（Claude Code 版本），或运行 <code>claude --update-now</code>。</p></div>
-        <div class="card"><h3>Claudedroid 应用</h3><p>有新版本时，Settings → About 会提示：点按它，再点按 <b>Update</b>（更新）。Claudedroid 会下载 APK，与 GitHub 的 SHA-256 核对，然后打开 Android 的安装程序。你的登录信息、对话和文件都会保留。也可以在那里开启 <b>Automatic update</b>（自动更新，默认关闭）：它每 12 小时在 Wi-Fi 下检查一次，下载新版本并通知你；安装时 Android 仍会请你确认。</p></div>
+        <div class="card"><h3>Claude Code</h3><p>会自动更新：启动器每天检查一次。要立即更新，在“设置 → 关于”中点按 <b>Claude Code 版本</b>，或运行 <code>claude --update-now</code>。</p></div>
+        <div class="card"><h3>Claudedroid 应用</h3><p>有新版本时，“设置 → 关于”会提示：点按它，再点按<b>更新</b>。Claudedroid 会下载 APK，与 GitHub 的 SHA-256 核对，然后打开 Android 的安装程序。你的登录信息、对话和文件都会保留。也可以在那里开启<b>自动更新</b>（默认关闭）：它每 12 小时在 Wi-Fi 下检查一次，下载新版本并通知你；安装时 Android 仍会请你确认。</p></div>
       </div>
     </section>
     <section id="termux">
@@ -233,9 +238,9 @@
     </section>
     <section id="troubleshooting">
       <h2>故障排除</h2>
-      <p>大多数问题与网络或电池有关。先打开应用内的 <b>Settings → Diagnostics</b>（设置 → 诊断）：它会检查 Claude 所需的各项条件，并帮你修复。</p>
+      <p>大多数问题与网络或电池有关。先打开应用内的<b>设置 → 诊断</b>：它会检查 Claude 所需的各项条件，并帮你修复。</p>
       <div class="faq">
-        <details><summary>安装失败了</summary><div><p>检查网络连接，然后点按 <b>Try again</b>（重试；在安装界面或通知中）。重试是安全的：它会尽可能从中断处继续。你也可以点按 <b>Continue without installing</b>（不安装，继续），以后再从聊天中安装。</p><p>要查看具体原因，从侧边菜单打开终端并运行：</p><div class="code"><pre id="cmd-log">cat ~/.claudedroid/install.log</pre><button class="copy" data-copy="cmd-log" data-done="已复制">复制</button></div></div></details>
+        <details><summary>安装失败了</summary><div><p>检查网络连接，然后点按<b>重试</b>（在安装界面或通知中）。重试是安全的：它会尽可能从中断处继续。你也可以点按<b>不安装，继续</b>，以后再从聊天中安装。</p><p>要查看具体原因，从侧边菜单打开终端并运行：</p><div class="code"><pre id="cmd-log">cat ~/.claudedroid/install.log</pre><button class="copy" data-copy="cmd-log" data-done="已复制">复制</button></div></div></details>
         <details><summary>进度条停在同一百分比</summary><div><p>有些步骤（更新软件包、安装组件）不提供详细进度，所以进度条在那里走得很慢。网速较慢时，下载 Claude Code 可能需要一段时间；计数器显示实际已下载的 MB 数。如果超过 15 分钟没有任何变化，请检查网络连接并重新打开应用。</p></div></details>
         <details><summary>提示“aarch64 only”</summary><div><p>你的手机（或其 Android 系统）是 32 位的。Claude Code 不支持 32 位 ARM，所以 Claudedroid 无法在上面运行。</p></div></details>
         <details><summary>应用打开后立即关闭</summary><div><p>这通常表示 proot 无法在你的设备上启动。请<a href="https://github.com/Tpskevin13/claudedroid/issues/new">提交 issue</a>，并注明手机型号和 Android 版本。</p></div></details>
@@ -272,7 +277,7 @@
         <details><summary>离线能用吗？</summary><div><p>终端可以，聊天不行：Claude Code 需要与 Anthropic 的服务器通信。</p></div></details>
         <details><summary>为什么 APK 将近 40 MB？</summary><div><p>它包含 Termux 基础系统（shell、软件包管理器、核心工具），首次启动时无需再下载。</p></div></details>
         <details><summary>可以使用 Termux:API 或 Termux:Widget 等 Termux 插件吗？</summary><div><p>不能与 Claudedroid 一起使用：这些插件绑定了 Termux 的应用 ID 和签名。它们仍可与 Termux 本身正常使用。</p></div></details>
-        <details><summary>Play 商店或 F-Droid 上有吗？</summary><div><p>目前没有。请只从 <a href="https://github.com/Tpskevin13/claudedroid/releases">GitHub Releases</a> 下载；应用可以从那里自行更新（Settings → About）。</p></div></details>
+        <details><summary>Play 商店或 F-Droid 上有吗？</summary><div><p>目前没有。请只从 <a href="https://github.com/Tpskevin13/claudedroid/releases">GitHub Releases</a> 下载；应用可以从那里自行更新（设置 → 关于）。</p></div></details>
       </div>
     </section>
     <section id="build">

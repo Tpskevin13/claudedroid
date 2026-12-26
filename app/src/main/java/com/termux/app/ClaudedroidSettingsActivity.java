@@ -135,10 +135,10 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     private String modelSummary(ClaudedroidChat chat) {
-        String effort = chat.getEffort();
-        String name = chat.getModelName();
+        String effort = ClaudedroidModels.getEffort(this);
+        String name = ClaudedroidModels.getChosenName(this);
         if (name.isEmpty()) name = getString(R.string.claudedroid_model_default);
-        return name + (effort.isEmpty() || !chat.getEffortLevels().contains(effort) ? "" : " · " + effortName(effort));
+        return name + (effort.isEmpty() || !ClaudedroidModels.getEffortLevels(this).contains(effort) ? "" : " · " + effortName(effort));
     }
 
     private String effortName(String level) {
@@ -163,10 +163,10 @@ public class ClaudedroidSettingsActivity extends Activity {
     /** The same models and efforts as the chat's model button. */
     private void chooseModel(TextView status) {
         ClaudedroidChat chat = ClaudedroidChat.get(this);
-        String current = chat.getModel();
+        String current = ClaudedroidModels.getChosen(this);
         ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_claude_model));
         boolean more = false;
-        for (ClaudedroidChat.Model model : chat.getModels()) {
+        for (ClaudedroidModels.Model model : ClaudedroidModels.list()) {
             if (model.more && !more) {
                 more = true;
                 sheet.note(getString(R.string.claudedroid_model_more));
@@ -178,9 +178,9 @@ public class ClaudedroidSettingsActivity extends Activity {
                 status.setText(modelSummary(chat));
             });
         }
-        java.util.List<String> levels = chat.getEffortLevels();
+        java.util.List<String> levels = ClaudedroidModels.getEffortLevels(this);
         if (!levels.isEmpty()) {
-            String effort = chat.getEffort();
+            String effort = ClaudedroidModels.getEffort(this);
             sheet.note(getString(R.string.claudedroid_effort_title));
             sheet.option(getString(R.string.claudedroid_effort_auto), getString(R.string.claudedroid_effort_auto_text), effort.isEmpty(), () -> {
                 chat.setEffort("");
@@ -192,7 +192,7 @@ public class ClaudedroidSettingsActivity extends Activity {
                     status.setText(modelSummary(chat));
                 });
         }
-        if (!chat.hasModelList()) {
+        if (!ClaudedroidModels.isKnown()) {
             sheet.note(getString(R.string.claudedroid_model_loading));
             chat.loadModels();
         } else {
@@ -333,7 +333,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         section(0);
         row(R.drawable.claudedroid_ic_theme, getString(R.string.claudedroid_menu_theme), getString(ClaudedroidTheme.nameOf(mTheme)),
             v -> openStep(ClaudedroidSetupActivity.STEP_THEME));
-        row(R.drawable.claudedroid_ic_language, getString(R.string.claudedroid_settings_language), getString(ClaudedroidLocale.nameOf(mLanguage)),
+        row(R.drawable.claudedroid_ic_language, getString(R.string.claudedroid_settings_language), ClaudedroidLocale.nameOf(mLanguage),
             v -> chooseLanguage());
         View textSize = row(R.drawable.claudedroid_ic_text_size, getString(R.string.claudedroid_options_text_size),
             textSizeName(ClaudedroidOptions.getTextSize(this)), null);
@@ -374,7 +374,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     private void buildWork() {
         section(0);
         ClaudedroidProjects.Project project = ClaudedroidProjects.current(this);
-        row(R.drawable.claudedroid_ic_folder, getString(R.string.claudedroid_project_title), project.name + "  ·  " + ClaudedroidChat.shortenPath(project.path),
+        row(R.drawable.claudedroid_ic_folder, getString(R.string.claudedroid_project_title), project.name + "  ·  " + ClaudedroidToolText.shortenPath(project.path),
             v -> ClaudedroidProjects.showPicker(this, chosen -> {
                 if (chosen.id.equals(ClaudedroidChat.get(this).getProject().id)) return;
                 ClaudedroidChatActivity.confirmTasksEnd(this, () -> {
@@ -386,7 +386,9 @@ public class ClaudedroidSettingsActivity extends Activity {
             ClaudedroidLimits.describe(this, ClaudedroidLimits.get(this)), null);
         setClick(limits, v -> chooseLimits(limits.findViewWithTag("text")));
         View schedule = row(R.drawable.claudedroid_ic_calendar, getString(R.string.claudedroid_schedule_title), scheduleStatus(), null);
-        setClick(schedule, v -> ClaudedroidSchedule.show(this, () -> ((TextView) schedule.findViewWithTag("text")).setText(scheduleStatus())));
+        setClick(schedule, v -> ClaudedroidScheduleSheet.show(this, () -> ((TextView) schedule.findViewWithTag("text")).setText(scheduleStatus())));
+        row(R.drawable.claudedroid_ic_usage, getString(R.string.claudedroid_usage_title), getString(R.string.claudedroid_usage_settings_text),
+            v -> ClaudedroidUsageActivity.open(this));
         row(R.drawable.claudedroid_ic_tools, getString(R.string.claudedroid_menu_tools), getString(R.string.claudedroid_settings_tools_text),
             v -> openStep(ClaudedroidSetupActivity.STEP_TOOLS));
         row(R.drawable.claudedroid_ic_terminal, getString(R.string.claudedroid_menu_terminal), getString(R.string.claudedroid_settings_terminal_text),
@@ -999,12 +1001,10 @@ public class ClaudedroidSettingsActivity extends Activity {
     // ---------------------------------------------------------------- appearance
 
     private void chooseLanguage() {
-        new ClaudedroidSheet(this, getString(R.string.claudedroid_settings_language))
-            .option(getString(R.string.claudedroid_language_english), null, ClaudedroidLocale.ENGLISH.equals(mLanguage),
-                () -> setLanguage(ClaudedroidLocale.ENGLISH))
-            .option(getString(R.string.claudedroid_language_spanish), null, ClaudedroidLocale.SPANISH.equals(mLanguage),
-                () -> setLanguage(ClaudedroidLocale.SPANISH))
-            .show();
+        ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_settings_language));
+        for (String language : ClaudedroidLocale.ALL)
+            sheet.option(ClaudedroidLocale.nameOf(language), null, language.equals(mLanguage), () -> setLanguage(language));
+        sheet.show();
     }
 
     private void setLanguage(String language) {

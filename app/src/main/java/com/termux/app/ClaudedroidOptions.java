@@ -13,6 +13,7 @@ final class ClaudedroidOptions {
     private static final String KEY_KEEP_SCREEN_ON = "keep_screen_on";
     private static final String KEY_VIBRATE = "vibrate";
     private static final String KEY_SPEAK = "speak";
+    private static final String KEY_WRAP_LINES = "wrap_lines";
 
     /** Message text in sp: small, normal, large. */
     static final int[] TEXT_SIZES = {14, 16, 18};
@@ -75,6 +76,15 @@ final class ClaudedroidOptions {
     static void setSpeak(Context context, boolean on) {
         prefs(context).edit().putBoolean(KEY_SPEAK, on).apply();
         if (!on) ClaudedroidSpeech.stop();
+    }
+
+    /** The file editor: a long line goes on below, or sideways. */
+    static boolean isWrapLines(Context context) {
+        return prefs(context).getBoolean(KEY_WRAP_LINES, true);
+    }
+
+    static void setWrapLines(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_WRAP_LINES, on).apply();
     }
 
     /** Changes that need the chat screen built again (text size, the keyboard's Enter key). */

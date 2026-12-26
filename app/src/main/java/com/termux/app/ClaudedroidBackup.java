@@ -61,7 +61,7 @@ final class ClaudedroidBackup {
     /** Files and folders of the home folder that are saved. */
     private static final String[] HOME_FILES = {
         ".claudedroid/chat.json", ".claudedroid/projects.json", ".claudedroid/profile.md", ".claude/CLAUDE.md",
-        ClaudedroidStyle.FILE, ClaudedroidBackup.SCHEDULES};
+        ClaudedroidStyle.FILE, ClaudedroidBackup.SCHEDULES, ClaudedroidUsage.FILE};
     private static final String[] HOME_FOLDERS = {
         ".claudedroid/chats/", ".claudedroid/history/", ".claudedroid/attachments/"};
     /** In the zip: the attachments that are in the phone's storage (see ClaudedroidImages). */
@@ -220,7 +220,7 @@ final class ClaudedroidBackup {
         private final String prefs;
 
         private Content(Context context, boolean projectFiles, long maxFile, String[][]... prefs) throws JSONException {
-            ClaudedroidChat.flush();
+            ClaudedroidChats.flush();
             this.maxFile = maxFile;
             list = ClaudedroidProjects.list(context);
             chats = countChats(home());

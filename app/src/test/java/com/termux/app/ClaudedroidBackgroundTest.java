@@ -140,7 +140,7 @@ public class ClaudedroidBackgroundTest {
     public void longInputsStayJson() throws Exception {
         StringBuilder content = new StringBuilder();
         for (int i = 0; i < 5000; i++) content.append("line \"").append(i).append("\"\n");
-        JSONObject kept = new JSONObject(ClaudedroidChat.limitInput(new JSONObject().put("file_path", "/a/b.txt").put("content", content.toString())));
+        JSONObject kept = new JSONObject(ClaudedroidToolText.limitInput(new JSONObject().put("file_path", "/a/b.txt").put("content", content.toString())));
         assertEquals("/a/b.txt", kept.getString("file_path"));
         assertTrue(kept.getString("content").length() < 9000);
     }

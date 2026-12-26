@@ -113,7 +113,7 @@ final class ClaudedroidRemote {
             + ClaudedroidLimits.wrap(app, "script -qfec \"$cmd\" ~/.claudedroid/remote.log");
         sUrl = null;
         sError = null;
-        sFolder = ClaudedroidChat.shortenPath(project.path);
+        sFolder = ClaudedroidToolText.shortenPath(project.path);
         sProjectId = project.id;
         sDirectory = directory;
         int generation = ++sGeneration;

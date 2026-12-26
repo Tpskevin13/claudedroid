@@ -196,7 +196,7 @@ public final class ClaudedroidWidget extends AppWidgetProvider {
         views.removeAllViews(R.id.claudedroid_widget_tips);
         List<String[]> tips = new ArrayList<>();
         tips.add(new String[]{project, s(context, R.string.claudedroid_widget_hint), null});
-        List<String> phrases = chat.getPhrases();
+        List<String> phrases = ClaudedroidSnippets.list(context);
         for (int i = 0; i < phrases.size() && i < MAX_PHRASES; i++)
             tips.add(new String[]{s(context, R.string.claudedroid_widget_tip_phrase), phrases.get(i), phrases.get(i)});
         for (String tip : context.getResources().getStringArray(R.array.claudedroid_widget_tips))

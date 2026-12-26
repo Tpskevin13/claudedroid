@@ -1,0 +1,7 @@
+- La app ahora también está en chino simplificado.
+- Manos libres: hablás, Claude contesta en voz alta y vuelve a escuchar.
+- Proyectos desde una plantilla o desde GitHub, editor de archivos y pantalla de Git.
+- Tareas programadas que esperan el cargador, el wifi o un archivo nuevo.
+- Fijá un chat, copialo desde cualquier mensaje o ponelo en la pantalla de inicio.
+- Uso por día y por proyecto, con un límite que te avisa.
+- Compartí un texto o archivo para resumirlo o traducirlo.

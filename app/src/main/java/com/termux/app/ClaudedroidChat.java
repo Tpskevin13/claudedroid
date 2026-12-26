@@ -8,7 +8,6 @@ import android.text.TextUtils;
 import androidx.annotation.Nullable;
 
 import com.termux.shared.logger.Logger;
-import com.termux.shared.termux.TermuxConstants;
 import com.termux.shared.termux.shell.ClaudedroidProot;
 
 import org.json.JSONArray;
@@ -85,7 +84,10 @@ final class ClaudedroidChat {
         String toolInput;
         String output;
         boolean toolError;
-        /** USER: the message's uuid, to undo the file changes made after it (rewind_files). */
+        /**
+         * The message's uuid in Claude Code's session. USER: to undo the file changes made after it
+         * (rewind_files). USER and ASSISTANT: where a copy of the chat ends.
+         */
         String uuid;
         /** PERMISSION: the rules Claude Code offers for "Always allow", or null. */
         JSONArray suggestions;
@@ -187,24 +189,6 @@ final class ClaudedroidChat {
         }
     }
 
-    /** A model Claude Code offers (the same list as /model in the terminal). */
-    static final class Model {
-        /** What to pass to --model / set_model: "default", "opus", "claude-opus-5"... */
-        final String value;
-        /** "Opus 5.5", "Default (recommended)"... */
-        final String name;
-        final String description;
-        /** Older models, shown under "More models". */
-        final boolean more;
-
-        Model(String value, String name, String description, boolean more) {
-            this.value = value;
-            this.name = name;
-            this.description = description;
-            this.more = more;
-        }
-    }
-
     /** Fields of a tool's input that say nothing about what it will do. */
     private static final List<String> SMALL_FIELDS = java.util.Arrays.asList("description", "timeout", "run_in_background",
         "offset", "limit", "replace_all", "output_mode");
@@ -217,14 +201,8 @@ final class ClaudedroidChat {
     /** Permission modes, in the order the mode button cycles through them (like Shift+Tab). */
     static final String[] MODES = {"default", "acceptEdits", "plan"};
 
-    /** Until Claude Code has sent its list: the aliases every version knows. */
-    private static final String[][] FALLBACK_MODELS = {
-        {"default", "Default"}, {"opus", "Opus"}, {"sonnet", "Sonnet"}, {"haiku", "Haiku"}};
-
     private static final String LOG_TAG = "ClaudedroidChat";
     private static final int MAX_SAVED_ITEMS = 1000;
-    /** Tool input and output kept in the saved chat (the detail view), per tool call. */
-    private static final int MAX_SAVED_DETAIL = 8000;
     /** Only the last tools keep it when the chat is saved: the earlier ones, just their line. */
     private static final int MAX_SAVED_TOOLS = 100;
     /** While Claude answers the chat is saved this often: Android can close the app at any time. */
@@ -233,19 +211,10 @@ final class ClaudedroidChat {
     private static final long STOP_TIMEOUT_MS = 10_000;
     /** Earlier chats kept per project. */
     private static final int MAX_HISTORY = 50;
-    private static final String PREFS = "claudedroid";
-    private static final String KEY_MODEL = "model";
-    private static final String KEY_EFFORT = "effort";
+    static final String PREFS = "claudedroid";
     private static final String KEY_DEFAULT_MODE = "default_mode";
-    private static final String KEY_PHRASES = "phrases";
 
     private static volatile ClaudedroidChat sInstance;
-
-    /**
-     * Writes the chats' files off the main thread, in order. Whatever reads or deletes those files
-     * calls {@link #flush} first.
-     */
-    private static final ExecutorService sSaver = Executors.newSingleThreadExecutor();
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     /** Writes to claude's stdin off the main thread, in order. */
@@ -299,6 +268,15 @@ final class ClaudedroidChat {
     private long mOrder;
     /** The open chat is one of the archived ones: it goes back with them, unless a message is sent in it. */
     private boolean mArchived;
+    /** Always on top of the side menu. */
+    private boolean mPinned;
+    /** See {@link ClaudedroidChats.Saved#shortcut}. */
+    @Nullable private String mShortcut;
+    /**
+     * The chat is a copy of another one up to this message (its uuid, or "" for all of them): until
+     * Claude Code gives the copy a session of its own, mSessionId is the other chat's.
+     */
+    @Nullable private String mForkAt;
     /** Index of the first item of the current turn, to find its reply for the notification. */
     private int mTurnStart;
     /** Id of the "initialize" request: its answer has the list of models. */
@@ -376,6 +354,9 @@ final class ClaudedroidChat {
         mDate = 0;
         mOrder = 0;
         mArchived = false;
+        mPinned = false;
+        mShortcut = null;
+        mForkAt = null;
         mMode = defaultModeIndex();
         resetStatus();
     }
@@ -397,7 +378,7 @@ final class ClaudedroidChat {
         if (chat == null) return;
         chat.stopProcess();
         chat.forget();
-        chat.mModelList = null;
+        ClaudedroidModels.forget();
         chat.mProject = ClaudedroidProjects.current(context);
         ClaudedroidProjects.writeCurrentDir(chat.mProject);
         chat.load();
@@ -440,153 +421,20 @@ final class ClaudedroidChat {
     }
     String getMode() { return MODES[mMode]; }
 
-    /** The chosen model ("default", "opus", "claude-opus-5"...), the same for every project. */
-    String getModel() {
-        String model = mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_MODEL, "");
-        return model.isEmpty() ? "default" : model;
-    }
-
-    private static File getModelsFile() {
-        return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/models.json");
-    }
-
-    /** The models' file, read once: it changes only when Claude Code sends another list. */
-    @Nullable private JSONArray mModelList;
-
-    private JSONArray modelList() {
-        if (mModelList == null) {
-            try {
-                mModelList = new JSONArray(ClaudedroidTheme.readFile(getModelsFile()));
-            } catch (JSONException e) {
-                mModelList = new JSONArray();
-            }
-        }
-        return mModelList;
-    }
-
-    /** The models Claude Code offers (saved from its last start), or the basic aliases. */
-    List<Model> getModels() {
-        List<Model> models = new ArrayList<>();
-        JSONArray array = modelList();
-        for (int i = 0; i < array.length(); i++) {
-            JSONObject model = array.optJSONObject(i);
-            String value = model == null ? "" : model.optString("value");
-            if (value.isEmpty()) continue;
-            models.add(new Model(value, model.optString("displayName", value),
-                model.optString("description"), model.optBoolean("overflow")));
-        }
-        if (models.isEmpty())
-            for (String[] model : FALLBACK_MODELS) models.add(new Model(model[0], model[1], "", false));
-        return models;
-    }
-
-    boolean hasModelList() {
-        return getModelsFile().length() > 0;
-    }
-
-    /** The chosen model's name ("Opus 5.5"); "Default" shows the model it stands for. */
-    String getModelName() {
-        String chosen = getModel();
-        for (Model model : getModels())
-            if (model.value.equals(chosen)) {
-                if (!"default".equals(chosen)) return model.name;
-                // "Opus 5.5 · For complex work…": the name is before the dot.
-                int dot = model.description.indexOf(" · ");
-                return dot > 0 ? model.description.substring(0, dot) : model.name;
-            }
-        return chosen.isEmpty() ? chosen : Character.toUpperCase(chosen.charAt(0)) + chosen.substring(1);
-    }
-
     /**
      * Starts Claude Code without a message when the list of models is not known yet: its
      * first answer (to "initialize") has it. No message is sent, so it costs nothing.
      */
     void loadModels() {
-        if (ClaudedroidInstaller.isInstalled() && mProcess == null && !mBusy && (!hasModelList() || !getCommandsFile().isFile())) startProcess();
-    }
-
-    /** The chosen effort ("low"... "max"), or "" for the model's default. */
-    String getEffort() {
-        return mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_EFFORT, "");
-    }
-
-    /** The effort levels of the chosen model, as Claude Code lists them (empty: it has none). */
-    List<String> getEffortLevels() {
-        List<String> levels = new ArrayList<>();
-        JSONArray array = modelList();
-        String chosen = getModel();
-        for (int i = 0; i < array.length(); i++) {
-            JSONObject model = array.optJSONObject(i);
-            if (model == null || !chosen.equals(model.optString("value")) || !model.optBoolean("supportsEffort")) continue;
-            JSONArray supported = model.optJSONArray("supportedEffortLevels");
-            for (int j = 0; supported != null && j < supported.length(); j++) levels.add(supported.optString(j));
-        }
-        return levels;
+        if (ClaudedroidInstaller.isInstalled() && mProcess == null && !mBusy && (!ClaudedroidModels.isKnown() || !ClaudedroidModels.hasCommands())) startProcess();
     }
 
     /** Changes the effort: Claude Code starts again with it (the conversation continues). */
     void setEffort(String effort) {
-        if (effort.equals(getEffort())) return;
-        mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_EFFORT, effort).apply();
+        if (effort.equals(ClaudedroidModels.getEffort(mContext))) return;
+        ClaudedroidModels.setEffort(mContext, effort);
         restart();
         settingsChanged();
-    }
-
-    /** A slash command Claude Code offers (built in, from a plugin or the user's own). */
-    static final class Command {
-        final String name;
-        final String description;
-
-        Command(String name, String description) {
-            this.name = name;
-            this.description = description;
-        }
-    }
-
-    private static File getCommandsFile() {
-        return new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/commands.json");
-    }
-
-    /** The slash commands of Claude Code's last start. */
-    List<Command> getCommands() {
-        List<Command> commands = new ArrayList<>();
-        try {
-            JSONArray array = new JSONArray(ClaudedroidTheme.readFile(getCommandsFile()));
-            for (int i = 0; i < array.length(); i++) {
-                JSONObject command = array.getJSONObject(i);
-                String name = command.optString("name");
-                if (!name.isEmpty()) commands.add(new Command(name, command.optString("description")));
-            }
-        } catch (Exception ignored) {}
-        return commands;
-    }
-
-    /** Texts the user saved to send again ("Review this file", "Explain the error"...). */
-    List<String> getPhrases() {
-        List<String> phrases = new ArrayList<>();
-        try {
-            JSONArray array = new JSONArray(mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_PHRASES, "[]"));
-            for (int i = 0; i < array.length(); i++) phrases.add(array.optString(i));
-        } catch (JSONException ignored) {}
-        return phrases;
-    }
-
-    void addPhrase(String phrase) {
-        List<String> phrases = getPhrases();
-        if (phrase.trim().isEmpty() || phrases.contains(phrase)) return;
-        phrases.add(0, phrase);
-        savePhrases(phrases);
-    }
-
-    void removePhrase(String phrase) {
-        List<String> phrases = getPhrases();
-        phrases.remove(phrase);
-        savePhrases(phrases);
-    }
-
-    private void savePhrases(List<String> phrases) {
-        mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_PHRASES, new JSONArray(phrases).toString()).apply();
-        ClaudedroidWidget.changed(mContext); // its suggestions
     }
 
     /**
@@ -594,8 +442,8 @@ final class ClaudedroidChat {
      * has no name to send, so Claude Code starts again with the next message instead.
      */
     void setModel(String model) {
-        if (model.equals(getModel())) return;
-        mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_MODEL, model).apply();
+        if (model.equals(ClaudedroidModels.getChosen(mContext))) return;
+        ClaudedroidModels.setChosen(mContext, model);
         settingsChanged();
         if (mProcess == null) return;
         if (!"default".equals(model)) {
@@ -878,6 +726,13 @@ final class ClaudedroidChat {
         return true;
     }
 
+    /** The next messages were said aloud, and their answers are read aloud (hands-free). */
+    private boolean mSpoken;
+
+    void setSpoken(boolean spoken) {
+        mSpoken = spoken;
+    }
+
     /** "/clear", as in the terminal: a new chat (this one stays in the history). */
     static boolean isClear(String text) {
         String command = text.trim();
@@ -898,6 +753,8 @@ final class ClaudedroidChat {
         StringBuilder withFiles = new StringBuilder(before).append(item.text);
         for (String file : item.files)
             withFiles.append(withFiles.length() > 0 ? "\n" : "").append("[Attached file: ").append(ClaudedroidProot.toVirtualPath(file)).append(']');
+        if (mSpoken) withFiles.append("\n\n[The user said this aloud and will hear your answer: a few sentences, as when talking,"
+            + " without lists, tables or code unless they ask for them.]");
         final String fullText = withFiles.toString();
         // Built on the writer thread: reading and encoding the pictures takes a moment.
         mWriter.execute(() -> {
@@ -928,8 +785,8 @@ final class ClaudedroidChat {
         });
     }
 
-    /** The error of a session (--resume) that is not there. */
-    private static final String NO_SESSION = "No conversation found with session ID";
+    /** The errors of a session (--resume) that is not there, or without the message a copy ends at. */
+    private static final String NO_SESSION = "No conversation found with session ID", NO_MESSAGE = "No message found with message.uuid";
     /** How much of the chat a conversation that starts over gets. */
     private static final int MAX_EARLIER_MESSAGE = 3000, MAX_EARLIER = 24_000;
 
@@ -940,6 +797,7 @@ final class ClaudedroidChat {
      */
     private void startOver() {
         mSessionId = null;
+        mForkAt = null;
         mStartedOver = true;
         stopProcess(); // it is closing by itself
         if (!mBusy) { // it had started for something else (the context, the models)
@@ -959,6 +817,10 @@ final class ClaudedroidChat {
         }
         deliver(message);
         save();
+    }
+
+    private static boolean isLost(String error) {
+        return error.contains(NO_SESSION) || error.contains(NO_MESSAGE);
     }
 
     /** The messages before this one as text, for a conversation that starts over ("": there are none). */
@@ -1189,6 +1051,16 @@ final class ClaudedroidChat {
 
     // ---------------------------------------------------------------- process
 
+    /** The conversation Claude Code goes on with: this chat's, or a copy of the one this chat was copied from. */
+    private List<String> sessionArguments() {
+        List<String> arguments = new ArrayList<>();
+        if (mSessionId == null) return arguments;
+        Collections.addAll(arguments, "--resume", mSessionId);
+        if (mForkAt != null) arguments.add("--fork-session");
+        if (mForkAt != null && !mForkAt.isEmpty()) Collections.addAll(arguments, "--resume-session-at", mForkAt);
+        return arguments;
+    }
+
     /** Why Claude Code could not start the last time, or null. */
     @Nullable private String mStartError;
 
@@ -1224,13 +1096,13 @@ final class ClaudedroidChat {
         command.add("stdio");
         command.add("--permission-mode");
         command.add(MODES[mMode]);
-        String model = getModel();
+        String model = ClaudedroidModels.getChosen(mContext);
         if (!"default".equals(model)) {
             command.add("--model");
             command.add(model);
         }
-        String effort = getEffort();
-        if (!effort.isEmpty() && getEffortLevels().contains(effort)) {
+        String effort = ClaudedroidModels.getEffort(mContext);
+        if (!effort.isEmpty() && ClaudedroidModels.getEffortLevels(mContext).contains(effort)) {
             command.add("--effort");
             command.add(effort);
         }
@@ -1244,10 +1116,7 @@ final class ClaudedroidChat {
         }
         // Chat panel: the phone's tools (an MCP server inside the app) and the user's MCP servers.
         command.addAll(ClaudedroidMcp.claudeArguments(mContext));
-        if (mSessionId != null) {
-            command.add("--resume");
-            command.add(mSessionId);
-        }
+        command.addAll(sessionArguments());
         command.add(0, "-c");
         ClaudedroidProfile.update(mContext); // the profile in ~/.claude/CLAUDE.md, up to date
 
@@ -1356,7 +1225,7 @@ final class ClaudedroidChat {
 
     private void onProcessExited(Process process) {
         if (mProcess != process) return; // stopped on purpose (new chat)
-        if (mSessionId != null && TextUtils.join("\n", mStderrTail).contains(NO_SESSION)) {
+        if (mSessionId != null && isLost(TextUtils.join("\n", mStderrTail))) {
             startOver();
             return;
         }
@@ -1538,6 +1407,7 @@ final class ClaudedroidChat {
                 String session = message.optString("session_id");
                 if (!session.isEmpty() && !session.equals(mSessionId)) {
                     mSessionId = session;
+                    mForkAt = null; // the copy has its own now
                     save(); // the chat goes on from here, also if Android closes the app now
                 }
                 syncMode(message.optString("permissionMode"));
@@ -1555,7 +1425,7 @@ final class ClaudedroidChat {
                 JSONObject compact = message.optJSONObject("compact_metadata");
                 long before = compact == null ? 0 : compact.optLong("pre_tokens"), after = compact == null ? 0 : compact.optLong("post_tokens");
                 addItem(new Item(Type.NOTICE, before > 0 && after > 0
-                    ? getString(com.termux.R.string.claudedroid_compacted_tokens, formatTokens(before), formatTokens(after))
+                    ? getString(com.termux.R.string.claudedroid_compacted_tokens, ClaudedroidUsage.formatTokens(before), ClaudedroidUsage.formatTokens(after))
                     : getString(com.termux.R.string.claudedroid_compacted)));
                 break;
             }
@@ -1656,11 +1526,11 @@ final class ClaudedroidChat {
         for (int i = 0; i < content.length(); i++) {
             JSONObject block = content.optJSONObject(i);
             if (block == null || !"tool_use".equals(block.optString("type"))) continue;
-            String line = toolLabel(block.optString("name"));
-            String detail = describeTool(block.optJSONObject("input"));
+            String line = ClaudedroidToolText.toolLabel(mContext, block.optString("name"));
+            String detail = ClaudedroidToolText.describeTool(block.optJSONObject("input"));
             if (!detail.isEmpty()) line += " · " + (detail.length() > 120 ? detail.substring(0, 120) + "…" : detail);
             if (agent.agentLog == null) agent.agentLog = new StringBuilder();
-            if (agent.agentLog.length() < MAX_SAVED_DETAIL) agent.agentLog.append("• ").append(line).append('\n');
+            if (agent.agentLog.length() < ClaudedroidToolText.MAX_SAVED_DETAIL) agent.agentLog.append("• ").append(line).append('\n');
             agent.progress = line;
             notifyChanged(agent);
         }
@@ -1729,28 +1599,40 @@ final class ClaudedroidChat {
         onTurnActivity();
         setActivity(null);
         if (outer.optBoolean("is_api_error_message") || !outer.isNull("error")) {
-            mApiError = resultText(content); // the result says it again, as an error
+            mApiError = ClaudedroidToolText.resultText(content); // the result says it again, as an error
             return;
         }
         for (int i = 0; i < content.length(); i++) {
             JSONObject block = content.optJSONObject(i);
             if (block == null) continue;
             String type = block.optString("type");
-            if ("text".equals(type) && !streamed) {
+            if ("text".equals(type)) {
                 String text = block.optString("text");
-                if (!text.trim().isEmpty()) addItem(new Item(Type.ASSISTANT, text));
+                if (!streamed && !text.trim().isEmpty()) addItem(new Item(Type.ASSISTANT, text));
+                nameAnswer(text, outer.optString("uuid"));
             } else if ("thinking".equals(type) && !streamed) {
                 String text = block.optString("thinking");
                 if (!text.trim().isEmpty()) addItem(new Item(Type.THINKING, text));
             } else if ("tool_use".equals(type)) {
                 JSONObject input = block.optJSONObject("input");
                 if (todoTool(block.optString("name"), block.optString("id"), input)) continue;
-                Item item = new Item(Type.TOOL, describeTool(input));
-                item.tool = toolLabel(block.optString("name"));
+                Item item = new Item(Type.TOOL, ClaudedroidToolText.describeTool(input));
+                item.tool = ClaudedroidToolText.toolLabel(mContext, block.optString("name"));
                 item.toolUseId = block.optString("id");
-                item.toolInput = input != null ? limitInput(input) : null;
+                item.toolInput = input != null ? ClaudedroidToolText.limitInput(input) : null;
                 addItem(item);
             }
+        }
+    }
+
+    /** The answer just written, streamed or not, gets its uuid: a copy of the chat can end there. */
+    private void nameAnswer(String text, String uuid) {
+        for (int i = mItems.size() - 1; i >= 0 && !uuid.isEmpty(); i--) {
+            Item item = mItems.get(i);
+            if (item.type == Type.USER) return;
+            if (item.type != Type.ASSISTANT || !item.text.toString().trim().equals(text.trim())) continue;
+            item.uuid = uuid;
+            return;
         }
     }
 
@@ -1804,9 +1686,9 @@ final class ClaudedroidChat {
             for (int j = mItems.size() - 1; j >= 0; j--) {
                 Item item = mItems.get(j);
                 if (item.type != Type.TOOL || !id.equals(item.toolUseId)) continue;
-                String output = forUser(resultText(block.opt("content")));
+                String output = forUser(ClaudedroidToolText.resultText(block.opt("content")));
                 if (item.agentLog != null && item.agentLog.length() > 0) output = item.agentLog + "\n" + output;
-                item.output = limit(output);
+                item.output = ClaudedroidToolText.limit(output);
                 item.toolError = block.optBoolean("is_error");
                 item.progress = null;
                 notifyChanged(item);
@@ -1821,47 +1703,8 @@ final class ClaudedroidChat {
             case SAY_DENIED: return getString(com.termux.R.string.claudedroid_chat_denied);
             case SAY_SKIPPED: return getString(com.termux.R.string.claudedroid_chat_question_skipped);
             case SAY_KEEP_PLANNING: return getString(com.termux.R.string.claudedroid_chat_plan_rejected);
-            default: return isStopped(output) ? "" : output;
+            default: return ClaudedroidToolText.isStopped(output) ? "" : output;
         }
-    }
-
-    /** Whether a tool's result only says (to Claude) that the user stopped it. */
-    static boolean isStopped(String output) {
-        return output.startsWith("The user doesn't want to proceed with this tool use");
-    }
-
-    /** A tool result is a text or a list of blocks (text, image...). */
-    private static String resultText(@Nullable Object content) {
-        if (content instanceof String) return (String) content;
-        if (!(content instanceof JSONArray)) return "";
-        StringBuilder text = new StringBuilder();
-        JSONArray blocks = (JSONArray) content;
-        for (int i = 0; i < blocks.length(); i++) {
-            JSONObject block = blocks.optJSONObject(i);
-            if (block == null) continue;
-            if ("text".equals(block.optString("type"))) text.append(block.optString("text")).append('\n');
-            else text.append('[').append(block.optString("type")).append("]\n");
-        }
-        return text.toString().trim();
-    }
-
-    /** A tool's input to keep: its long texts are cut one by one, so it can still be read as JSON. */
-    static String limitInput(JSONObject input) {
-        if (input.toString().length() <= MAX_SAVED_DETAIL) return input.toString();
-        try {
-            JSONObject copy = new JSONObject(input.toString());
-            for (java.util.Iterator<String> keys = input.keys(); keys.hasNext(); ) {
-                String key = keys.next();
-                if (input.opt(key) instanceof String) copy.put(key, limit(input.optString(key)));
-            }
-            return copy.toString().length() > 4 * MAX_SAVED_DETAIL ? limit(input.toString()) : copy.toString();
-        } catch (JSONException e) {
-            return limit(input.toString());
-        }
-    }
-
-    private static String limit(String text) {
-        return text.length() > MAX_SAVED_DETAIL ? text.substring(0, MAX_SAVED_DETAIL) + "\n…" : text;
     }
 
     /** The answer to "initialize" has the models of this account: kept for the model button. */
@@ -1877,11 +1720,10 @@ final class ClaudedroidChat {
         if (!response.optString("request_id").equals(mInitRequestId)) return;
         JSONObject result = response.optJSONObject("response");
         JSONArray commands = result == null ? null : result.optJSONArray("commands");
-        if (commands != null && commands.length() > 0) ClaudedroidTheme.writeFile(getCommandsFile(), commands.toString());
+        if (commands != null && commands.length() > 0) ClaudedroidModels.saveCommands(commands);
         JSONArray models = result == null ? null : result.optJSONArray("models");
         if (models == null || models.length() == 0) return;
-        ClaudedroidTheme.writeFile(getModelsFile(), models.toString());
-        mModelList = models;
+        ClaudedroidModels.save(models);
         if (mListener != null) mListener.onModelsChanged();
     }
 
@@ -1891,8 +1733,8 @@ final class ClaudedroidChat {
         if ("can_use_tool".equals(request.optString("subtype"))) {
             String toolName = request.optString("tool_name");
             JSONObject input = request.optJSONObject("input");
-            String detail = describeTool(input);
-            boolean partial = !detail.equals(describeWhole(input));
+            String detail = ClaudedroidToolText.describeTool(input);
+            boolean partial = !detail.equals(ClaudedroidToolText.describeWhole(input));
             // Root and Shizuku commands are shown whole, exactly as they will run.
             if (ClaudedroidPower.isTool(toolName) && input != null) detail = input.optString("command");
             String plan = input != null ? input.optString("plan") : "";
@@ -1901,10 +1743,10 @@ final class ClaudedroidChat {
                 addItem(new Item(Type.ASSISTANT, plan));
                 detail = "";
             } else if (ASK_TOOL.equals(toolName)) {
-                detail = firstQuestion(input);
+                detail = ClaudedroidToolText.firstQuestion(input);
             }
             Item item = new Item(Type.PERMISSION, detail);
-            item.tool = toolName.startsWith(PHONE_TOOL) || ClaudedroidPower.isTool(toolName) ? toolLabel(toolName) : request.optString("display_name", toolName);
+            item.tool = toolName.startsWith(ClaudedroidToolText.PHONE_TOOL) || ClaudedroidPower.isTool(toolName) ? ClaudedroidToolText.toolLabel(mContext, toolName) : request.optString("display_name", toolName);
             item.toolName = toolName;
             item.requestId = requestId;
             item.input = input;
@@ -1939,7 +1781,7 @@ final class ClaudedroidChat {
         }
         if (error != null) fine = false;
         if (mSessionId != null && ("resume_target_not_found".equals(message.optString("startup_failure_reason"))
-            || error != null && error.contains(NO_SESSION))) {
+            || error != null && isLost(error))) {
             startOver();
             return;
         }
@@ -1977,20 +1819,11 @@ final class ClaudedroidChat {
             input = usage.optLong("input_tokens") + usage.optLong("cache_creation_input_tokens") + usage.optLong("cache_read_input_tokens");
             output = usage.optLong("output_tokens");
         }
+        double before = mChatCost;
         if (cost > 0) mChatCost = mCostBase + cost; // a running total of this Claude Code
         mChatTokens += input + output; // "usage" is the turn's
+        ClaudedroidUsage.add(mContext, getProject(), input + output, Math.max(0, mChatCost - before));
         // Only counted (saved with the chat): the line under each answer was removed in v1.4.
-    }
-
-    /** 1234 → "1.2k". */
-    static String formatTokens(long tokens) {
-        if (tokens < 1000) return String.valueOf(tokens);
-        if (tokens < 1_000_000) return String.format(java.util.Locale.US, "%.1fk", tokens / 1000.0);
-        return String.format(java.util.Locale.US, "%.1fM", tokens / 1_000_000.0);
-    }
-
-    static String formatCost(double cost) {
-        return String.format(java.util.Locale.US, cost < 0.01 ? "$%.4f" : "$%.2f", cost);
     }
 
     /**
@@ -2010,69 +1843,6 @@ final class ClaudedroidChat {
             : ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_notification_reply_done);
         if (text.length() > 600) text = text.substring(0, 600) + "…";
         ClaudedroidNotifications.notifyReply(mContext, reply != null && reply.type == Type.ERROR, text);
-    }
-
-    /** The first question of an AskUserQuestion input, for the notification. */
-    private static String firstQuestion(@Nullable JSONObject input) {
-        JSONArray questions = input == null ? null : input.optJSONArray("questions");
-        JSONObject first = questions == null ? null : questions.optJSONObject(0);
-        return first == null ? "" : first.optString("question");
-    }
-
-    private static final String PHONE_TOOL = "mcp__" + ClaudedroidPhone.SERVER + "__";
-
-    /** "mcp__phone__tap" → "Phone · tap", in the app's language; other tools keep their name. */
-    private String toolLabel(String name) {
-        if (ClaudedroidPower.isTool(name)) return ClaudedroidPower.label(name);
-        if (!name.startsWith(PHONE_TOOL)) {
-            // A server of the panel: "mcp__github__create_issue" → "github · create_issue".
-            if (name.startsWith("mcp__")) {
-                int split = name.indexOf("__", 5);
-                if (split > 5) return name.substring(5, split) + " · " + name.substring(split + 2);
-            }
-            return name;
-        }
-        int action;
-        switch (name.substring(PHONE_TOOL.length())) {
-            case "screenshot": action = com.termux.R.string.claudedroid_phone_tool_screenshot; break;
-            case "read_screen": action = com.termux.R.string.claudedroid_phone_tool_read; break;
-            case "tap": action = com.termux.R.string.claudedroid_phone_tool_tap; break;
-            case "long_press": action = com.termux.R.string.claudedroid_phone_tool_long_press; break;
-            case "swipe": action = com.termux.R.string.claudedroid_phone_tool_swipe; break;
-            case "type": action = com.termux.R.string.claudedroid_phone_tool_type; break;
-            case "press": action = com.termux.R.string.claudedroid_phone_tool_press; break;
-            case "open_app": action = com.termux.R.string.claudedroid_phone_tool_open; break;
-            case "list_apps": action = com.termux.R.string.claudedroid_phone_tool_apps; break;
-            default: return name;
-        }
-        return ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_phone_tool,
-            ClaudedroidLocale.getString(mContext, action));
-    }
-
-    /** Short description of a tool call: the file, command, pattern or address it works on. */
-    static String describeTool(@Nullable JSONObject input) {
-        String value = describeWhole(input);
-        return value.length() > 400 ? value.substring(0, 400) + "…" : value;
-    }
-
-    /** The same without cutting it: what is approved has to be readable in full. */
-    static String describeWhole(@Nullable JSONObject input) {
-        if (input == null) return "";
-        // The phone's tools: where it taps, or what it types or opens.
-        if (input.has("x") && input.has("y")) return "(" + input.optInt("x") + ", " + input.optInt("y") + ")";
-        if (input.has("x1")) return "(" + input.optInt("x1") + ", " + input.optInt("y1") + ") → (" + input.optInt("x2") + ", " + input.optInt("y2") + ")";
-        for (String key : new String[]{"command", "file_path", "notebook_path", "pattern", "url", "query", "description", "prompt", "text", "name", "key"}) {
-            String value = input.optString(key, "");
-            if (!value.isEmpty()) return shortenPath(value);
-        }
-        return "";
-    }
-
-    /** The home folder as "~", as the terminal shows it. */
-    static String shortenPath(String value) {
-        // Claude Code runs in proot and sees /data/data/com.termux/files/home; the app the real path.
-        String home = TermuxConstants.TERMUX_HOME_DIR_PATH;
-        return value.replace(home, "~").replace(ClaudedroidProot.toVirtualPath(home), "~");
     }
 
     /** Permission requests left unanswered no longer matter (the turn ended, or Claude Code closed). */
@@ -2144,11 +1914,6 @@ final class ClaudedroidChat {
 
     // ---------------------------------------------------------------- web link
 
-    /** Items the web page shows, and how much of a message or a tool line it gets. */
-    private static final int WEB_ITEMS = 200;
-    private static final int WEB_TEXT = 200000;
-    private static final int WEB_TOOL_TEXT = 2000;
-
     long getVersion() { return mVersion; }
 
     /** The pending permission card with this request id, or null. */
@@ -2158,206 +1923,12 @@ final class ClaudedroidChat {
         return null;
     }
 
-    /**
-     * The chat for the web page (main thread): the ids of the items it shows, in order, and the
-     * items that changed after the version it already has (all of them for -1).
-     */
-    JSONObject webState(long known) throws JSONException {
-        JSONArray ids = new JSONArray();
-        JSONObject changed = new JSONObject();
-        int first = Math.max(0, mItems.size() - WEB_ITEMS);
-        for (Item item : mItems.subList(first, mItems.size())) {
-            if (item.type == Type.THINKING) continue; // not on the web page
-            ids.put(item.id);
-            if (item.changed > known) changed.put(String.valueOf(item.id), webItem(item));
-        }
-        JSONArray queued = new JSONArray();
-        for (Queued message : mQueue) queued.put(message.label());
-        return new JSONObject()
-            .put("version", mVersion)
-            .put("busy", mBusy)
-            .put("activity", mActivity == null ? "" : mActivity)
-            .put("typing", mBusy && !isWriting() && !isWaitingForUser())
-            .put("queue", queued)
-            .put("tasks", mTasks.size())
-            .put("title", getTitle())
-            .put("project", new JSONObject().put("id", mProject.id).put("name", mProject.name).put("general", mProject.isGeneral()))
-            .put("mode", MODES[mMode])
-            .put("model", getModel())
-            .put("modelName", getModelName())
-            .put("effort", getEffort())
-            .put("ids", ids)
-            .put("items", changed);
-    }
-
-    private static String cut(String text, int max) {
-        return text.length() > max ? text.substring(0, max) + "\n…" : text;
-    }
-
-    private JSONObject webItem(Item item) throws JSONException {
-        JSONObject entry = new JSONObject()
-            .put("type", item.type.name())
-            .put("text", cut(item.text.toString(), item.type == Type.TOOL ? WEB_TOOL_TEXT : WEB_TEXT))
-            .put("tool", item.tool == null ? "" : item.tool);
-        if (item.type == Type.TOOL) {
-            if (item.toolError) entry.put("error", true);
-            if (item.toolInput != null || item.output != null) entry.put("detail", true);
-            if (item.output == null) entry.put("running", true);
-        }
-        if (item.type == Type.USER && (!item.images.isEmpty() || !item.files.isEmpty())) {
-            JSONArray names = new JSONArray();
-            for (String path : item.images) names.put(new File(path).getName());
-            for (String path : item.files) names.put(new File(path).getName());
-            entry.put("attachments", names);
-        }
-        if (item.type == Type.PERMISSION) {
-            entry.put("id", item.requestId).put("state", item.permission).put("toolName", item.toolName);
-            // What does not show whole in the card: to read it before allowing it.
-            if (item.permission == PENDING && item.hasMore()) entry.put("full", cut(readable(item.input), WEB_TEXT));
-            JSONArray questions = item.isQuestion() && item.input != null ? item.input.optJSONArray("questions") : null;
-            if (questions != null) {
-                entry.put("questions", questions);
-                JSONObject chosen = new JSONObject();
-                for (Map.Entry<Integer, Set<String>> choice : item.choices.entrySet())
-                    chosen.put(String.valueOf(choice.getKey()), new JSONArray(choice.getValue()));
-                entry.put("chosen", chosen);
-            }
-        }
-        return entry;
-    }
-
-    /** A tool's input as text: "command: …", one after the other. */
-    static String readable(JSONObject input) {
-        StringBuilder text = new StringBuilder();
-        for (java.util.Iterator<String> keys = input.keys(); keys.hasNext(); ) {
-            String key = keys.next();
-            text.append(key).append(": ").append(shortenPath(String.valueOf(input.opt(key)))).append('\n');
-        }
-        return text.toString().trim();
-    }
-
-    /** What a tool line did, for the web page's detail view, or null. */
-    @Nullable JSONObject webToolDetail(long id) throws JSONException {
-        for (Item item : mItems)
-            if (item.id == id && item.type == Type.TOOL)
-                return new JSONObject()
-                    .put("tool", item.tool == null ? "" : item.tool)
-                    .put("input", item.toolInput == null ? "" : item.toolInput)
-                    .put("output", item.output == null ? "" : item.output)
-                    .put("error", item.toolError);
-        return null;
-    }
-
-    /** The models, effort levels and modes the web page can choose from. */
-    JSONObject webOptions() throws JSONException {
-        JSONArray models = new JSONArray();
-        for (Model model : getModels())
-            models.put(new JSONObject().put("value", model.value).put("name", model.name)
-                .put("description", model.description).put("more", model.more));
-        return new JSONObject()
-            .put("models", models)
-            .put("efforts", new JSONArray(getEffortLevels()))
-            .put("modes", new JSONArray(java.util.Arrays.asList(MODES)));
-    }
-
-    /**
-     * Every project (General first) with its chats, for the web page: the open one ("open") and
-     * the earlier ones (their file names). Only those containing query, when there is one.
-     */
-    JSONObject webChats(String query) throws JSONException {
-        String find = ClaudedroidText.fold(ClaudedroidText.searchable(query));
-        JSONArray projects = new JSONArray();
-        for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mContext)) {
-            boolean current = project.id.equals(mProject.id);
-            JSONArray chats = new JSONArray();
-            for (Saved chat : getChats(project.id, false)) {
-                if (!find.isEmpty() && !chat.contains(find)) continue;
-                boolean open = chat.file.equals(ClaudedroidProjects.getChatFile(project.id));
-                chats.put(new JSONObject().put("key", open ? "open" : chat.file.getName()).put("title", chat.title)
-                    .put("date", chat.date).put("open", open));
-            }
-            if (!find.isEmpty() && chats.length() == 0) continue;
-            projects.put(new JSONObject()
-                .put("id", project.id)
-                .put("name", project.name)
-                .put("general", project.isGeneral())
-                .put("current", current)
-                .put("chats", chats));
-        }
-        return new JSONObject().put("projects", projects);
-    }
-
     /** The open chat's title and messages as written, for the search (side menu). */
     private String openChatOriginal() {
         StringBuilder text = new StringBuilder(getTitle()).append('\n');
         for (Item item : mItems)
             if (item.type == Type.USER || item.type == Type.ASSISTANT) text.append(item.text).append('\n');
         return text.toString();
-    }
-
-    /** A saved chat file as a history entry, or null when it is empty or unreadable. */
-    @Nullable
-    private static Saved savedChat(String projectId, File file) {
-        flush();
-        Saved saved = readSaved(projectId, file);
-        return saved == null || saved.empty ? null : saved;
-    }
-
-    /** A chat already read, while there is memory for it: the menu and the search ask for all of them each time. */
-    private static final class Read {
-        final long modified, length;
-        final java.lang.ref.SoftReference<Saved> saved;
-
-        Read(long modified, long length, Saved saved) {
-            this.modified = modified;
-            this.length = length;
-            this.saved = new java.lang.ref.SoftReference<>(saved);
-        }
-    }
-
-    private static final Map<String, Read> sRead = new java.util.concurrent.ConcurrentHashMap<>();
-
-    /** Null when it is not there or cannot be read. */
-    @Nullable
-    private static Saved readSaved(String projectId, File file) {
-        long modified = file.lastModified(), length = file.length();
-        Read read = sRead.get(file.getPath());
-        Saved known = read == null || read.modified != modified || read.length != length ? null : read.saved.get();
-        if (known != null) return known;
-        if (!file.isFile()) return null;
-        try {
-            return remember(projectId, file, modified, length, new JSONObject(ClaudedroidTheme.readFile(file)));
-        } catch (Exception e) {
-            Logger.logDebug(LOG_TAG, "Bad saved chat " + file + ": " + e.getMessage());
-            return null;
-        }
-    }
-
-    private static Saved remember(String projectId, File file, long modified, long length, JSONObject chat) {
-        StringBuilder text = new StringBuilder(chat.optString("title")).append('\n');
-        JSONArray items = chat.optJSONArray("items");
-        for (int i = 0; items != null && i < items.length(); i++) {
-            JSONObject item = items.optJSONObject(i);
-            String type = item == null ? "" : item.optString("type");
-            if ("USER".equals(type) || "ASSISTANT".equals(type)) text.append(item.optString("text")).append('\n');
-        }
-        long date = chat.optLong("date", modified);
-        Saved saved = new Saved(projectId, file, chat.optString("title"), date, chat.optLong("order", date),
-            file.getParentFile().equals(ClaudedroidProjects.getArchiveDirectory(projectId)) || chat.optBoolean("archived"),
-            text.toString(), items == null || items.length() == 0);
-        sRead.put(file.getPath(), new Read(modified, length, saved));
-        return saved;
-    }
-
-    /** Reads every chat in the background: the menu then opens at once. */
-    static void warmUp(Context context) {
-        final Context app = context.getApplicationContext();
-        new Thread(() -> {
-            for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(app)) {
-                getHistory(project.id);
-                openChatOf(project.id);
-            }
-        }, "claudedroid-chats").start();
     }
 
     @Nullable
@@ -2375,11 +1946,11 @@ final class ClaudedroidChat {
         if (mBusy) return "busy";
         ClaudedroidProjects.Project project = findProject(projectId);
         if (project == null) return "missing";
-        Saved saved = null;
+        ClaudedroidChats.Saved saved = null;
         if (!"open".equals(key)) {
             // Only a file of that project's history: the name comes from the browser.
             if (!key.matches("[0-9]{1,19}\\.json")) return "missing";
-            for (Saved entry : getHistory(project.id)) if (entry.file.getName().equals(key)) saved = entry;
+            for (ClaudedroidChats.Saved entry : ClaudedroidChats.getHistory(project.id)) if (entry.file.getName().equals(key)) saved = entry;
             if (saved == null) return "missing";
         }
         if (!switchProject(project)) return "busy";
@@ -2388,7 +1959,7 @@ final class ClaudedroidChat {
     }
 
     /** Opens one of the chats of {@link #getChats}. Null when done, or why not (as above). */
-    @Nullable String openChat(Saved chat) {
+    @Nullable String openChat(ClaudedroidChats.Saved chat) {
         if (mBusy) return "busy";
         ClaudedroidProjects.Project project = findProject(chat.projectId);
         if (project == null) return "missing";
@@ -2396,8 +1967,32 @@ final class ClaudedroidChat {
         return isOpen(chat) || openSaved(chat) ? null : "missing";
     }
 
+    /** What an icon on the home screen calls this chat from now on. Null when it could not be saved. */
+    @Nullable String shortcutOf(ClaudedroidChats.Saved chat) {
+        if (chat.shortcut != null) return chat.shortcut;
+        String id = java.util.UUID.randomUUID().toString();
+        if (!isOpen(chat)) return ClaudedroidChats.edit(chat, json -> json.put("shortcut", id)) ? id : null;
+        mShortcut = id;
+        save();
+        return id;
+    }
+
+    /** Whether it is on screen what an icon opens. @param shortcut a chat, or null: whichever is open in the project */
+    boolean isShortcut(String projectId, @Nullable String shortcut) {
+        return projectId.equals(mProject.id) && (shortcut == null || shortcut.equals(mShortcut));
+    }
+
+    /** Opens what an icon on the home screen says. Null when done, or why not (as above). */
+    @Nullable String openShortcut(String projectId, @Nullable String shortcut) {
+        if (isShortcut(projectId, shortcut)) return null;
+        if (shortcut == null) return openChat(projectId, "open");
+        for (boolean archived : new boolean[]{false, true})
+            for (ClaudedroidChats.Saved chat : getChats(projectId, archived)) if (shortcut.equals(chat.shortcut)) return openChat(chat);
+        return "missing";
+    }
+
     /** Whether it is the chat on screen. */
-    boolean isOpen(Saved chat) {
+    boolean isOpen(ClaudedroidChats.Saved chat) {
         return chat.file.equals(getChatFile());
     }
 
@@ -2409,11 +2004,6 @@ final class ClaudedroidChat {
         if (!switchProject(project)) return "busy";
         clear();
         return null;
-    }
-
-    /** The open chat of another project, for the side menu: null when it is empty. */
-    @Nullable static Saved openChatOf(String projectId) {
-        return savedChat(projectId, ClaudedroidProjects.getChatFile(projectId));
     }
 
     // ---------------------------------------------------------------- saved chat
@@ -2448,26 +2038,38 @@ final class ClaudedroidChat {
             return;
         }
         if (!file.equals(getChatFile())) chat.remove("archived"); // its folder says it
-        sSaver.execute(() -> ClaudedroidTheme.writeFile(file, chat.toString()));
-    }
-
-    /** Waits for the chats being written: call it before reading or deleting their files. */
-    static void flush() {
-        try {
-            sSaver.submit(() -> {}).get(20, java.util.concurrent.TimeUnit.SECONDS);
-        } catch (Exception e) {
-            Logger.logStackTraceWithMessage(LOG_TAG, "The chats are still being written", e);
-        }
+        ClaudedroidChats.write(file, chat);
     }
 
     /** The visible chat, as it is saved. */
     private JSONObject toJson() throws JSONException {
+        JSONObject chat = new JSONObject();
+        if (mOrder > 0) chat.put("order", mOrder);
+        if (mArchived) chat.put("archived", true);
+        if (mPinned) chat.put("pinned", true);
+        if (mShortcut != null) chat.put("shortcut", mShortcut);
+        if (mForkAt != null) chat.put("fork_at", mForkAt);
+        if (mStartedOver) chat.put("started_over", true);
+        return chat
+            .put("session_id", mSessionId == null ? "" : mSessionId)
+            .put("mode", mMode)
+            .put("title", mTitle != null ? mTitle : title())
+            .put("renamed", mTitle != null)
+            .put("cost", mChatCost)
+            .put("tokens", mChatTokens)
+            .put("date", mDate > 0 ? mDate : System.currentTimeMillis())
+            .put("todos", todosJson())
+            .put("queue", queueJson())
+            .put("items", itemsJson(mItems));
+    }
+
+    private static JSONArray itemsJson(List<Item> list) throws JSONException {
         JSONArray items = new JSONArray();
-        int first = Math.max(0, mItems.size() - MAX_SAVED_ITEMS);
+        int first = Math.max(0, list.size() - MAX_SAVED_ITEMS);
         int tools = 0;
-        for (Item item : mItems) if (item.type == Type.TOOL) tools++;
-        for (int i = 0; i < mItems.size(); i++) {
-            Item item = mItems.get(i);
+        for (Item item : list) if (item.type == Type.TOOL) tools++;
+        for (int i = 0; i < list.size(); i++) {
+            Item item = list.get(i);
             boolean detail = item.type != Type.TOOL || tools-- <= MAX_SAVED_TOOLS;
             if (i < first || item.type == Type.PERMISSION) continue;
             JSONObject saved = new JSONObject()
@@ -2482,20 +2084,7 @@ final class ClaudedroidChat {
             if (item.uuid != null) saved.put("uuid", item.uuid);
             items.put(saved);
         }
-        JSONObject chat = new JSONObject();
-        if (mOrder > 0) chat.put("order", mOrder);
-        if (mArchived) chat.put("archived", true);
-        return chat
-            .put("session_id", mSessionId == null ? "" : mSessionId)
-            .put("mode", mMode)
-            .put("title", mTitle != null ? mTitle : title())
-            .put("renamed", mTitle != null)
-            .put("cost", mChatCost)
-            .put("tokens", mChatTokens)
-            .put("date", mDate > 0 ? mDate : System.currentTimeMillis())
-            .put("todos", todosJson())
-            .put("queue", queueJson())
-            .put("items", items);
+        return items;
     }
 
     private JSONArray queueJson() throws JSONException {
@@ -2525,62 +2114,21 @@ final class ClaudedroidChat {
     /** The open chat as Markdown, to share it. */
     String exportCurrent() {
         try {
-            return markdown(toJson());
+            return ClaudedroidChatExport.markdown(mContext, toJson());
         } catch (JSONException e) {
             return "";
         }
     }
 
     /** A chat as Markdown ("" if it cannot be read). */
-    String export(Saved saved) {
+    String export(ClaudedroidChats.Saved saved) {
         if (isOpen(saved)) return exportCurrent();
-        flush();
+        ClaudedroidChats.flush();
         try {
-            return markdown(new JSONObject(ClaudedroidTheme.readFile(saved.file)));
+            return ClaudedroidChatExport.markdown(mContext, new JSONObject(ClaudedroidTheme.readFile(saved.file)));
         } catch (Exception e) {
             return "";
         }
-    }
-
-    /** "# Title", then each message under "**You:**" / "**Claude:**"; tools as one line each. */
-    private String markdown(JSONObject chat) {
-        StringBuilder out = new StringBuilder();
-        String title = chat.optString("title");
-        out.append("# ").append(title.isEmpty() ? "Claudedroid" : title).append("\n\n");
-        out.append("_").append(ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_export_from,
-            java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
-                .format(new java.util.Date(chat.optLong("date", System.currentTimeMillis()))))).append("_\n\n");
-        String you = ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_export_you);
-        JSONArray items = chat.optJSONArray("items");
-        for (int i = 0; items != null && i < items.length(); i++) {
-            JSONObject item = items.optJSONObject(i);
-            if (item == null) continue;
-            String text = item.optString("text").trim();
-            switch (item.optString("type")) {
-                case "USER": {
-                    out.append("**").append(you).append(":** ").append(text);
-                    JSONArray files = item.optJSONArray("files");
-                    for (int j = 0; files != null && j < files.length(); j++)
-                        out.append("\n📎 ").append(new File(files.optString(j)).getName());
-                    JSONArray images = item.optJSONArray("images");
-                    if (images != null && images.length() > 0)
-                        out.append("\n🖼 ").append(images.length()).append(' ')
-                            .append(ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_export_pictures));
-                    out.append("\n\n");
-                    break;
-                }
-                case "ASSISTANT":
-                    if (!text.isEmpty()) out.append("**Claude:**\n\n").append(text).append("\n\n");
-                    break;
-                case "TOOL":
-                    out.append("> 🔧 ").append(item.optString("tool")).append(text.isEmpty() ? "" : " · `" + text.replace("`", "'") + "`").append("\n\n");
-                    break;
-                case "ERROR":
-                    if (!text.isEmpty()) out.append("> ⚠️ ").append(text.replace("\n", " ")).append("\n\n");
-                    break;
-            }
-        }
-        return out.toString().trim() + "\n";
     }
 
     private void load() {
@@ -2588,7 +2136,7 @@ final class ClaudedroidChat {
     }
 
     private void load(File file) {
-        flush();
+        ClaudedroidChats.flush();
         if (file.isFile()) loadJson(ClaudedroidTheme.readFile(file));
     }
 
@@ -2603,6 +2151,10 @@ final class ClaudedroidChat {
             mDate = chat.optLong("date");
             mOrder = chat.optLong("order");
             mArchived = chat.optBoolean("archived");
+            mPinned = chat.optBoolean("pinned");
+            mShortcut = chat.has("shortcut") ? chat.optString("shortcut") : null;
+            mForkAt = chat.has("fork_at") ? chat.optString("fork_at") : null;
+            mStartedOver = chat.optBoolean("started_over");
             mTitle = chat.optBoolean("renamed") ? chat.optString("title") : null;
             mFirstTitle = chat.optString("title");
             JSONArray items = chat.optJSONArray("items");
@@ -2683,117 +2235,48 @@ final class ClaudedroidChat {
 
     // ---------------------------------------------------------------- history
 
-    /** A chat as the lists show it: a project's open one, an earlier one or an archived one. */
-    static final class Saved {
-        final String projectId;
-        final File file;
-        final String title;
-        final long date;
-        /** Its place among the others: the date, unless the user moved it. */
-        final long order;
-        final boolean archived;
-        /** Everything written in it, for the search and the excerpt of its results. */
-        final String original;
-        /** Without any message. */
-        final boolean empty;
-        /** The text as it is searched, from the first search on. */
-        private String mFolded;
-
-        Saved(String projectId, File file, String title, long date, long order, boolean archived, String original, boolean empty) {
-            this.projectId = projectId;
-            this.file = file;
-            this.title = title;
-            this.date = date;
-            this.order = order;
-            this.archived = archived;
-            this.original = original;
-            this.empty = empty;
-        }
-
-        /** Whether it has these words. @param find through {@link ClaudedroidText#fold} */
-        boolean contains(String find) {
-            if (mFolded == null) mFolded = ClaudedroidText.fold(ClaudedroidText.searchable(original));
-            return mFolded.contains(find);
-        }
-    }
-
-    private File getHistoryDirectory() {
-        return ClaudedroidProjects.getHistoryDirectory(mProject.id);
-    }
-
     /** Keeps the open chat with the others (when it has something). @param leaving a saved one about to be opened, or null. */
     private void keep(@Nullable File leaving) {
         if (mItems.isEmpty()) return;
-        File kept = new File(mArchived ? ClaudedroidProjects.getArchiveDirectory(mProject.id) : getHistoryDirectory(),
-            System.currentTimeMillis() + ".json");
+        File kept = ClaudedroidChats.newFile(mArchived ? ClaudedroidProjects.getArchiveDirectory(mProject.id)
+            : ClaudedroidProjects.getHistoryDirectory(mProject.id));
         writeChat(kept);
         // The list has the newest ones; the rest are archived. Never the one just left: it may be an old chat the user was reading.
-        List<Saved> saved = getHistory();
+        List<ClaudedroidChats.Saved> saved = getHistory();
         for (int i = saved.size() - 1; i >= 0; i--) if (saved.get(i).file.equals(leaving)) saved.remove(i);
         for (int i = saved.size() - 1, extra = saved.size() - MAX_HISTORY; i >= 0 && extra > 0; i--) {
-            if (saved.get(i).file.equals(kept)) continue;
-            moveTo(saved.get(i).file, ClaudedroidProjects.getArchiveDirectory(mProject.id));
+            if (saved.get(i).file.equals(kept) || saved.get(i).pinned) continue;
+            ClaudedroidChats.moveTo(saved.get(i).file, ClaudedroidProjects.getArchiveDirectory(mProject.id));
             extra--;
         }
     }
 
-    /** Moves a chat's file to another folder of chats, where its name is a moment not taken yet. Null when it could not. */
-    @Nullable
-    private static File moveTo(File file, File folder) {
-        //noinspection ResultOfMethodCallIgnored
-        folder.mkdirs();
-        String name = file.getName();
-        File target = new File(folder, name.matches("[0-9]{1,19}\\.json") ? name : System.currentTimeMillis() + ".json");
-        for (long time = System.currentTimeMillis(); target.exists(); time++) target = new File(folder, time + ".json");
-        sRead.remove(file.getPath());
-        return file.renameTo(target) ? target : null;
-    }
-
     /** Earlier chats of the current project, newest first. */
-    List<Saved> getHistory() {
-        return getHistory(mProject.id);
-    }
-
-    /** Earlier chats of a project, newest first (or where the user moved them). */
-    static List<Saved> getHistory(String projectId) {
-        return readAll(projectId, ClaudedroidProjects.getHistoryDirectory(projectId));
-    }
-
-    private static final java.util.Comparator<Saved> BY_ORDER = (a, b) -> Long.compare(b.order, a.order);
-
-    private static List<Saved> readAll(String projectId, File folder) {
-        List<Saved> chats = new ArrayList<>();
-        flush();
-        File[] files = folder.listFiles((dir, name) -> name.endsWith(".json"));
-        if (files == null) return chats;
-        for (File file : files) {
-            Saved saved = readSaved(projectId, file);
-            if (saved != null) chats.add(saved);
-        }
-        Collections.sort(chats, BY_ORDER);
-        return chats;
+    List<ClaudedroidChats.Saved> getHistory() {
+        return ClaudedroidChats.getHistory(mProject.id);
     }
 
     /** The chats of a project as the lists show them, its open one in its place. @param archived those, or the others. */
-    List<Saved> getChats(String projectId, boolean archived) {
-        List<Saved> chats = archived ? readAll(projectId, ClaudedroidProjects.getArchiveDirectory(projectId)) : getHistory(projectId);
-        Saved open = !projectId.equals(mProject.id) ? openChatOf(projectId) : mItems.isEmpty() ? null
-            : new Saved(projectId, getChatFile(), getTitle(), mDate, mOrder > 0 ? mOrder : mDate, mArchived, openChatOriginal(), false);
+    List<ClaudedroidChats.Saved> getChats(String projectId, boolean archived) {
+        List<ClaudedroidChats.Saved> chats = archived ? ClaudedroidChats.readAll(projectId, ClaudedroidProjects.getArchiveDirectory(projectId)) : ClaudedroidChats.getHistory(projectId);
+        ClaudedroidChats.Saved open = !projectId.equals(mProject.id) ? ClaudedroidChats.getOpen(projectId) : mItems.isEmpty() ? null
+            : new ClaudedroidChats.Saved(projectId, getChatFile(), getTitle(), mDate, mOrder > 0 ? mOrder : mDate, mArchived, mPinned, openChatOriginal(), false);
+        if (open != null && projectId.equals(mProject.id)) open.shortcut = mShortcut;
         if (open != null && open.archived == archived) {
             chats.add(open);
-            Collections.sort(chats, BY_ORDER);
+            Collections.sort(chats, ClaudedroidChats.BY_ORDER);
         }
         return chats;
     }
 
     /** How many archived chats there are, in all the projects. */
     int countArchived() {
-        flush();
+        ClaudedroidChats.flush();
         int count = 0;
         for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mContext)) {
             String[] names = ClaudedroidProjects.getArchiveDirectory(project.id).list((dir, name) -> name.endsWith(".json"));
             if (names != null) count += names.length;
-            Saved open = project.id.equals(mProject.id) ? null : openChatOf(project.id);
+            ClaudedroidChats.Saved open = project.id.equals(mProject.id) ? null : ClaudedroidChats.getOpen(project.id);
             if (open != null ? open.archived : project.id.equals(mProject.id) && mArchived && !mItems.isEmpty()) count++;
         }
         return count;
@@ -2804,32 +2287,61 @@ final class ClaudedroidChat {
      * The one on screen leaves it when it is archived (a new chat starts). False when it cannot be
      * done: Claude is answering in it, or its file cannot be moved.
      */
-    boolean setArchived(Saved chat, boolean archived) {
+    boolean setArchived(ClaudedroidChats.Saved chat, boolean archived) {
         File file = chat.file;
+        if (archived && chat.pinned && !isOpen(chat)) setPinned(chat, false);
         if (isOpen(chat)) {
             if (mBusy) return false;
             mArchived = archived;
+            if (archived) mPinned = false;
             if (archived) clear();
             else save();
         } else if (!archived && file.equals(ClaudedroidProjects.getChatFile(chat.projectId))) { // another project's open one
-            if (!edit(chat, json -> json.remove("archived"))) return false;
+            if (!ClaudedroidChats.edit(chat, json -> json.remove("archived"))) return false;
         } else {
-            flush();
-            file = moveTo(file, archived ? ClaudedroidProjects.getArchiveDirectory(chat.projectId)
+            ClaudedroidChats.flush();
+            file = ClaudedroidChats.moveTo(file, archived ? ClaudedroidProjects.getArchiveDirectory(chat.projectId)
                 : ClaudedroidProjects.getHistoryDirectory(chat.projectId));
             if (file == null) return false;
         }
         if (archived) return true;
-        List<Saved> chats = getChats(chat.projectId, false);
-        for (Saved other : chats)
+        List<ClaudedroidChats.Saved> chats = getChats(chat.projectId, false);
+        for (int i = chats.size() - 1; i >= 0; i--) if (chats.get(i).pinned) chats.remove(i);
+        for (ClaudedroidChats.Saved other : chats)
             if (other.file.equals(file) && other != chats.get(0)) setOrder(other, chats.get(0).order + 1);
         return true;
     }
 
-    /** Moves a chat one place up or down among those of its project. False when there is no such place. */
-    boolean move(Saved chat, boolean up) {
-        List<Saved> chats = getChats(chat.projectId, chat.archived);
-        int at = placeOf(chat, chats), to = up ? at - 1 : at + 1;
+    /** Puts a chat on top of the side menu, before every project, or back in its place. */
+    boolean setPinned(ClaudedroidChats.Saved chat, boolean pinned) {
+        if (chat.archived) return false;
+        if (!isOpen(chat)) return ClaudedroidChats.edit(chat, json -> json.put("pinned", pinned));
+        mPinned = pinned;
+        save();
+        return true;
+    }
+
+    /** The pinned chats of every project, in their order. */
+    List<ClaudedroidChats.Saved> getPinned() {
+        List<ClaudedroidChats.Saved> pinned = new ArrayList<>();
+        for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mContext))
+            for (ClaudedroidChats.Saved chat : getChats(project.id, false)) if (chat.pinned) pinned.add(chat);
+        Collections.sort(pinned, ClaudedroidChats.BY_ORDER);
+        return pinned;
+    }
+
+    /** The chats this one is listed with: the pinned ones, or the others of its project. */
+    List<ClaudedroidChats.Saved> getNeighbors(ClaudedroidChats.Saved chat) {
+        if (chat.pinned) return getPinned();
+        List<ClaudedroidChats.Saved> chats = new ArrayList<>();
+        for (ClaudedroidChats.Saved other : getChats(chat.projectId, chat.archived)) if (!other.pinned) chats.add(other);
+        return chats;
+    }
+
+    /** Moves a chat one place up or down among those it is listed with. False when there is no such place. */
+    boolean move(ClaudedroidChats.Saved chat, boolean up) {
+        List<ClaudedroidChats.Saved> chats = getNeighbors(chat);
+        int at = ClaudedroidChats.placeOf(chat, chats), to = up ? at - 1 : at + 1;
         if (at < 0 || to < 0 || to >= chats.size()) return false;
         // The places keep their values (from the dates) and the chats change places. No two are the same.
         long[] orders = new long[chats.size()];
@@ -2840,38 +2352,12 @@ final class ClaudedroidChat {
         return true;
     }
 
-    /** Its place among these chats, or -1. */
-    static int placeOf(Saved chat, List<Saved> chats) {
-        for (int i = 0; i < chats.size(); i++) if (chats.get(i).file.equals(chat.file)) return i;
-        return -1;
-    }
-
-    private void setOrder(Saved chat, long order) {
+    private void setOrder(ClaudedroidChats.Saved chat, long order) {
         if (isOpen(chat)) {
             mOrder = order;
             save();
         } else {
-            edit(chat, json -> json.put("order", order));
-        }
-    }
-
-    private interface Edit {
-        void on(JSONObject chat) throws JSONException;
-    }
-
-    /** Changes something in the file of a chat that is not on screen. */
-    private static boolean edit(Saved chat, Edit edit) {
-        flush();
-        sRead.remove(chat.file.getPath());
-        try {
-            JSONObject json = new JSONObject(ClaudedroidTheme.readFile(chat.file));
-            edit.on(json);
-            ClaudedroidTheme.writeFile(chat.file, json.toString());
-            remember(chat.projectId, chat.file, chat.file.lastModified(), chat.file.length(), json);
-            return true;
-        } catch (Exception e) {
-            Logger.logStackTraceWithMessage(LOG_TAG, "Could not change the chat", e);
-            return false;
+            ClaudedroidChats.edit(chat, json -> json.put("order", order));
         }
     }
 
@@ -2879,9 +2365,9 @@ final class ClaudedroidChat {
      * Opens an earlier chat: the current one goes to the history and Claude Code continues the
      * old conversation. Not while Claude is answering (returns false then).
      */
-    boolean openSaved(Saved saved) {
+    boolean openSaved(ClaudedroidChats.Saved saved) {
         if (mBusy) return false;
-        flush();
+        ClaudedroidChats.flush();
         String json = ClaudedroidTheme.readFile(saved.file);
         try {
             new JSONObject(json);
@@ -2894,17 +2380,74 @@ final class ClaudedroidChat {
         loadJson(json);
         mArchived = saved.archived;
         save();
-        flush();
+        ClaudedroidChats.flush();
         //noinspection ResultOfMethodCallIgnored
         saved.file.delete(); // it is the open chat now, and it is already written as such
         chatReplaced();
         return true;
     }
 
+    /**
+     * Another chat with this one's messages up to a point, to try something else from there: up to an
+     * answer of Claude's, or up to just before a message of the user's. This one goes to the list as
+     * it is. Claude Code copies its session too: in the copy, Claude knows what it knew at that point.
+     * False while Claude answers.
+     */
+    boolean duplicate(Item point) {
+        int end = mItems.indexOf(point);
+        if (mBusy || end < 0) return false;
+        if (point.type != Type.USER) end++;
+        List<Item> items = new ArrayList<>(mItems.subList(0, end));
+        String fork = forkPoint(end);
+        String title = getTitle(), copy = getString(com.termux.R.string.claudedroid_fork_name) + " ";
+        String json;
+        try {
+            json = new JSONObject()
+                .put("session_id", fork == null || items.isEmpty() ? "" : mSessionId)
+                .put("fork_at", fork == null || items.isEmpty() ? null : fork)
+                .put("started_over", fork == null && !items.isEmpty())
+                .put("mode", mMode)
+                .put("title", title.startsWith(copy) ? title : copy + title)
+                .put("renamed", true)
+                .put("date", System.currentTimeMillis())
+                .put("items", itemsJson(items)).toString();
+        } catch (JSONException e) {
+            return false;
+        }
+        keep(null);
+        stopProcess();
+        ClaudedroidNotifications.cancelChat(mContext);
+        forget();
+        loadJson(json);
+        save();
+        chatReplaced();
+        return true;
+    }
+
+    /**
+     * Where Claude Code has to cut its session for a copy of the first messages: a uuid, "" for the
+     * whole session, or null when it is not known (a chat from before 3.7, or without a session).
+     */
+    @Nullable
+    private String forkPoint(int end) {
+        if (mSessionId == null || mStartedOver) return null;
+        boolean last = true;
+        for (int i = end; i < mItems.size(); i++) {
+            Type type = mItems.get(i).type;
+            if (type == Type.USER || type == Type.ASSISTANT || type == Type.TOOL) last = false;
+        }
+        if (last) return mForkAt != null ? mForkAt : "";
+        for (int i = end - 1; i >= 0; i--) {
+            Item item = mItems.get(i);
+            if (item.type == Type.USER || item.type == Type.ASSISTANT) return item.uuid;
+        }
+        return null;
+    }
+
     /** Settings > Security: every chat of every project, the open one too. Not while Claude answers (false). */
     boolean deleteAllChats() {
         if (!deleteOpen()) return false;
-        flush();
+        ClaudedroidChats.flush();
         for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mContext)) {
             ClaudedroidProjects.deleteHistory(project.id);
             if (!project.id.equals(mProject.id)) //noinspection ResultOfMethodCallIgnored
@@ -2914,16 +2457,16 @@ final class ClaudedroidChat {
     }
 
     /** Deletes a chat. Not the one on screen while Claude answers in it (false). */
-    boolean delete(Saved chat) {
+    boolean delete(ClaudedroidChats.Saved chat) {
         if (isOpen(chat)) return deleteOpen();
-        flush();
-        sRead.remove(chat.file.getPath());
+        ClaudedroidChats.flush();
+        ClaudedroidChats.forget(chat.file);
         return chat.file.delete();
     }
 
     /** Gives a chat a name of the user's (kept when it is opened and saved again). */
-    void rename(Saved chat, String title) {
+    void rename(ClaudedroidChats.Saved chat, String title) {
         if (isOpen(chat)) rename(title);
-        else edit(chat, json -> json.put("title", title.trim()).put("renamed", true));
+        else ClaudedroidChats.edit(chat, json -> json.put("title", title.trim()).put("renamed", true));
     }
 }

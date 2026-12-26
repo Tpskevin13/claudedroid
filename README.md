@@ -42,15 +42,15 @@
 
 ## What it does
 
-- **[Chat instead of commands](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat).** Write, dictate, or send photos and files. The full Linux terminal is one tap away.
+- **[Chat instead of commands](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat).** Write, dictate, talk [hands-free](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#hands-free), or send photos and files. The full Linux terminal is one tap away.
 - **[You decide](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#permissions).** Claude shows the command or the change and waits for your OK. You can also undo its edits.
 - **[It keeps working](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#outside-the-app)** with the screen off. Answer from the notification or the home screen widget.
-- **[Projects](https://github.com/Tpskevin13/claudedroid/wiki/Projects-and-Files),** each with its folder and its chats. The web pages Claude makes open inside the app.
+- **[Projects](https://github.com/Tpskevin13/claudedroid/wiki/Projects-and-Files),** each with its folder and its chats. Start from a template or from GitHub, edit the files, commit and push, and open the web pages Claude makes, all inside the app.
 - **From your computer:** the same chats in any browser with a [private link](https://github.com/Tpskevin13/claudedroid/wiki/Web-Link), [Remote Control](https://github.com/Tpskevin13/claudedroid/wiki/Remote-Control) from claude.ai/code, or [your computer's Claude using the phone](https://github.com/Tpskevin13/claudedroid/wiki/Use-from-Computer).
-- **[Scheduled tasks](https://github.com/Tpskevin13/claudedroid/wiki/Scheduled-Tasks),** once or every day.
+- **[Scheduled tasks](https://github.com/Tpskevin13/claudedroid/wiki/Scheduled-Tasks),** at a time, or when you connect the charger, join a Wi-Fi or get a new file.
 - **[Phone control](https://github.com/Tpskevin13/claudedroid/wiki/Phone-Control):** Claude sees the screen, taps and types. Off by default.
 - **[A copy in your Google Drive](https://github.com/Tpskevin13/claudedroid/wiki/Backups)** of your accounts, chats and projects, to go on with another phone.
-- **And more:** [GitHub and MCP servers](https://github.com/Tpskevin13/claudedroid/wiki/MCP-and-GitHub), [themes, your own colors, RAM and CPU limit](https://github.com/Tpskevin13/claudedroid/wiki/Customization), [root and Shizuku](https://github.com/Tpskevin13/claudedroid/wiki/Root-and-Shizuku), in English and Spanish.
+- **And more:** [GitHub and MCP servers](https://github.com/Tpskevin13/claudedroid/wiki/MCP-and-GitHub), [themes, your own colors, usage by day, RAM and CPU limit](https://github.com/Tpskevin13/claudedroid/wiki/Customization), [root and Shizuku](https://github.com/Tpskevin13/claudedroid/wiki/Root-and-Shizuku), in English, Spanish and simplified Chinese.
 
 The links above are step-by-step guides. The [wiki](https://tpskevin13.github.io/claudedroid/wiki.html) explains every part of the app on one page.
 
@@ -81,11 +81,11 @@ To update, go to **Settings → About**.
 **Privacy.** The app has no server of its own, no ads and no analytics. What you write and the files Claude reads go to
 Anthropic to get the answer. See the [privacy policy](https://tpskevin13.github.io/claudedroid/privacy.html?en).
 
-**Virus scan.** Every APK is checked before release. Latest, v3.6
-(`claudedroid-v3.6-arm64.apk`, SHA-256 `2b67a20b340ad05167e472a176426989dfae3a88b306d2661b6b05e9d1665086`):
+**Virus scan.** Every APK is checked before release. Latest, v3.7
+(`claudedroid-v3.7-arm64.apk`, SHA-256 `1551a6c395f33a89009e850d6621d90c9aa6b2e71febd595c99656bcfac394bc`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 66 antivirus engines flags it ([full report](https://www.virustotal.com/gui/file/2b67a20b340ad05167e472a176426989dfae3a88b306d2661b6b05e9d1665086)).
+- **VirusTotal:** 1 of 64 antivirus engines flags it ([full report](https://www.virustotal.com/gui/file/1551a6c395f33a89009e850d6621d90c9aa6b2e71febd595c99656bcfac394bc)).
 
 **About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
