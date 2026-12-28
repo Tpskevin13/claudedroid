@@ -1,12 +1,12 @@
-// The reviews page: reads and writes the "reviews" table of Supabase (supabase/reviews.sql) and signs in with
-// GitHub. The texts are in each page: this file has none, so it is the same for every language.
+// The reviews: reads and writes the "reviews" table of Supabase (supabase/reviews.sql) and signs in with GitHub.
+// The home page has only the list, with the latest ones; the form is in reviews.html. The texts are in each page: this file has none, so it is the same for every language.
 {
   // Both are public: the permissions are in the database. Never put the "secret" or "service_role" key here.
   const SUPABASE_URL = "https://cynoezvutnfabaxwpnqt.supabase.co";
   const SUPABASE_KEY = "sb_publishable_BarbByUeoBCgJpFbRE97AA_ob0fQE4Q";
 
   const one = (selector) => document.querySelector(selector);
-  const form = one("#review");
+  const form = one("#review"); // Not on the home page
   const status = one("#status");
   const lang = document.documentElement.lang.slice(0, 2);
   const page = location.origin + location.pathname;
@@ -39,7 +39,8 @@
   const stars = (rating) => "★".repeat(rating) + "☆".repeat(5 - rating);
 
   const show = (reviews) => {
-    one("#list").replaceChildren(...reviews.map((review) => {
+    const list = one("#list");
+    list.replaceChildren(...reviews.slice(0, list.dataset.max).map((review) => {
       const item = one("#item").content.cloneNode(true);
       const author = item.querySelector("a");
       author.textContent = review.author;
@@ -69,6 +70,7 @@
       const reviews = await call("/rest/v1/reviews?select=user_id,author,rating,body,lang,updated_at&order=updated_at.desc");
       one("#failed").hidden = true;
       show(reviews);
+      if (!form) return;
       // Someone who already wrote one changes it
       const mine = session && reviews.find((review) => review.user_id === session.id);
       one("#delete").hidden = !mine;
@@ -88,88 +90,84 @@
     }
   };
 
-  // ---------- Signing in (OAuth with PKCE: the code GitHub's page returns is useless without the verifier) ----------
+  if (form) {
+    // ---------- Signing in (OAuth with PKCE: the code GitHub's page returns is useless without the verifier) ----------
 
-  const base64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+    const base64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 
-  one("#sign-in").addEventListener("click", async () => {
-    const verifier = base64url(crypto.getRandomValues(new Uint8Array(48)));
-    try { localStorage.setItem("claudedroid-verifier", verifier); } catch (e) { return say("error"); }
-    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
-    location.href = SUPABASE_URL + "/auth/v1/authorize?" + new URLSearchParams({
-      provider: "github", redirect_to: page,
-      code_challenge: base64url(new Uint8Array(hash)), code_challenge_method: "s256",
+    one("#sign-in").addEventListener("click", async () => {
+      const verifier = base64url(crypto.getRandomValues(new Uint8Array(48)));
+      try { localStorage.setItem("claudedroid-verifier", verifier); } catch (e) { return say("error"); }
+      const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+      location.href = SUPABASE_URL + "/auth/v1/authorize?" + new URLSearchParams({
+        provider: "github", redirect_to: page,
+        code_challenge: base64url(new Uint8Array(hash)), code_challenge_method: "s256",
+      });
     });
-  });
 
-  const comeBack = async () => {
-    const answer = new URLSearchParams(location.search);
-    if (!answer.has("code") && !answer.has("error")) return;
-    history.replaceState(null, "", page);
-    try {
-      const verifier = localStorage.getItem("claudedroid-verifier");
-      localStorage.removeItem("claudedroid-verifier");
-      if (!answer.has("code") || !verifier) return say("error");
-      const login = await call("/auth/v1/token?grant_type=pkce", {
-        method: "POST", body: JSON.stringify({ auth_code: answer.get("code"), code_verifier: verifier }),
-      });
-      keep({
-        token: login.access_token, id: login.user.id, name: login.user.user_metadata.user_name,
-        until: Date.now() + login.expires_in * 1000,
-      });
-    } catch (e) { say("error"); }
-  };
+    const comeBack = async () => {
+      const answer = new URLSearchParams(location.search);
+      if (!answer.has("code") && !answer.has("error")) return;
+      history.replaceState(null, "", page);
+      try {
+        const verifier = localStorage.getItem("claudedroid-verifier");
+        localStorage.removeItem("claudedroid-verifier");
+        if (!answer.has("code") || !verifier) return say("error");
+        const login = await call("/auth/v1/token?grant_type=pkce", {
+          method: "POST", body: JSON.stringify({ auth_code: answer.get("code"), code_verifier: verifier }),
+        });
+        keep({
+          token: login.access_token, id: login.user.id, name: login.user.user_metadata.user_name,
+          until: Date.now() + login.expires_in * 1000,
+        });
+      } catch (e) { say("error"); }
+    };
 
-  one("#sign-out").addEventListener("click", () => {
-    call("/auth/v1/logout?scope=local", { method: "POST" }).catch(() => {});
-    keep(null);
-    form.reset();
-    say("");
-  });
+    one("#sign-out").addEventListener("click", () => {
+      call("/auth/v1/logout?scope=local", { method: "POST" }).catch(() => {});
+      keep(null);
+      form.reset();
+      say("");
+    });
 
-  // ---------- Writing ----------
+    // ---------- Writing ----------
 
-  const change = async (path, options, done) => {
-    const buttons = form.querySelectorAll("button");
-    for (const button of buttons) button.disabled = true;
-    say("");
-    try {
-      await call("/rest/v1/reviews" + path, options);
-      say(done);
-      await load();
-      return true;
-    } catch (e) {
-      if (e.status === 401) keep(null);
-      say(e.status === 401 ? "expired" : "error");
-    } finally {
-      for (const button of buttons) button.disabled = false;
-    }
-  };
+    const change = async (path, options, done) => {
+      const buttons = form.querySelectorAll("button");
+      for (const button of buttons) button.disabled = true;
+      say("");
+      try {
+        await call("/rest/v1/reviews" + path, options);
+        say(done);
+        await load();
+        return true;
+      } catch (e) {
+        if (e.status === 401) keep(null);
+        say(e.status === 401 ? "expired" : "error");
+      } finally {
+        for (const button of buttons) button.disabled = false;
+      }
+    };
 
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    change("?on_conflict=user_id", {
-      method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify({ rating: Number(form.rating.value), body: form.body.value.trim(), lang }),
-    }, "saved");
-  });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      change("?on_conflict=user_id", {
+        method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify({ rating: Number(form.rating.value), body: form.body.value.trim(), lang }),
+      }, "saved");
+    });
 
-  one("#delete").addEventListener("click", async () => {
-    if (!confirm(form.dataset.confirm)) return;
-    if (await change("?user_id=eq." + session.id, { method: "DELETE" }, "deleted")) form.reset();
-  });
+    one("#delete").addEventListener("click", async () => {
+      if (!confirm(form.dataset.confirm)) return;
+      if (await change("?user_id=eq." + session.id, { method: "DELETE" }, "deleted")) form.reset();
+    });
 
-  // ---------- Start ----------
+    // ---------- Start ----------
 
-  if (SUPABASE_URL) {
     try {
       const saved = JSON.parse(sessionStorage.getItem("claudedroid-review"));
       if (saved && saved.until > Date.now()) keep(saved);
     } catch (e) { /* Storage blocked */ }
     comeBack().then(load);
-  } else { // Not connected yet
-    one("#loading").hidden = true;
-    one("#failed").hidden = false;
-    one("#sign-in").disabled = true;
-  }
+  } else load();
 }

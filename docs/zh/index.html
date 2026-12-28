@@ -217,6 +217,30 @@
     </div>
   </section>
 
+  <section id="reviews">
+    <div class="wrap">
+      <h2>用户怎么说</h2>
+      <p class="lead">来自应用用户的评价。无论好坏，都有助于改进它。</p>
+      <div class="reviews latest">
+        <p class="average" id="summary" data-text="{average} 分（满分 5 分）· 评价数：{count}" hidden></p>
+        <p class="soft" id="loading">正在加载评价…</p>
+        <p id="empty" hidden>还没有评价。你可以来写第一条。</p>
+        <p id="failed" hidden>暂时无法加载评价，请稍后再试。</p>
+        <ul id="list" data-max="3"></ul>
+        <template id="item">
+          <li class="panel">
+            <div class="row"><a target="_blank" rel="noopener nofollow ugc"></a><span class="rating" role="img"></span><time class="soft small"></time></div>
+            <p class="body"></p>
+          </li>
+        </template>
+      </div>
+      <div class="row">
+        <a class="btn main" href="reviews.html"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg>写评价</a>
+        <a class="btn" href="reviews.html">查看全部评价</a>
+      </div>
+    </div>
+  </section>
+
   <section id="faq">
     <div class="wrap">
       <h2>问题与故障</h2>
@@ -291,5 +315,6 @@
 </footer>
 
 <script src="../assets/site.js"></script>
+<script src="../assets/reviews.js"></script>
 </body>
 </html>

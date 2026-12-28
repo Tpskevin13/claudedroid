@@ -228,6 +228,30 @@
     </div>
   </section>
 
+  <section id="reviews">
+    <div class="wrap">
+      <h2>What people say</h2>
+      <p class="lead">Reviews from people who use the app. Good or bad, they all help to improve it.</p>
+      <div class="reviews latest">
+        <p class="average" id="summary" data-text="{average} out of 5 · Reviews: {count}" hidden></p>
+        <p class="soft" id="loading">Loading reviews…</p>
+        <p id="empty" hidden>No reviews yet. Yours can be the first one.</p>
+        <p id="failed" hidden>The reviews cannot be loaded right now. Try again later.</p>
+        <ul id="list" data-max="3"></ul>
+        <template id="item">
+          <li class="panel">
+            <div class="row"><a target="_blank" rel="noopener nofollow ugc"></a><span class="rating" role="img"></span><time class="soft small"></time></div>
+            <p class="body"></p>
+          </li>
+        </template>
+      </div>
+      <div class="row">
+        <a class="btn main" href="reviews.html"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#pencil"/></svg>Leave your review</a>
+        <a class="btn" href="reviews.html">See all the reviews</a>
+      </div>
+    </div>
+  </section>
+
   <section id="faq">
     <div class="wrap">
       <h2>Questions and problems</h2>
@@ -302,5 +326,6 @@
 </footer>
 
 <script src="assets/site.js"></script>
+<script src="assets/reviews.js"></script>
 </body>
 </html>

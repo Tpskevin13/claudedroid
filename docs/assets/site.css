@@ -288,6 +288,10 @@ pre { margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--surf
 .reviews li .row { gap: 4px 14px; }
 .reviews .rating { color: var(--orange); letter-spacing: .1em; }
 .reviews .body { margin-top: 10px; white-space: pre-line; overflow-wrap: anywhere; }
+/* On the home page: the latest ones, cut if they are long */
+.latest { margin: 28px 0; }
+.latest ul { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
+.latest .body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 .mine, .mine form, #signed-out { display: grid; gap: 14px; justify-items: start; }
 .mine form { width: 100%; }
 .mine h2 { font-size: 1.5rem; }
