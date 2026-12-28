@@ -106,12 +106,12 @@ section { padding-block: clamp(44px, 6vw, 80px); }
 .menu a { color: var(--text); text-decoration: none; font-size: .95rem; white-space: nowrap; }
 .menu a:hover { text-decoration: underline; }
 .menu-button { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; flex: none; }
-@media (min-width: 960px) {
+@media (min-width: 1020px) {
   .menu-button { display: none; }
   .menu { display: flex; gap: 22px; position: static; inset: auto; width: auto; height: auto; margin: 0 14px 0 0; padding: 0; border: 0; overflow: visible; background: none; color: inherit; }
 }
-@media (min-width: 960px) and (max-width: 1080px) { .menu { gap: 14px; margin-right: 0; } }
-@media (max-width: 959px) {
+@media (min-width: 1020px) and (max-width: 1140px) { .menu { gap: 14px; margin-right: 0; } }
+@media (max-width: 1019px) {
   .menu { width: min(290px, calc(100vw - 24px)); inset: 70px 12px auto auto; margin: 0; padding: 8px; border: 1px solid var(--track); border-radius: 18px; background: var(--surface); color: inherit; box-shadow: 0 20px 50px #0008; }
   .menu a { display: flex; align-items: center; min-height: 48px; padding: 0 14px; border-radius: 12px; font-size: 1.05rem; }
   .menu::backdrop { background: #0006; }
@@ -280,6 +280,27 @@ pre { margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--surf
 @media (min-width: 640px) { .ways { grid-template-columns: 1fr 1fr; } .ways .big { grid-column: 1 / -1; } }
 .section-title { margin-top: 52px; }
 .section-title + .ways { margin-top: 20px; }
+
+/* ---------- Reviews ---------- */
+
+.reviews ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.reviews .average { margin-bottom: 18px; font-size: 1.25rem; font-weight: 700; }
+.reviews li .row { gap: 4px 14px; }
+.reviews .rating { color: var(--orange); letter-spacing: .1em; }
+.reviews .body { margin-top: 10px; white-space: pre-line; overflow-wrap: anywhere; }
+.mine, .mine form, #signed-out { display: grid; gap: 14px; justify-items: start; }
+.mine form { width: 100%; }
+.mine h2 { font-size: 1.5rem; }
+.mine textarea { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(in srgb, var(--soft) 55%, transparent); border-radius: 12px; background: var(--bg); color: inherit; font: inherit; resize: vertical; }
+.mine button:disabled { opacity: .5; cursor: default; }
+.mine #status:empty { display: none; }
+.stars { display: flex; margin: 0 0 0 -8px; padding: 0; border: 0; }
+.stars legend { padding: 0 0 0 8px; }
+.stars label { position: relative; display: grid; place-items: center; width: 44px; height: 44px; font-size: 2rem; line-height: 1; color: var(--orange); cursor: pointer; }
+.stars input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.stars label:has(input:focus-visible) { outline: 3px solid var(--orange); border-radius: 6px; }
+.stars:not(:has(:checked)) label, .stars label:has(:checked) ~ label { color: var(--track); } /* The ones after the chosen one are off */
+@media (min-width: 960px) { .mine { position: sticky; top: 84px; } }
 
 /* ---------- Privacy policy ---------- */
 

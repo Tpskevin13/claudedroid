@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="sunset">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claudedroid reviews</title>
+  <meta name="description" content="What people who use Claudedroid think of it. Leave yours with your GitHub account.">
+  <script>
+    // The English pages are the way in: open the language chosen before or, the first time, the browser's.
+    // Not when coming from another page of the site or from a link that says "English" (it ends in ?en),
+    // or when coming back from signing in.
+    {
+      let lang = navigator.language;
+      try { lang = localStorage.getItem("claudedroid-lang") || lang; } catch (e) { /* Storage blocked */ }
+      lang = lang.slice(0, 2).toLowerCase();
+      if ((lang === "es" || lang === "zh") && !/^\?(en$|code=|error=)/.test(location.search) && !document.referrer.startsWith(location.origin + "/"))
+        location.replace(lang + "/" + location.pathname.split("/").pop() + location.hash);
+    }
+  </script>
+  <link rel="canonical" href="https://tpskevin13.github.io/claudedroid/reviews.html">
+  <link rel="alternate" hreflang="en" href="https://tpskevin13.github.io/claudedroid/reviews.html">
+  <link rel="alternate" hreflang="es" href="https://tpskevin13.github.io/claudedroid/es/reviews.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://tpskevin13.github.io/claudedroid/zh/reviews.html">
+  <link rel="alternate" hreflang="x-default" href="https://tpskevin13.github.io/claudedroid/reviews.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Claudedroid">
+  <meta property="og:title" content="Claudedroid reviews">
+  <meta property="og:description" content="What people who use Claudedroid think of it. Leave yours with your GitHub account.">
+  <meta property="og:url" content="https://tpskevin13.github.io/claudedroid/reviews.html">
+  <meta property="og:image" content="https://tpskevin13.github.io/claudedroid/assets/card-en.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Claudedroid: Claude Code on your Android phone">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="es_AR">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#22112E">
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preload" href="assets/fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/logo.png" alt="" width="32" height="32"><span>Claudedroid</span></a>
+    <nav class="menu" id="menu" popover aria-label="Menu">
+      <a href="./#features">What it does</a>
+      <a href="./#install">Install</a>
+      <a href="./#security">Security</a>
+      <a href="./#faq">Questions</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="reviews.html" aria-current="page">Reviews</a>
+      <a href="https://github.com/Tpskevin13/claudedroid">GitHub</a>
+      <a href="support.html">Support</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <a href="reviews.html" lang="en" hreflang="en" aria-label="EN: English" aria-current="true"><img src="assets/flag-gb.svg" alt="">EN</a>
+      <a href="es/reviews.html" lang="es" hreflang="es" aria-label="ES: Español"><img src="assets/flag-es.svg" alt="">ES</a>
+      <a href="zh/reviews.html" lang="zh-CN" hreflang="zh-CN" aria-label="中文（简体）"><img src="assets/flag-cn.svg" alt="">中文</a>
+    </div>
+    <button class="menu-button" popovertarget="menu" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#menu"/></svg></button>
+  </div>
+</header>
+
+<main>
+
+  <section>
+    <div class="wrap">
+      <h1>Claudedroid reviews</h1>
+      <p class="lead">What people who use the app think of it. Good or bad, they all help to improve it.</p>
+      <div class="split reviews">
+        <div>
+          <p class="average" id="summary" data-text="{average} out of 5 · Reviews: {count}" hidden></p>
+          <p class="soft" id="loading">Loading reviews…</p>
+          <p id="empty" hidden>No reviews yet. Yours can be the first one.</p>
+          <p id="failed" hidden>The reviews cannot be loaded right now. Try again later.</p>
+          <ul id="list"></ul>
+          <template id="item">
+            <li class="panel">
+              <div class="row"><a target="_blank" rel="noopener nofollow ugc"></a><span class="rating" role="img"></span><time class="soft small"></time></div>
+              <p class="body"></p>
+            </li>
+          </template>
+        </div>
+        <div class="panel mine">
+          <h2>Leave yours</h2>
+          <div id="signed-out">
+            <p>Sign in with GitHub, so there is one review per person.</p>
+            <button class="btn main" id="sign-in"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#github"/></svg>Sign in with GitHub</button>
+          </div>
+          <form id="review" data-confirm="Delete your review?" hidden>
+            <p>Signed in as <b id="who"></b></p>
+            <fieldset class="stars">
+              <legend>Your rating</legend>
+              <label><input type="radio" name="rating" value="1" required aria-label="1 of 5 stars"><span aria-hidden="true">★</span></label>
+              <label><input type="radio" name="rating" value="2" required aria-label="2 of 5 stars"><span aria-hidden="true">★</span></label>
+              <label><input type="radio" name="rating" value="3" required aria-label="3 of 5 stars"><span aria-hidden="true">★</span></label>
+              <label><input type="radio" name="rating" value="4" required aria-label="4 of 5 stars"><span aria-hidden="true">★</span></label>
+              <label><input type="radio" name="rating" value="5" required aria-label="5 of 5 stars"><span aria-hidden="true">★</span></label>
+            </fieldset>
+            <label for="body">Your review</label>
+            <textarea id="body" name="body" rows="6" maxlength="1000" required></textarea>
+            <button class="btn main">Publish</button>
+            <div class="row">
+              <button class="copy" type="button" id="delete" hidden>Delete my review</button>
+              <button class="copy" type="button" id="sign-out">Sign out</button>
+            </div>
+          </form>
+          <p id="status" role="status" data-saved="Published. Thank you!" data-deleted="Your review was deleted." data-expired="Your session ended. Sign in again." data-error="It did not work. Try again in a moment."></p>
+          <p class="soft small">Your GitHub username, your stars and your text will be public. <a href="privacy.html">Privacy policy</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <a href="https://github.com/Tpskevin13/claudedroid">GitHub</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="reviews.html" aria-current="page">Reviews</a>
+      <a href="https://github.com/Tpskevin13/claudedroid/releases">All versions</a>
+      <a href="https://www.tiktok.com/@claudroid6">TikTok</a>
+      <a href="support.html">Support</a>
+      <a href="privacy.html">Privacy policy</a>
+    </div>
+    <p>Unofficial project, not affiliated with Anthropic, Google or Termux. Claude and Claude Code are trademarks of Anthropic.</p>
+    <p>Based on <a href="https://github.com/termux/termux-app">Termux</a> (GPLv3). Claude Code is installed with <a href="https://github.com/ferrumclaudepilgrim/claude-code-android">claude-code-android</a> (MIT).</p>
+  </div>
+</footer>
+
+<script src="assets/site.js"></script>
+<script src="assets/reviews.js"></script>
+</body>
+</html>
