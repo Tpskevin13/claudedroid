@@ -292,7 +292,7 @@ pre { margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--surf
 .latest { margin: 28px 0; }
 .latest ul { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
 .latest .body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
-.mine, .mine form, #signed-out { display: grid; gap: 14px; justify-items: start; }
+.mine, .mine form, #signed-out, #star { display: grid; gap: 14px; justify-items: start; }
 .mine form { width: 100%; }
 .mine h2 { font-size: 1.5rem; }
 .mine textarea { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(in srgb, var(--soft) 55%, transparent); border-radius: 12px; background: var(--bg); color: inherit; font: inherit; resize: vertical; }

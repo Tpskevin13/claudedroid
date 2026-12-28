@@ -127,6 +127,7 @@
       call("/auth/v1/logout?scope=local", { method: "POST" }).catch(() => {});
       keep(null);
       form.reset();
+      one("#star").hidden = true;
       say("");
     });
 
@@ -135,6 +136,7 @@
     const change = async (path, options, done) => {
       const buttons = form.querySelectorAll("button");
       for (const button of buttons) button.disabled = true;
+      one("#star").hidden = true;
       say("");
       try {
         await call("/rest/v1/reviews" + path, options);
@@ -149,12 +151,15 @@
       }
     };
 
-    form.addEventListener("submit", (event) => {
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      change("?on_conflict=user_id", {
+      const rating = Number(form.rating.value);
+      const saved = await change("?on_conflict=user_id", {
         method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify({ rating: Number(form.rating.value), body: form.body.value.trim(), lang }),
+        body: JSON.stringify({ rating, body: form.body.value.trim(), lang }),
       }, "saved");
+      // Only a link to the repository: starring it from here would need permission to write to the person's repositories
+      if (saved && rating >= 3) one("#star").hidden = false;
     });
 
     one("#delete").addEventListener("click", async () => {
