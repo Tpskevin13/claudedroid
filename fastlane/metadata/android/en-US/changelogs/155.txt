@@ -1,0 +1,6 @@
+- Videos: say what you want, add clips and photos, and the phone makes it.
+- A player for videos, sounds and pictures.
+- Quick edit without Claude: trim, vertical, lighter, GIF, only the sound.
+- Claude can look at your videos and narrate, with a voice you choose.
+- Allow everything, always: Claude stops asking (off by default).
+- The connection is kept while Claude works, and it goes on by itself if it is cut.

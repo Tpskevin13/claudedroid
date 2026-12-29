@@ -203,6 +203,11 @@
     <string name="claudedroid_settings_unknown">Unknown</string>
     <string name="claudedroid_settings_guide">Installation guide</string>
     <string name="claudedroid_settings_source">Source code</string>
+    <string name="claudedroid_settings_star">Star it on GitHub</string>
+    <string name="claudedroid_settings_star_text">If you like it: it is free, and helps others find it</string>
+    <string name="claudedroid_settings_share">Share Claudedroid</string>
+    <string name="claudedroid_settings_share_text">Send the link to someone</string>
+    <string name="claudedroid_settings_share_message">Claudedroid: Claude Code on your Android phone, free and open source. %1$s</string>
     <string name="claudedroid_settings_report">Report a problem</string>
     <string name="claudedroid_settings_report_text">Prepares the report and opens it on GitHub</string>
     <string name="claudedroid_settings_licenses">Licenses</string>
@@ -244,7 +249,7 @@
     <string name="claudedroid_history_delete_confirm">Delete this chat? It cannot be undone.</string>
     <string name="claudedroid_history_delete">Delete</string>
     <string name="claudedroid_export_you">You</string>
-    <string name="claudedroid_attach">Attach a picture</string>
+    <string name="claudedroid_attach">Attach, or make a video</string>
     <string name="claudedroid_attach_camera">Take a photo</string>
     <string name="claudedroid_attach_gallery">Choose from the gallery</string>
     <string name="claudedroid_attach_no_app">No app on this phone can do that.</string>
@@ -274,13 +279,27 @@
     <string name="claudedroid_mode_default_text">Asks before editing files or running commands</string>
     <string name="claudedroid_mode_acceptEdits_text">Edits files by itself, asks before commands</string>
     <string name="claudedroid_mode_plan_text">Only reads and plans; you approve the plan</string>
+    <string name="claudedroid_allow_all">Allow everything, always</string>
+    <string name="claudedroid_allow_all_text">Claude never stops to ask \"Allow or deny\"</string>
+    <string name="claudedroid_allow_all_is_on">On: nothing is asked</string>
+    <string name="claudedroid_allow_all_mode">Allows everything</string>
+    <string name="claudedroid_allow_all_confirm_title">Allow everything without asking?</string>
+    <string name="claudedroid_allow_all_confirm">Claude will run commands, change and delete files, and use the phone if you turned that on, without waiting for you. That includes root and Shizuku commands if they are on.\n\nIt still waits for you when it asks a question or shows a plan, and it still cannot do what you blocked in Safe mode.\n\nA web page or a file could try to trick Claude: use it with things you trust.</string>
+    <string name="claudedroid_go_on">Go on</string>
+    <string name="claudedroid_go_on_title">Go on by itself if it is cut</string>
+    <string name="claudedroid_go_on_text">If Android closes Claude or the Internet is lost in the middle of an answer, it goes on from where it was</string>
+    <string name="claudedroid_go_on_notice">Android closed Claude in the middle of the answer. It is going on by itself.</string>
+    <string name="claudedroid_go_on_message">Android closed you in the middle of your answer. Check what was already done and go on from there.</string>
+    <string name="claudedroid_activity_offline">No connection. Claude goes on when it comes back…</string>
+    <string name="claudedroid_offline_notice">The connection came back. Claude goes on by itself.</string>
+    <string name="claudedroid_offline_message">The Internet connection was lost in the middle of your answer, and it is back. Check what was done and go on from there.</string>
     <string name="claudedroid_model_more">More models</string>
     <string name="claudedroid_model_loading">Getting the full list of models from Claude Code…</string>
     <string name="claudedroid_model_note">Changes right away, also in the middle of a chat.</string>
     <!-- v1.2 -->
     <string name="claudedroid_attach_file">Attach a file</string>
     <string name="claudedroid_attach_file_text">PDF, text, code… Claude reads it</string>
-    <string name="claudedroid_attach_file_failed">Could not attach that file (it may be bigger than 30 MB).</string>
+    <string name="claudedroid_attach_file_failed">Could not attach that file: it may be bigger than 30 MB, or a video that does not fit.</string>
     <string name="claudedroid_effort_title">Effort (how much Claude thinks)</string>
     <string name="claudedroid_effort_auto">Automatic</string>
     <string name="claudedroid_effort_auto_text">The model\'s default</string>
@@ -532,7 +551,7 @@
     <string name="claudedroid_idea_project_next">What could I improve in this project?</string>
     <string name="claudedroid_news_title">New in Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Got it</string>
-    <string name="claudedroid_news_text">- **Several chats at once:** open another chat while Claude works, and the first one goes on by itself. Up to 3 at the same time.\n- **Search in the open chat**, with the magnifying glass at the top.\n- **What Claude changed:** every file it touched in the chat, with its changes. In the session panel.\n- **Skills and agents:** see, make and delete them. In the session panel.\n- **Pull requests and issues**, from the Git screen.\n- **Ask Claude about the terminal** with its new round button, and new phone tools: battery, copy, share a file and set an alarm.\n- **On a tablet or with the phone on its side**, the chats stay at the side. And everything is easier to read, also with TalkBack.</string>
+    <string name="claudedroid_news_text">- **Videos:** say what video you want, add clips and photos, and your phone makes it: titles, music, narration and nine styles. Tap **+** in the chat.\n- **A player for videos, sounds and pictures**, in the chat and in the files: speed, frame to the chat, floating window and more.\n- **Quick edit without Claude**, without spending tokens: trim, vertical, lighter, GIF, only the sound, speed and FPS.\n- **Claude can see your videos** and narrate with the voice you choose, with captions word by word.\n- **Allow everything, always:** in Settings → Security, for Claude to stop asking. Questions and plans still wait for you.\n- **Fewer cuts:** the connection is kept while Claude works, and if the Internet is lost or Android closes it, Claude goes on by itself.</string>
     <string name="claudedroid_message_read">Read aloud</string>
     <string name="claudedroid_message_stop_reading">Stop reading</string>
     <string name="claudedroid_talkback_you">You</string>
@@ -859,6 +878,161 @@
     <string name="claudedroid_tasks_end">Commands Claude started are still running. Going on stops them.</string>
     <string name="claudedroid_tasks_end_continue">Stop them and go on</string>
     <string name="claudedroid_files_missing">That file is no longer there.</string>
+    <string name="claudedroid_media_ask">Ask Claude to change it</string>
+    <string name="claudedroid_media_ask_other">Something else: I write it</string>
+    <string name="claudedroid_media_ask_from">Keep only the part from %1$s on</string>
+    <string name="claudedroid_media_ask_to">Keep only the part up to %1$s</string>
+    <string name="claudedroid_media_ask_music">Add background music to it</string>
+    <string name="claudedroid_media_ask_title">Add a title at the start</string>
+    <string name="claudedroid_media_ask_vertical">Make it vertical, for TikTok or Reels</string>
+    <string name="claudedroid_media_ask_small">Make it lighter, to send it in a message</string>
+    <string name="claudedroid_media_play">Play</string>
+    <string name="claudedroid_media_pause">Pause</string>
+    <string name="claudedroid_media_previous">Previous</string>
+    <string name="claudedroid_media_next">Next</string>
+    <string name="claudedroid_media_back">Back 10 seconds</string>
+    <string name="claudedroid_media_forward">Forward 10 seconds</string>
+    <string name="claudedroid_media_position">Position</string>
+    <string name="claudedroid_media_speed">Speed</string>
+    <string name="claudedroid_media_turn">Turn the screen</string>
+    <string name="claudedroid_media_loop">Repeat</string>
+    <string name="claudedroid_media_mute">No sound</string>
+    <string name="claudedroid_media_frame">Use this frame in the chat</string>
+    <string name="claudedroid_media_frame_text">Claude sees what is on screen now</string>
+    <string name="claudedroid_media_frame_failed">Could not take that frame.</string>
+    <string name="claudedroid_media_float">Small window</string>
+    <string name="claudedroid_media_float_text">It goes on over other apps</string>
+    <string name="claudedroid_media_float_failed">Android does not let Claudedroid use the small window.</string>
+    <string name="claudedroid_media_save">Save to the gallery</string>
+    <string name="claudedroid_media_saved">Saved in %1$s</string>
+    <string name="claudedroid_media_save_failed">Could not save it: check the storage permission and the free space.</string>
+    <string name="claudedroid_media_other_app">Open with another app</string>
+    <string name="claudedroid_media_details">Details</string>
+    <string name="claudedroid_media_copy_path">Copy the path</string>
+    <string name="claudedroid_media_delete">Delete</string>
+    <string name="claudedroid_media_delete_title">Delete %1$s?</string>
+    <string name="claudedroid_media_delete_text">The file is erased from the phone. This cannot be undone.</string>
+    <string name="claudedroid_media_delete_failed">Could not delete it.</string>
+    <string name="claudedroid_media_cannot">This phone cannot play this file. Try with another app (⋮), or ask Claude to convert it.</string>
+    <string name="claudedroid_media_card_video">Video: %1$s</string>
+    <string name="claudedroid_media_card_picture">Picture: %1$s</string>
+    <string name="claudedroid_edit_title">Quick edit</string>
+    <string name="claudedroid_edit_note">Made on the phone without Claude: no tokens, no internet. The original stays as it is.</string>
+    <string name="claudedroid_edit_trim">Trim</string>
+    <string name="claudedroid_edit_trim_text">Choose where it starts and ends</string>
+    <string name="claudedroid_edit_start">Start</string>
+    <string name="claudedroid_edit_end">End</string>
+    <string name="claudedroid_edit_from">Starts at %1$s</string>
+    <string name="claudedroid_edit_to">Ends at %1$s</string>
+    <string name="claudedroid_edit_length">It will last %1$s</string>
+    <string name="claudedroid_edit_speed">Speed %1$s</string>
+    <string name="claudedroid_edit_fps">Change to %1$d FPS</string>
+    <string name="claudedroid_edit_vertical">Make it vertical</string>
+    <string name="claudedroid_edit_vertical_text">9:16, for TikTok, Reels and Shorts</string>
+    <string name="claudedroid_edit_light">Make it lighter</string>
+    <string name="claudedroid_edit_light_text">To send it in a message</string>
+    <string name="claudedroid_edit_rotate">Rotate</string>
+    <string name="claudedroid_edit_mute">Remove the sound</string>
+    <string name="claudedroid_edit_sound">Only the sound (M4A)</string>
+    <string name="claudedroid_edit_gif">GIF</string>
+    <string name="claudedroid_edit_gif_text">6 seconds from here on</string>
+    <string name="claudedroid_edit_working">Making it…</string>
+    <string name="claudedroid_edit_failed">It could not be made.</string>
+    <string name="claudedroid_video_title">Videos</string>
+    <string name="claudedroid_video_menu_text">Make one with Claude, or edit one</string>
+    <string name="claudedroid_video_hint">What video do you want? Tell me what it is about, what it should say and who will see it.</string>
+    <string name="claudedroid_video_material">Clips, photos and music</string>
+    <string name="claudedroid_video_add">Add</string>
+    <string name="claudedroid_video_size">Shape</string>
+    <string name="claudedroid_video_length">Length</string>
+    <string name="claudedroid_video_style">Style</string>
+    <string name="claudedroid_video_music">Music</string>
+    <string name="claudedroid_video_voice">Narration</string>
+    <string name="claudedroid_voice_title">Choose the voice</string>
+    <string name="claudedroid_voice_text">Touch each one to hear it. The ones with Internet sound more natural: Google or the maker of the voice gets the text.</string>
+    <string name="claudedroid_voice_name">Voice %1$d</string>
+    <string name="claudedroid_voice_latin">Latin America</string>
+    <string name="claudedroid_voice_online">with Internet</string>
+    <string name="claudedroid_voice_sample">Hi, this is how your videos will sound.</string>
+    <string name="claudedroid_voice_use">Use this one</string>
+    <string name="claudedroid_voice_chosen">Your videos will use that voice</string>
+    <string name="claudedroid_video_make">Make the video</string>
+    <string name="claudedroid_video_note">Claude makes it on this phone, in a new chat. It can take several minutes: you can use other apps meanwhile.</string>
+    <string name="claudedroid_video_yours">Your videos</string>
+    <string name="claudedroid_video_edit">Edit one from the phone</string>
+    <string name="claudedroid_video_edit_text">Trim it, make it vertical, get its sound… without Claude</string>
+    <string name="claudedroid_video_none">The ones Claude makes will be here.</string>
+    <string name="claudedroid_video_no_idea">Tell me what the video is about, or add some clips or photos.</string>
+    <string name="claudedroid_video_request">Make me a video.</string>
+    <string name="claudedroid_video_install_title">Install what videos need?</string>
+    <string name="claudedroid_video_install_text">Only the first time: %1$s. It is a big download: better with Wi-Fi.</string>
+    <string name="claudedroid_video_install">Install</string>
+    <string name="claudedroid_video_installing">Installing…</string>
+    <string name="claudedroid_video_install_failed">It could not be installed. Check the connection and the free space, and try again.</string>
+    <string-array name="claudedroid_video_ideas">
+        <item>Trip</item>
+        <item>Birthday</item>
+        <item>Show an app</item>
+        <item>Sell something</item>
+        <item>How to</item>
+        <item>Before and after</item>
+        <item>Photos with music</item>
+        <item>Channel intro</item>
+    </string-array>
+    <string-array name="claudedroid_video_idea_texts">
+        <item>A summary of my trip to … with the best moments and the name of each place.</item>
+        <item>A birthday greeting for …, with their photos, happy music and a message at the end.</item>
+        <item>An ad for my app …: what problem it solves, three things it does and where to get it.</item>
+        <item>An ad for …: what it is, why it is good, how much it costs and how to buy it.</item>
+        <item>Explain step by step how to …, with a title for each step and captions.</item>
+        <item>Show the before and after of …, with the change as the best moment.</item>
+        <item>Join all the photos with soft movement and music, in the order they were taken.</item>
+        <item>A 5 second intro for my channel …, with its name and a slogan.</item>
+    </string-array>
+    <string-array name="claudedroid_video_sizes">
+        <item>Vertical (TikTok, Reels)</item>
+        <item>Horizontal (YouTube)</item>
+        <item>Square</item>
+        <item>Post 4:5</item>
+    </string-array>
+    <string-array name="claudedroid_video_lengths">
+        <item>Claude chooses</item>
+        <item>15 s</item>
+        <item>30 s</item>
+        <item>1 min</item>
+        <item>1 min 30 s</item>
+    </string-array>
+    <string name="claudedroid_video_fps">FPS</string>
+    <string-array name="claudedroid_video_fps_choices">
+        <item>30 (usual)</item>
+        <item>24 (cinema)</item>
+        <item>60 (smoother, slower to make)</item>
+    </string-array>
+    <string-array name="claudedroid_video_styles">
+        <item>Claude chooses</item>
+        <item>Neon</item>
+        <item>Minimal</item>
+        <item>Cinema</item>
+        <item>Pixel</item>
+        <item>Vivid</item>
+        <item>Ocean</item>
+        <item>Retro</item>
+        <item>Party</item>
+        <item>Paper</item>
+    </string-array>
+    <string-array name="claudedroid_video_musics">
+        <item>Claude chooses</item>
+        <item>Electronic</item>
+        <item>Happy</item>
+        <item>Calm</item>
+        <item>Epic</item>
+        <item>Lo-fi</item>
+        <item>No music</item>
+    </string-array>
+    <string-array name="claudedroid_video_voices">
+        <item>No</item>
+        <item>Yes, with the phone\'s voice</item>
+    </string-array>
     <string name="claudedroid_files_preview">Preview</string>
     <string name="claudedroid_files_cut">(Only the beginning is shown.)</string>
     <string name="claudedroid_files_empty_file">(The file is empty.)</string>
@@ -985,7 +1159,7 @@
     <string name="claudedroid_page_claude">Claude</string>
     <string name="claudedroid_page_claude_text">Model, mode, your profile, settings.json, use from computer</string>
     <string name="claudedroid_page_security">Security</string>
-    <string name="claudedroid_page_security_text">App lock, notifications, delete chats</string>
+    <string name="claudedroid_page_security_text">Allow everything, app lock, notifications, delete chats</string>
     <string name="claudedroid_page_appearance">Appearance</string>
     <string name="claudedroid_page_appearance_text">Theme, language, text size, style</string>
     <string name="claudedroid_page_chat">Chat</string>
@@ -1071,6 +1245,12 @@
     <string name="claudedroid_diag_storage_bad">No permission: projects stay inside the app</string>
     <string name="claudedroid_diag_space">Free space</string>
     <string name="claudedroid_diag_space_free">%1$s free</string>
+    <string name="claudedroid_diag_children">Programs in the background</string>
+    <string name="claudedroid_diag_children_ok">Android lets Claude\'s programs work</string>
+    <string name="claudedroid_diag_children_bad">Android can close Claude\'s programs in long tasks, such as a video</string>
+    <string name="claudedroid_diag_children_steps">Since Android 12, the phone can close the programs an app starts. On Android 14 or newer, turn on \"Disable child process restrictions\" in Developer options.\n\nOn other phones, run this once from a computer with USB debugging. With Shizuku or root turned on in Claudedroid, this button does it by itself.</string>
+    <string name="claudedroid_diag_children_copy">Copy command</string>
+    <string name="claudedroid_diag_children_developer">Developer options</string>
     <string name="claudedroid_cut_title">Claude was cut off</string>
     <string name="claudedroid_cut_message">What was already written is still in the chat. You can ask Claude to go on.</string>
     <string name="claudedroid_cut_open">Open Diagnostics</string>

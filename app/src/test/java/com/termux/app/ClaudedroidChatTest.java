@@ -45,7 +45,8 @@ public class ClaudedroidChatTest {
         @Override public InputStream getInputStream() { return new ByteArrayInputStream(new byte[0]); }
         @Override public InputStream getErrorStream() { return new ByteArrayInputStream(new byte[0]); }
         @Override public int waitFor() { return 0; }
-        @Override public int exitValue() { return 0; }
+        int exit;
+        @Override public int exitValue() { return exit; }
         @Override public void destroy() {}
     }
 
@@ -77,6 +78,12 @@ public class ClaudedroidChatTest {
         Method method = ClaudedroidChat.class.getDeclaredMethod(name, type);
         method.setAccessible(true);
         return method.invoke(mChat, argument);
+    }
+
+    private void checkNetwork() throws Exception {
+        Method method = ClaudedroidChat.class.getDeclaredMethod("checkNetwork");
+        method.setAccessible(true);
+        method.invoke(mChat);
     }
 
     private void receive(String json) throws Exception {
@@ -448,6 +455,90 @@ public class ClaudedroidChatTest {
         assertEquals("L", answer.getJSONObject("updatedInput").getJSONObject("answers").getString("Size?"));
     }
 
+    /** "Allow everything, always": nothing waits for the user, except a question or a plan. */
+    @Test
+    public void allowsEverything() throws Exception {
+        run();
+        receive(REQUESTING);
+        receive(ASK);
+        assertEquals(ClaudedroidChat.PENDING, last().permission);
+        ClaudedroidOptions.setAllowAll(mContext, true); // what was waiting goes on too
+        assertEquals(ClaudedroidChat.ALLOWED, last().permission);
+        receive(ASK.replace("r1", "r2"));
+        List<JSONObject> answers = written();
+        assertEquals(2, answers.size());
+        JSONObject answer = answers.get(1).getJSONObject("response");
+        assertEquals("r2", answer.getString("request_id"));
+        assertEquals("allow", answer.getJSONObject("response").getString("behavior"));
+        assertEquals("rm x", answer.getJSONObject("response").getJSONObject("updatedInput").getString("command"));
+
+        receive("{type:control_request,request_id:q1,request:{subtype:can_use_tool,tool_name:AskUserQuestion,input:{questions:[{question:'Color?',options:[{label:Red}]}]}}}");
+        assertEquals(ClaudedroidChat.PENDING, last().permission);
+        receive("{type:control_request,request_id:p1,request:{subtype:can_use_tool,tool_name:ExitPlanMode,input:{plan:'1. Go'}}}");
+        assertEquals(ClaudedroidChat.PENDING, last().permission);
+        assertEquals(2, written().size());
+
+        ClaudedroidOptions.setAllowAll(mContext, false);
+        receive(ASK.replace("r1", "r3"));
+        assertEquals(ClaudedroidChat.PENDING, last().permission);
+    }
+
+    /** Android kills Claude Code in the middle of an answer: it goes on by itself, but not forever. */
+    @Test
+    public void goesOnWhenAndroidKillsIt() throws Exception {
+        turn("Hi", "Hello");
+        for (int i = 0; i < 4; i++) {
+            run();
+            set(mChat, "mBusy", true);
+            mProcess.exit = 137;
+            call("onProcessExited", Process.class, mProcess);
+        }
+        assertEquals(3, count(ClaudedroidChat.Type.NOTICE));
+        assertEquals("the fourth time in an hour it stops", ClaudedroidChat.Type.ERROR, last().type);
+        run();
+        set(mChat, "mBusy", true);
+        ClaudedroidOptions.setGoOn(mContext, false);
+        call("onProcessExited", Process.class, mProcess); // it ended on its own
+        assertEquals(ClaudedroidChat.Type.ERROR, last().type);
+        assertEquals(3, count(ClaudedroidChat.Type.NOTICE));
+    }
+
+    /** Without Internet it waits for it, and then goes on. */
+    @Test
+    public void goesOnWhenTheInternetComesBack() throws Exception {
+        assertTrue(ClaudedroidChat.isOffline("API Error: Connection refused — a firewall or proxy may be blocking it (ECONNREFUSED)"));
+        assertTrue(ClaudedroidChat.isOffline("API Error: Unable to connect to API (ENOTFOUND)"));
+        assertFalse(ClaudedroidChat.isOffline("API Error: 529 Overloaded"));
+        assertFalse(ClaudedroidChat.isOffline("Invalid API key"));
+
+        String lost = "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"API Error: Connection refused (ECONNREFUSED)\"}";
+        turn("Hi", "Hello");
+        run();
+        set(mChat, "mBusy", true);
+        receive(lost);
+        assertTrue("it waits", mChat.isBusy());
+        assertEquals(0, count(ClaudedroidChat.Type.ERROR));
+        mChat.interrupt();
+        assertFalse(mChat.isBusy());
+        assertEquals(ClaudedroidChat.Type.ERROR, last().type);
+
+        android.net.ConnectivityManager manager = (android.net.ConnectivityManager) mContext.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+        android.net.NetworkCapabilities network = org.robolectric.shadows.ShadowNetworkCapabilities.newInstance();
+        org.robolectric.Shadows.shadowOf(manager).setNetworkCapabilities(manager.getActiveNetwork(), network);
+        set(mChat, "mBusy", true);
+        receive(lost);
+        checkNetwork();
+        assertTrue("still nothing", mChat.isBusy());
+        assertEquals(0, count(ClaudedroidChat.Type.NOTICE));
+        org.robolectric.Shadows.shadowOf(network).addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        checkNetwork();
+        assertEquals(1, count(ClaudedroidChat.Type.NOTICE));
+        ClaudedroidOptions.setGoOn(mContext, false);
+        set(mChat, "mBusy", true);
+        receive(lost);
+        assertFalse("it was turned off", mChat.isBusy());
+    }
+
     /** The web page: only what changed, and the dots while Claude thinks. */
     @Test
     public void webPageState() throws Exception {
@@ -464,5 +555,26 @@ public class ClaudedroidChatTest {
         mChat.sendOrQueue("later", new ArrayList<>(), new ArrayList<>());
         assertEquals(new JSONArray().put("later").toString(), ClaudedroidWebState.state(mContext, mChat, -1).getJSONArray("queue").toString());
         assertEquals(0, state.getInt("tasks"));
+    }
+
+    /** Claude's task list, one task at a time, and what comes back after closing the app. */
+    @Test
+    public void taskList() throws Exception {
+        ClaudedroidTodos todos = new ClaudedroidTodos();
+        assertTrue(todos.apply("TaskCreate", "call1", new JSONObject().put("subject", "Uno").put("activeForm", "Haciendo uno")));
+        assertTrue(todos.apply("TaskCreate", "call2", new JSONObject().put("subject", "Dos")));
+        todos.created("call2", new JSONObject().put("id", "9"));
+        todos.created("otra", new JSONObject().put("id", "7")); // of nobody
+        assertTrue(todos.apply("TaskUpdate", "", new JSONObject().put("taskId", "9").put("status", "in_progress")));
+        assertTrue(todos.apply("TaskUpdate", "", new JSONObject().put("taskId", "1").put("status", "deleted")));
+        ClaudedroidTodos back = new ClaudedroidTodos();
+        back.load(todos.toJson());
+        assertEquals(1, back.list().size());
+        assertEquals("Dos", back.list().get(0).text);
+        assertTrue(back.list().get(0).running());
+        assertTrue(back.apply("TodoWrite", "", new JSONObject("{\"todos\":[{\"content\":\"A\",\"status\":\"completed\"},null]}")));
+        assertEquals(1, back.list().size());
+        assertTrue(back.list().get(0).done());
+        assertTrue(!back.apply("TodoWrite", "", new JSONObject()) && !back.apply("Bash", "", new JSONObject()));
     }
 }

@@ -45,7 +45,7 @@ final class ClaudedroidChatStatus extends ClaudedroidChatPart {
      */
     void update() {
         mStatus.removeAllViews();
-        List<ClaudedroidChat.Todo> todos = mChat.getTodos();
+        List<ClaudedroidTodos.Todo> todos = mChat.getTodos();
         if (!todos.isEmpty()) mStatus.addView(createTodos(todos));
 
         LinearLayout chips = new LinearLayout(mActivity);
@@ -147,14 +147,14 @@ final class ClaudedroidChatStatus extends ClaudedroidChatPart {
             : DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(millis));
     }
 
-    private View createTodos(List<ClaudedroidChat.Todo> todos) {
+    private View createTodos(List<ClaudedroidTodos.Todo> todos) {
         LinearLayout card = new LinearLayout(mActivity);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.claudedroid_card);
         card.setPadding(dp(12), dp(8), dp(8), dp(8));
         int done = 0;
-        ClaudedroidChat.Todo current = null;
-        for (ClaudedroidChat.Todo todo : todos) {
+        ClaudedroidTodos.Todo current = null;
+        for (ClaudedroidTodos.Todo todo : todos) {
             if (todo.done()) done++;
             else if (current == null || todo.running() && !current.running()) current = todo;
         }
@@ -188,7 +188,7 @@ final class ClaudedroidChatStatus extends ClaudedroidChatPart {
         });
         card.addView(header, matchWidth());
         if (mTodosOpen) {
-            for (ClaudedroidChat.Todo todo : todos) {
+            for (ClaudedroidTodos.Todo todo : todos) {
                 TextView line = newText(13, todo.done() ? R.attr.cdTextSecondary : R.attr.cdText);
                 line.setText(todo.running() && todo.active != null && !todo.active.isEmpty() ? todo.active : todo.text);
                 if (todo.done()) line.setPaintFlags(line.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);

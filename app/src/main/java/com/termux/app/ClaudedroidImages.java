@@ -85,9 +85,45 @@ final class ClaudedroidImages {
     @Nullable
     static String importFile(Context context, Uri uri) {
         File file = newFile(nameOf(context, uri));
-        if (copy(context, uri, file, MAX_FILE_BYTES)) return file.getAbsolutePath();
+        ClaudedroidMedia.Kind kind = ClaudedroidMedia.kindOf(file.getName());
+        // A video can weigh a lot: what fits, leaving some room for making another with it.
+        long max = kind == null || kind == ClaudedroidMedia.Kind.IMAGE ? MAX_FILE_BYTES : Math.max(MAX_FILE_BYTES, file.getParentFile().getUsableSpace() / 2);
+        if (copy(context, uri, file, max)) return file.getAbsolutePath();
         discard(file);
         return null;
+    }
+
+    /**
+     * The video or sound itself, when it is in the phone's storage and the app can read it: a big
+     * one is not copied. Null for anything else. Not on the main thread.
+     */
+    @Nullable
+    static File original(Context context, Uri uri) {
+        try {
+            String authority = uri.getAuthority(), path = null;
+            if ("com.android.externalstorage.documents".equals(authority)) {
+                String id = android.provider.DocumentsContract.getDocumentId(uri);
+                if (id.startsWith("primary:")) path = new File(Environment.getExternalStorageDirectory(), id.substring(8)).getPath();
+            } else if ("com.android.providers.media.documents".equals(authority) || android.provider.MediaStore.AUTHORITY.equals(authority)) {
+                if (!android.provider.MediaStore.AUTHORITY.equals(authority)) {
+                    String[] id = android.provider.DocumentsContract.getDocumentId(uri).split(":");
+                    uri = android.content.ContentUris.withAppendedId("audio".equals(id[0]) ? android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                        : android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Long.parseLong(id[1]));
+                }
+                //noinspection deprecation: with this target it is still the real path
+                try (android.database.Cursor cursor = context.getContentResolver().query(uri, new String[]{android.provider.MediaStore.MediaColumns.DATA}, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst()) path = cursor.getString(0);
+                }
+            }
+            if (path == null) return null;
+            File file = new File(path).getCanonicalFile();
+            ClaudedroidMedia.Kind kind = ClaudedroidMedia.kindOf(file.getName());
+            // Another app chooses what it says: nothing out of the phone's storage.
+            boolean shared = file.getPath().startsWith(Environment.getExternalStorageDirectory().getCanonicalPath() + File.separator);
+            return shared && kind != null && kind != ClaudedroidMedia.Kind.IMAGE && file.isFile() && file.canRead() ? file : null;
+        } catch (Exception e) {
+            return null; // it is copied
+        }
     }
 
     /** The name another app gives to what it shares, for {@link #safeName}. */

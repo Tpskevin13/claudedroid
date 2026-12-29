@@ -407,6 +407,22 @@
             android:exported="false"
             android:theme="@style/Theme.Claudedroid.Install" />
 
+        <!-- Claudedroid: the player of videos, sounds and pictures. -->
+        <activity
+            android:name=".app.ClaudedroidMediaActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:supportsPictureInPicture="true"
+            android:theme="@style/Theme.Claudedroid.Install" />
+
+        <!-- Claudedroid: "What video do you want?" and the videos already made. -->
+        <activity
+            android:name=".app.ClaudedroidVideoActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|density|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:theme="@style/Theme.Claudedroid.Install"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Claudedroid: the editor of a project's files (session panel > Files). -->
         <activity
             android:name=".app.ClaudedroidEditorActivity"

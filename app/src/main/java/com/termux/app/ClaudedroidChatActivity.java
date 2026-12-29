@@ -42,6 +42,10 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     static final String EXTRA_SHARED_FILES = "shared_files";
     /** Text the app wrote for Claude (Git, the file editor): goes into the message box, to send it or change it. */
     private static final String EXTRA_DRAFT = "draft";
+    /** With that text: it is sent as it is, with these files (a list of paths), instead of going to the box. */
+    private static final String EXTRA_DRAFT_SEND = "draft_send";
+    /** What goes with that text: a picture made for it, and a file that stays where it is. */
+    private static final String EXTRA_DRAFT_PICTURE = "draft_picture", EXTRA_DRAFT_FILE = "draft_file";
     /** The message that was being written, for when Android closes the app. */
     private static final String PREFS_DRAFT = "claudedroid_draft";
 
@@ -414,6 +418,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 "acceptEdits".equals(current), () -> setMode("acceptEdits"))
             .option(getString(R.string.claudedroid_chat_mode_plan), getString(R.string.claudedroid_mode_plan_text),
                 "plan".equals(current), () -> setMode("plan"))
+            .option(getString(R.string.claudedroid_allow_all), getString(ClaudedroidOptions.isAllowAll(this) ? R.string.claudedroid_allow_all_is_on
+                : R.string.claudedroid_allow_all_text), false, () -> startActivity(new Intent(this, ClaudedroidSettingsActivity.class)
+                .putExtra(ClaudedroidSettingsActivity.EXTRA_SECTION, ClaudedroidSettingsActivity.SECTION_SECURITY))).icon(R.drawable.claudedroid_ic_check)
             .option(getString(R.string.claudedroid_rules_title), ClaudedroidRules.summary(this, mChat.getProject().id), false,
                 () -> ClaudedroidRules.show(this, mChat.getProject(), () -> {})).icon(R.drawable.claudedroid_ic_lock)
             .show();
@@ -561,13 +568,16 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private boolean showCut() {
         ClaudedroidDiagnostics.Cut cut = ClaudedroidDiagnostics.takeUnseenCut(this);
         if (cut == null) return false;
-        new AlertDialog.Builder(this)
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
             .setTitle(R.string.claudedroid_cut_title)
             .setMessage(getString(cut.text) + "\n\n" + getString(R.string.claudedroid_cut_message))
-            .setPositiveButton(R.string.claudedroid_cut_open, (dialog, which) ->
+            .setPositiveButton(R.string.claudedroid_cut_open, (d, which) ->
                 startActivity(new Intent(this, ClaudedroidDiagnosticsActivity.class)))
-            .setNegativeButton(R.string.claudedroid_news_ok, null)
-            .show();
+            .setNegativeButton(R.string.claudedroid_news_ok, null);
+        if (mChat.wasCut()) dialog.setNeutralButton(R.string.claudedroid_go_on, (d, which) -> {
+            if (mChat.wasCut()) mChat.goOn();
+        });
+        dialog.show();
         return true;
     }
 
@@ -691,7 +701,19 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     /** Opens the chat with something for Claude in the box, to send it as it is or change it. */
     static void ask(Context context, String text) {
+        ask(context, text, null, null);
+    }
+
+    static void ask(Context context, String text, @Nullable String picture, @Nullable java.io.File file) {
         context.startActivity(new Intent(context, ClaudedroidChatActivity.class).putExtra(EXTRA_DRAFT, text)
+            .putExtra(EXTRA_DRAFT_PICTURE, picture).putExtra(EXTRA_DRAFT_FILE, file == null ? null : file.getAbsolutePath())
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+    }
+
+    /** Sends this in a new chat, and shows it. */
+    static void start(Context context, String text, ArrayList<String> files) {
+        context.startActivity(new Intent(context, ClaudedroidChatActivity.class).putExtra(EXTRA_NEW_CHAT, true)
+            .putExtra(EXTRA_DRAFT, text).putStringArrayListExtra(EXTRA_DRAFT_SEND, files)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
@@ -699,9 +721,13 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private void handleIntent(@Nullable Intent intent) {
         if (intent == null) return;
         String draft = intent.getStringExtra(EXTRA_DRAFT);
-        if (draft != null) {
-            intent.removeExtra(EXTRA_DRAFT);
-            editMessage(draft, new ArrayList<>(), new ArrayList<>());
+        ArrayList<String> sent = intent.getStringArrayListExtra(EXTRA_DRAFT_SEND);
+        intent.removeExtra(EXTRA_DRAFT);
+        intent.removeExtra(EXTRA_DRAFT_SEND);
+        if (draft != null && sent == null) {
+            String file = intent.getStringExtra(EXTRA_DRAFT_FILE), picture = intent.getStringExtra(EXTRA_DRAFT_PICTURE);
+            editMessage(draft, new ArrayList<>(), file == null ? new ArrayList<>() : java.util.Collections.singletonList(file));
+            if (picture != null) mAttachments.addPicture(picture);
         }
         if (intent.getBooleanExtra(EXTRA_NEW_CHAT, false)) {
             intent.removeExtra(EXTRA_NEW_CHAT);
@@ -713,6 +739,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             ClaudedroidShortcuts.onOpen(this, project, intent.getStringExtra(ClaudedroidShortcuts.EXTRA_CHAT));
         }
         useChat(ClaudedroidChat.get(this)); // nobody told it yet: this screen is not visible
+        if (draft != null && sent != null) {
+            if (needsInstall() || waitsForOthers(mChat) || !mChat.sendOrQueue(draft, new ArrayList<>(), sent)) editMessage(draft, new ArrayList<>(), sent);
+        }
         String shared = intent.getStringExtra(EXTRA_SHARED_TEXT);
         ArrayList<Uri> files = intent.getParcelableArrayListExtra(EXTRA_SHARED_FILES);
         if (shared != null || files != null) {
@@ -733,7 +762,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             case "plan": name = R.string.claudedroid_chat_mode_plan; break;
             default: name = R.string.claudedroid_chat_mode_default; break;
         }
-        mMode.setText(getString(name));
+        // The user has to see that nothing will be asked, also a week later.
+        mMode.setText(ClaudedroidOptions.isAllowAll(this) && !"plan".equals(mChat.getMode()) ? getString(R.string.claudedroid_allow_all_mode) : getString(name));
         ClaudedroidViews.chevron(mMode, 0);
     }
 

@@ -43,6 +43,7 @@
 ## What it does
 
 - **[Chat instead of commands](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat).** Write, dictate, talk [hands-free](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#hands-free), or send photos and files. Up to three chats can work at the same time. The full Linux terminal is one tap away.
+- **[Videos](https://github.com/Tpskevin13/claudedroid/wiki/Videos).** Say what video you want, add your clips and photos, and the phone makes it: titles, music, narration. With a player, and quick edits that do not use Claude.
 - **[You decide](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#permissions).** Claude shows the command or the change and waits for your OK. You can also undo its edits, or choose what it may never do in a project.
 - **[It keeps working](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#outside-the-app)** with the screen off. Answer from the notification or the home screen widget.
 - **[Projects](https://github.com/Tpskevin13/claudedroid/wiki/Projects-and-Files),** each with its folder and its chats. Start from a template or from GitHub, edit the files, commit and push, read and make pull requests and issues, and open the web pages Claude makes, all inside the app.
@@ -81,13 +82,13 @@ To update, go to **Settings → About**.
 **Privacy.** The app has no server of its own, no ads and no analytics. What you write and the files Claude reads go to
 Anthropic to get the answer. See the [privacy policy](https://tpskevin13.github.io/claudedroid/privacy.html?en).
 
-**Virus scan.** Every APK is checked before release. Latest, v3.9
-(`claudedroid-v3.9-arm64.apk`, SHA-256 `56689cbc94743fb81cc16b5451455fe6f8d408c19120f84e48db8520d16acf7a`):
+**Virus scan.** Every APK is checked before release. Latest, v4.0
+(`claudedroid-v4.0-arm64.apk`, SHA-256 `68de18258f544a5641a69ef793b85afd7ab0ff44b4333ccf417646b3b2098277`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of 63 antivirus engines flags it ([full report](https://www.virustotal.com/gui/file/56689cbc94743fb81cc16b5451455fe6f8d408c19120f84e48db8520d16acf7a)).
+- **VirusTotal:** 0 of the 47 antivirus engines that finished flag it; another 21 ran out of time ([full report](https://www.virustotal.com/gui/file/68de18258f544a5641a69ef793b85afd7ab0ff44b4333ccf417646b3b2098277)).
 
-**About that one detection.** Dr.Web names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
+**If one engine flags it.** In earlier versions Dr.Web named it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
 (`assets/proot/` in the APK) to run Claude Code in a Linux environment without root. Some antivirus engines list
 proot as a tool that could be misused, because it lets programs act as if they were root inside their own folder;
@@ -131,5 +132,6 @@ a star here, a share, or telling me what fails.
 - Based on [termux-app](https://github.com/termux/termux-app), GPLv3 license: see [LICENSE.md](LICENSE.md).
 - Claude Code installer: [claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android) (MIT).
 - Shizuku access: [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) (MIT).
+- Letters of the videos: Poppins, EB Garamond and JetBrains Mono ([SIL Open Font License](app/src/main/assets/video/fonts/OFL.txt)).
 
 Not affiliated with Anthropic, Google or Termux. Claude and Claude Code are trademarks of Anthropic.

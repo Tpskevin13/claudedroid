@@ -130,8 +130,10 @@ final class ClaudedroidMcp {
             }
             JSONObject phone = ClaudedroidPhone.serverConfig(context, chat);
             if (phone != null) servers.put(ClaudedroidPhone.SERVER, phone);
-            JSONObject power = ClaudedroidPower.serverConfig(context); // never in --allowedTools: every command asks
+            JSONObject power = ClaudedroidPower.serverConfig(context); // never in --allowedTools: every command asks, unless the user allowed everything
             if (power != null) servers.put(ClaudedroidPower.SERVER, power);
+            JSONObject media = ClaudedroidPhone.configFor(ClaudedroidMediaTools.PATH);
+            if (media != null) servers.put(ClaudedroidMediaTools.SERVER, media);
             if (servers.length() == 0) return arguments;
 
             File file = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, ".claudedroid/mcp.json");
@@ -145,9 +147,12 @@ final class ClaudedroidMcp {
             file.setReadable(true, true);
             arguments.add("--mcp-config");
             arguments.add(ClaudedroidProot.toVirtualPath(file.getAbsolutePath()));
-            if (phone != null) {
+            List<String> allowed = new ArrayList<>();
+            if (phone != null) allowed.add(ClaudedroidPhone.allowedTools(context));
+            if (media != null) allowed.add(ClaudedroidMediaTools.allowedTools());
+            if (!allowed.isEmpty()) {
                 arguments.add("--allowedTools");
-                arguments.add(ClaudedroidPhone.allowedTools(context));
+                arguments.add(android.text.TextUtils.join(",", allowed));
             }
         } catch (JSONException e) {
             Logger.logStackTraceWithMessage(LOG_TAG, "Could not write the MCP config", e);

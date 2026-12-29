@@ -142,7 +142,7 @@ final class ClaudedroidChatAttachments extends ClaudedroidChatPart {
     void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         if (resultCode != Activity.RESULT_OK) return;
         if (requestCode == CAMERA_REQUEST_CODE) importImage(FileProvider.getUriForFile(mActivity, mActivity.fileAuthority(), mCameraFile));
-        else if (requestCode == GALLERY_REQUEST_CODE) for (Uri uri : chosen(data)) importImage(uri);
+        else if (requestCode == GALLERY_REQUEST_CODE) addShared(chosen(data)); // videos too
         else if (requestCode == FILE_REQUEST_CODE) for (Uri uri : chosen(data)) importFile(uri);
     }
 
@@ -168,9 +168,11 @@ final class ClaudedroidChatAttachments extends ClaudedroidChatPart {
         }
     }
 
-    /** The + of the message box: attach a picture or a file, or a quick command. */
+    /** The + of the message box: make a video, attach a picture or a file, or a quick command. */
     private void choose() {
         new ClaudedroidSheet(mActivity, null)
+            .option(getString(R.string.claudedroid_video_title), getString(R.string.claudedroid_video_menu_text), false, () -> ClaudedroidVideoActivity.open(mActivity))
+            .icon(R.drawable.claudedroid_ic_video)
             .option(getString(R.string.claudedroid_attach_camera), null, false, this::openCamera)
             .icon(R.drawable.claudedroid_ic_camera)
             .option(getString(R.string.claudedroid_attach_gallery), null, false, this::openGallery)
@@ -204,6 +206,11 @@ final class ClaudedroidChatAttachments extends ClaudedroidChatPart {
     /** Copies the file in the background and adds it to the next message. */
     private void importFile(Uri uri) {
         sImporter.execute(() -> {
+            File original = ClaudedroidImages.original(mActivity, uri);
+            if (original != null) { // not a copy: taking it out of the message deletes nothing
+                mActivity.runOnUiThread(() -> addAll(java.util.Collections.emptyList(), java.util.Collections.singletonList(original.getPath())));
+                return;
+            }
             String path = ClaudedroidImages.importFile(mActivity, uri);
             mActivity.runOnUiThread(() -> {
                 if (path == null) {
@@ -211,6 +218,11 @@ final class ClaudedroidChatAttachments extends ClaudedroidChatPart {
                 } else add(mFiles, path);
             });
         });
+    }
+
+    /** A picture made for the next message (a frame of a video): nothing else has it. */
+    void addPicture(String copy) {
+        add(mImages, copy);
     }
 
     private void add(List<String> list, String copy) {
@@ -250,7 +262,8 @@ final class ClaudedroidChatAttachments extends ClaudedroidChatPart {
 
     private void openGallery() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT)
-            .setType("image/*")
+            .setType("*/*")
+            .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"})
             .addCategory(Intent.CATEGORY_OPENABLE)
             .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         try {
@@ -289,7 +302,7 @@ final class ClaudedroidChatAttachments extends ClaudedroidChatPart {
             TextView chip = newText(13, R.attr.cdText);
             chip.setText(new File(path).getName());
             chip.setCompoundDrawablePadding(dp(8));
-            chip.setCompoundDrawablesRelative(small(R.drawable.claudedroid_ic_file, 0), null, small(R.drawable.claudedroid_ic_close, R.attr.cdTextSecondary), null);
+            chip.setCompoundDrawablesRelative(small(ClaudedroidFiles.iconOf(new File(path)), 0), null, small(R.drawable.claudedroid_ic_close, R.attr.cdTextSecondary), null);
             chip.setSingleLine(true);
             chip.setEllipsize(TextUtils.TruncateAt.MIDDLE);
             chip.setMaxWidth(dp(220));

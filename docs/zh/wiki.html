@@ -59,7 +59,7 @@
   </header>
   <nav class="toc" id="index" aria-label="目录">
     <div><b>开始</b><a href="#about">简介</a><a href="#requirements">系统要求</a><a href="#install">安装</a><a href="#installed">安装内容</a></div>
-    <div><b>使用</b><a href="#chat">聊天</a><a href="#permissions">权限</a><a href="#outside">应用之外</a><a href="#projects">项目与文件</a><a href="#devices">从电脑使用</a><a href="#tools">更多能力</a><a href="#settings">设置</a><a href="#copies">备份</a><a href="#terminal">终端</a></div>
+    <div><b>使用</b><a href="#chat">聊天</a><a href="#videos">视频</a><a href="#permissions">权限</a><a href="#outside">应用之外</a><a href="#projects">项目与文件</a><a href="#devices">从电脑使用</a><a href="#tools">更多能力</a><a href="#settings">设置</a><a href="#copies">备份</a><a href="#terminal">终端</a></div>
     <div><b>帮助</b><a href="#update">更新</a><a href="#termux">与 Termux 共存</a><a href="#troubleshooting">故障排除</a><a href="#security">安全</a><a href="#uninstall">卸载</a><a href="#faq">常见问题</a><a href="#build">从源代码构建</a></div>
   </nav>
   <div>
@@ -140,6 +140,17 @@
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/聊天">分步指南</a></p>
     </section>
+    <section id="videos">
+      <h2>视频</h2>
+      <div class="cards">
+        <div class="card"><h3>制作视频</h3><p><b>+ → 视频</b>：说出你想要的视频，或选择一个创意，再添加片段、照片或音乐。可以选择画面比例、时长、帧率（24、30 或 60）、九种风格之一、音乐以及是否需要旁白。Claude 会在新对话中用手机制作。</p></div>
+        <div class="card"><h3>首次使用</h3><p>会安装 FFmpeg 和 Python，建议使用 Wi-Fi。制作一个视频需要几分钟，较慢的手机更久，并会使用你的 Claude 订阅。画面和声音都在手机上生成。</p></div>
+        <div class="card"><h3>播放器</h3><p>视频、音频和图片在应用内打开，对话和文件中都可以：变速、循环、悬浮窗、详细信息、保存到相册。还可以把当前画面发到对话，或让 Claude 修改。</p></div>
+        <div class="card"><h3>快速编辑</h3><p>在播放器中，无需 Claude 和网络：裁剪、变速、帧率、竖屏、压缩、旋转、去掉声音、仅保留声音或制作 GIF。原文件保持不变。</p></div>
+        <div class="card"><h3>Claude 能看也能说</h3><p>Claude 可以查看视频中的画面，并用手机语音把文字读成音频。在“视频”界面开启旁白后，点按<b>选择语音</b>即可试听：需要联网的语音更自然，但文字会发送给语音提供商（大多数手机上是 Google）。字幕会逐词跟随语音。它查看的画面会发送给 Anthropic，与对话中的图片一样。</p></div>
+      </div>
+    </section>
+
     <section id="permissions">
       <h2>权限</h2>
       <div class="cards">
@@ -147,6 +158,8 @@
         <div class="card"><h3>始终允许、子代理与后台</h3><p>权限请求中的第三个按钮，可以让 Claude 不再为同一命令重复询问。你还可以查看每个子代理在做什么、后台命令的输出，或停止它们。</p></div>
         <div class="card"><h3>安全模式</h3><p>无论权限如何，Claude 在某个项目中绝不能做的事：<b>只读</b>、<b>不删除</b>、<b>不发布</b>、<b>不联网</b>或<b>不操作手机</b>。点按模式按钮 → <b>安全模式</b>。它可以防止误操作，但并非完美的屏障，并且在终端中不生效。</p></div>
         <div class="card"><h3>撤销更改</h3><p>长按你的某条消息 → <b>从此处撤销更改</b>：Claude 编辑过的文件会恢复到该消息之前的状态。执行前会先列出涉及的文件。</p></div>
+        <div class="card"><h3>始终允许一切</h3><p><b>设置 → 安全 → 始终允许一切</b>：Claude 不再询问，一切都会直接执行，包括你已开启的 root 命令。它的提问和计划仍会等你回应，<b>安全模式</b>仍然有效。默认关闭，请在接受风险后再开启。</p></div>
+        <div class="card"><h3>如果被 Android 中断</h3><p>Claude 工作时会保持连接。如果回答到一半时 Android 关闭了 Claude 或网络断开，它会自动继续（网络断开时最多等待一小时），每小时最多 3 次。可在<b>设置 → 聊天 → 中断后自动继续</b>中关闭。</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/聊天#权限">分步指南</a></p>
     </section>

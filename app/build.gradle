@@ -48,8 +48,8 @@ android {
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
         // Claudedroid: short versions (0.4, 0.5...). versionCode must grow on every release.
-        versionCode 154
-        versionName "3.9"
+        versionCode 155
+        versionName "4.0"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)

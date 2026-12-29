@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Claudedroid: view tag keys (ClaudedroidStyle). -->
+<!-- Claudedroid: view tag keys (ClaudedroidStyle), and views made in code that keep their state. -->
 <resources>
     <item name="claudedroid_style_text" type="id" />
     <item name="claudedroid_style_pending" type="id" />
     <item name="claudedroid_style_attached" type="id" />
+    <item name="claudedroid_video_idea" type="id" />
 </resources>

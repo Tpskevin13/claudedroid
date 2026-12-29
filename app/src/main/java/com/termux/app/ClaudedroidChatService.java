@@ -3,6 +3,7 @@ package com.termux.app;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -23,6 +24,8 @@ public class ClaudedroidChatService extends Service {
     private static final long WAKE_LOCK_TIMEOUT_MS = 60 * 60 * 1000L;
 
     private PowerManager.WakeLock mWakeLock;
+    /** Without it, some phones turn the Wi-Fi off with the screen: Claude would lose its connection. */
+    @Nullable private WifiManager.WifiLock mWifiLock;
 
     /** Runs while Claude works or a link is on; stops when neither is. */
     static void update(Context context) {
@@ -56,6 +59,14 @@ public class ClaudedroidChatService extends Service {
             mWakeLock.setReferenceCounted(false);
         }
         mWakeLock.acquire(WAKE_LOCK_TIMEOUT_MS);
+        if (mWifiLock == null) {
+            WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            if (wifi != null) {
+                mWifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "claudedroid:chat");
+                mWifiLock.setReferenceCounted(false);
+            }
+        }
+        if (mWifiLock != null) mWifiLock.acquire();
         mHandler.removeCallbacks(mRenew);
         mHandler.postDelayed(mRenew, WAKE_LOCK_TIMEOUT_MS / 2);
     }
@@ -63,7 +74,8 @@ public class ClaudedroidChatService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         // The web link's notification comes first: it is how to stop it from anywhere.
-        ClaudedroidChat.get(this); // Android can start the service again by itself, before any screen
+        ClaudedroidChat chat = ClaudedroidChat.get(this);
+        if (intent == null) chat.goOnAfterRestart(); // Android closed the app and starts the service again by itself, before any screen
         startForeground(ClaudedroidNotifications.WORKING_ID, ClaudedroidWebLink.isRunning() ? ClaudedroidNotifications.webLink(this)
             : ClaudedroidChat.isAnyBusy() ? ClaudedroidNotifications.working(this)
             : ClaudedroidPc.isRunning() ? ClaudedroidNotifications.pc(this)
@@ -76,13 +88,15 @@ public class ClaudedroidChatService extends Service {
             return START_NOT_STICKY;
         }
         holdWakeLock();
-        return START_NOT_STICKY;
+        return ClaudedroidOptions.isGoOn(this) ? START_STICKY : START_NOT_STICKY;
     }
 
     @Override
     public void onDestroy() {
         mHandler.removeCallbacks(mRenew);
         if (mWakeLock != null && mWakeLock.isHeld()) mWakeLock.release();
+        if (mWifiLock != null && mWifiLock.isHeld()) mWifiLock.release();
+        ClaudedroidPhone.letScreenSleep();
         stopForeground(true);
         super.onDestroy();
     }

@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -155,6 +154,9 @@ public class ClaudedroidDiagnosticsActivity extends Activity {
             case BATTERY:
                 if (PermissionUtils.requestDisableBatteryOptimizations(this) != null) open(appDetails());
                 break;
+            case CHILDREN:
+                fixChildren();
+                break;
             case NOTIFICATIONS:
                 open(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                     ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())
@@ -170,6 +172,30 @@ public class ClaudedroidDiagnosticsActivity extends Activity {
                 open(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
                 break;
         }
+    }
+
+    /** With root or Shizuku it is one tap; without them, only a computer can do it. */
+    private void fixChildren() {
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            boolean done = ClaudedroidDiagnostics.allowChildren(app);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (done) {
+                    runChecks();
+                    return;
+                }
+                String command = "adb shell \"" + ClaudedroidDiagnostics.CHILDREN_COMMAND + "\"";
+                new AlertDialog.Builder(this)
+                    .setTitle(R.string.claudedroid_diag_children)
+                    .setMessage(getString(R.string.claudedroid_diag_children_steps) + "\n\n" + command)
+                    .setPositiveButton(R.string.claudedroid_diag_children_copy, (dialog, which) -> ClaudedroidViews.copy(this, "adb", command))
+                    .setNeutralButton(R.string.claudedroid_diag_children_developer,
+                        (dialog, which) -> open(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)))
+                    .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+                    .show();
+            });
+        }, "claudedroid-fix-children").start();
     }
 
     @Override

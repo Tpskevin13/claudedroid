@@ -10,6 +10,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Base64;
 import android.util.DisplayMetrics;
@@ -19,8 +20,6 @@ import androidx.annotation.Nullable;
 
 import com.termux.BuildConfig;
 import com.termux.shared.logger.Logger;
-import com.termux.shared.termux.shell.ClaudedroidProot;
-import com.termux.shared.termux.TermuxConstants;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -28,7 +27,6 @@ import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
@@ -237,7 +235,7 @@ final class ClaudedroidPhone {
                 read += count;
             }
             JSONObject request = new JSONObject(new String(body, 0, read, StandardCharsets.UTF_8));
-            JSONObject answer = handle(request, requestLine.startsWith("POST " + ClaudedroidPower.PATH + " "), chatOf(requestLine));
+            JSONObject answer = handle(request, requestLine, chatOf(requestLine));
             respond(out, answer == null ? 202 : 200, answer); // a notification gets no answer
         } catch (Exception e) {
             Logger.logDebug(LOG_TAG, "call: " + e.getMessage());
@@ -271,7 +269,8 @@ final class ClaudedroidPhone {
     // ---------------------------------------------------------------- MCP
 
     @Nullable
-    private static JSONObject handle(JSONObject request, boolean power, int chat) throws JSONException {
+    private static JSONObject handle(JSONObject request, String requestLine, int chat) throws JSONException {
+        boolean power = requestLine.startsWith("POST " + ClaudedroidPower.PATH + " "), media = requestLine.startsWith("POST " + ClaudedroidMediaTools.PATH + " ");
         if (!request.has("id")) return null; // notifications/initialized and the like
         Object id = request.get("id");
         String method = request.optString("method");
@@ -283,17 +282,18 @@ final class ClaudedroidPhone {
                 result = new JSONObject()
                     .put("protocolVersion", params.optString("protocolVersion", "2025-06-18"))
                     .put("capabilities", new JSONObject().put("tools", new JSONObject()))
-                    .put("serverInfo", new JSONObject().put("name", power ? "claudedroid-power" : "claudedroid-phone").put("version", BuildConfig.VERSION_NAME))
-                    .put("instructions", power ? ClaudedroidPower.INSTRUCTIONS : INSTRUCTIONS);
+                    .put("serverInfo", new JSONObject().put("name", power ? "claudedroid-power" : media ? "claudedroid-media" : "claudedroid-phone").put("version", BuildConfig.VERSION_NAME))
+                    .put("instructions", power ? ClaudedroidPower.INSTRUCTIONS : media ? ClaudedroidMediaTools.INSTRUCTIONS : INSTRUCTIONS);
                 break;
             case "ping":
                 result = new JSONObject();
                 break;
             case "tools/list":
-                result = new JSONObject().put("tools", power ? ClaudedroidPower.tools() : tools());
+                result = new JSONObject().put("tools", power ? ClaudedroidPower.tools() : media ? ClaudedroidMediaTools.tools() : tools());
                 break;
             case "tools/call":
                 result = power ? ClaudedroidPower.call(params.optString("name"), params.optJSONObject("arguments"))
+                    : media ? ClaudedroidMediaTools.call(ClaudedroidChat.appContext(), params.optString("name"), params.optJSONObject("arguments"))
                     : call(params.optString("name"), params.optJSONObject("arguments"), chat);
                 break;
             default:
@@ -358,7 +358,35 @@ final class ClaudedroidPhone {
         boolean screen = ClaudedroidDevice.has(name) ? ClaudedroidDevice.usesScreen(name) : !java.util.Arrays.asList(READ_ONLY).contains(name);
         if (screen && !takeScreen(chat))
             return error("Another chat of Claudedroid is using the phone's screen now. Do something else meanwhile, or tell the user and stop.");
+        keepScreenOn(context);
         return run(context, name, arguments, "Ask the user to turn it on from the chat panel.");
+    }
+
+    /** While Claude uses the phone nobody touches it: it would lock itself, and Claude could not go on. */
+    @Nullable private static PowerManager.WakeLock sScreenLock;
+    /** Claude can think or do something else for a while between two uses of the screen. */
+    private static final long SCREEN_ON_MS = 5 * 60_000;
+
+    @SuppressWarnings("deprecation") // the other way needs a window of this app in front
+    private static synchronized void keepScreenOn(Context context) {
+        if (isLocked(context)) return;
+        if (sScreenLock == null) {
+            sScreenLock = ((PowerManager) context.getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.SCREEN_DIM_WAKE_LOCK, "claudedroid:screen");
+            sScreenLock.setReferenceCounted(false);
+        }
+        sScreenLock.acquire(SCREEN_ON_MS);
+    }
+
+    /** Claude ended: the screen turns off when the phone says, as always. */
+    static synchronized void letScreenSleep() {
+        if (sScreenLock != null && sScreenLock.isHeld()) sScreenLock.release();
+    }
+
+    /** The accessibility service, waiting for it a little: Android takes a moment to connect it when the app starts again. */
+    @Nullable
+    private static ClaudedroidPhoneService awaitService(Context context) {
+        for (int i = 0; i < 20 && ClaudedroidPhoneService.get() == null && isServiceOn(context); i++) ClaudedroidPhoneService.sleep(250);
+        return ClaudedroidPhoneService.get();
     }
 
     /**
@@ -373,7 +401,7 @@ final class ClaudedroidPhone {
         if (arguments == null) arguments = new JSONObject();
         if (ClaudedroidDevice.has(name))
             return "battery".equals(name) || !isLocked(context) ? ClaudedroidDevice.run(context, name, arguments) : error(LOCKED);
-        ClaudedroidPhoneService service = ClaudedroidPhoneService.get();
+        ClaudedroidPhoneService service = awaitService(context);
         if (service == null)
             return error("Claudedroid is not on in the phone's Settings > Accessibility. " + howToTurnOn);
         if (isLocked(context)) return error(LOCKED);

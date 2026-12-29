@@ -98,6 +98,7 @@ public class ClaudedroidScreensTest {
         close(open(ClaudedroidLockActivity.class, null, null));
         close(open(ClaudedroidPcActivity.class, null, null));
         close(open(ClaudedroidUsageActivity.class, null, null));
+        close(open(ClaudedroidVideoActivity.class, null, null));
         close(open(ClaudedroidWebActivity.class, "url", "http://localhost:3000"));
         close(open(ClaudedroidIssuesActivity.class, "project", ClaudedroidProjects.GENERAL));
 

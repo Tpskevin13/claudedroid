@@ -201,6 +201,11 @@
     <string name="claudedroid_settings_unknown">未知</string>
     <string name="claudedroid_settings_guide">安装指南</string>
     <string name="claudedroid_settings_source">源代码</string>
+    <string name="claudedroid_settings_star">在 GitHub 上点亮星标</string>
+    <string name="claudedroid_settings_star_text">如果你喜欢：免费，还能帮助更多人发现它</string>
+    <string name="claudedroid_settings_share">分享 Claudedroid</string>
+    <string name="claudedroid_settings_share_text">把链接发给朋友</string>
+    <string name="claudedroid_settings_share_message">Claudedroid：在 Android 手机上使用 Claude Code，免费且开源。%1$s</string>
     <string name="claudedroid_settings_report">报告问题</string>
     <string name="claudedroid_settings_report_text">准备好报告，并在 GitHub 上打开</string>
     <string name="claudedroid_settings_licenses">许可证</string>
@@ -241,7 +246,7 @@
     <string name="claudedroid_history_delete_confirm">删除此对话？此操作无法撤销。</string>
     <string name="claudedroid_history_delete">删除</string>
     <string name="claudedroid_export_you">你</string>
-    <string name="claudedroid_attach">添加图片</string>
+    <string name="claudedroid_attach">添加内容或制作视频</string>
     <string name="claudedroid_attach_camera">拍照</string>
     <string name="claudedroid_attach_gallery">从图库中选择</string>
     <string name="claudedroid_attach_no_app">这部手机上没有能执行此操作的应用。</string>
@@ -271,13 +276,27 @@
     <string name="claudedroid_mode_default_text">编辑文件或运行命令之前先询问</string>
     <string name="claudedroid_mode_acceptEdits_text">自行编辑文件，运行命令之前先询问</string>
     <string name="claudedroid_mode_plan_text">只读取和计划；由你批准计划</string>
+    <string name="claudedroid_allow_all">始终允许一切</string>
+    <string name="claudedroid_allow_all_text">Claude 不再停下来询问“允许或拒绝”</string>
+    <string name="claudedroid_allow_all_is_on">已开启：不再询问</string>
+    <string name="claudedroid_allow_all_mode">全部允许</string>
+    <string name="claudedroid_allow_all_confirm_title">不询问就允许一切？</string>
+    <string name="claudedroid_allow_all_confirm">Claude 将直接运行命令、修改和删除文件，并在你已开启手机控制时使用手机，不再等待你确认。如果已开启 root 和 Shizuku，也包括它们的命令。\n\n当它向你提问或展示计划时仍会等待你，你在安全模式中禁止的操作它仍然不能做。\n\n网页或文件可能会试图欺骗 Claude：请只用于你信任的内容。</string>
+    <string name="claudedroid_go_on">继续</string>
+    <string name="claudedroid_go_on_title">中断后自动继续</string>
+    <string name="claudedroid_go_on_text">如果回答到一半时 Android 关闭了 Claude 或网络断开，会从中断处继续</string>
+    <string name="claudedroid_go_on_notice">Android 在回答中途关闭了 Claude。它正在自动继续。</string>
+    <string name="claudedroid_go_on_message">Android 在你回答的中途关闭了你。请检查已经完成的部分，并从那里继续。</string>
+    <string name="claudedroid_activity_offline">没有网络。恢复后 Claude 会自动继续…</string>
+    <string name="claudedroid_offline_notice">网络已恢复，Claude 自动继续。</string>
+    <string name="claudedroid_offline_message">你回答到一半时网络断开，现在已恢复。请检查已完成的内容，然后从那里继续。</string>
     <string name="claudedroid_model_more">更多模型</string>
     <string name="claudedroid_model_loading">正在从 Claude Code 获取完整的模型列表…</string>
     <string name="claudedroid_model_note">立即生效，在对话进行中也可以更改。</string>
     <!-- v1.2 -->
     <string name="claudedroid_attach_file">添加文件</string>
     <string name="claudedroid_attach_file_text">PDF、文本、代码…Claude 会读取它</string>
-    <string name="claudedroid_attach_file_failed">无法添加该文件（可能超过 30 MB）。</string>
+    <string name="claudedroid_attach_file_failed">无法添加该文件：可能超过 30 MB，或者视频太大放不下。</string>
     <string name="claudedroid_effort_title">思考强度（Claude 思考多少）</string>
     <string name="claudedroid_effort_auto">自动</string>
     <string name="claudedroid_effort_auto_text">模型的默认值</string>
@@ -527,7 +546,7 @@
     <string name="claudedroid_idea_project_next">这个项目有哪些可以改进的地方？</string>
     <string name="claudedroid_news_title">Claudedroid %1$s 的新功能</string>
     <string name="claudedroid_news_ok">知道了</string>
-    <string name="claudedroid_news_text">- **同时进行多个对话**：Claude 工作时可以打开另一个对话，前一个会自行继续，最多同时 3 个。\n- **在打开的对话中搜索**：点按顶部的放大镜。\n- **Claude 改了什么**：它在对话中动过的每个文件及其更改。在会话面板中。\n- **技能和代理**：查看、新建和删除。在会话面板中。\n- **拉取请求和议题**：在 Git 界面中查看和新建。\n- **就终端内容询问 Claude**：使用新的圆形按钮。还有新的手机工具：电池、复制、分享文件和设置闹钟。\n- **在平板或横屏手机上**，对话列表固定在侧边。所有内容也更易阅读，包括使用 TalkBack 时。</string>
+    <string name="claudedroid_news_text">- **视频**：说出你想要的视频，添加片段和照片，手机就能制作：标题、音乐、旁白和九种风格。在对话中点按 **+**。\n- **视频、音频和图片播放器**：在对话和文件中可用，支持变速、把画面发到对话、悬浮窗等。\n- **无需 Claude 的快速编辑**，不消耗 token：裁剪、竖屏、压缩、GIF、仅保留声音、变速和帧率。\n- **Claude 可以看你的视频**，并用你选择的语音配旁白，字幕逐词显示。\n- **始终允许一切**：在“设置 → 安全”中开启后，Claude 不再询问。提问和计划仍会等你回应。\n- **更少中断**：Claude 工作时保持连接；如果网络断开或被 Android 关闭，会自动继续。</string>
     <string name="claudedroid_message_read">朗读</string>
     <string name="claudedroid_message_stop_reading">停止朗读</string>
     <string name="claudedroid_talkback_you">你</string>
@@ -850,6 +869,161 @@
     <string name="claudedroid_tasks_end">Claude 启动的命令仍在运行。继续会停止它们。</string>
     <string name="claudedroid_tasks_end_continue">停止并继续</string>
     <string name="claudedroid_files_missing">该文件已不存在。</string>
+    <string name="claudedroid_media_ask">让 Claude 修改</string>
+    <string name="claudedroid_media_ask_other">其他：我自己写</string>
+    <string name="claudedroid_media_ask_from">只保留 %1$s 之后的部分</string>
+    <string name="claudedroid_media_ask_to">只保留 %1$s 之前的部分</string>
+    <string name="claudedroid_media_ask_music">给它加上背景音乐</string>
+    <string name="claudedroid_media_ask_title">在开头加一个标题</string>
+    <string name="claudedroid_media_ask_vertical">改成竖屏，适合 TikTok 或 Reels</string>
+    <string name="claudedroid_media_ask_small">压缩一下，方便用消息发送</string>
+    <string name="claudedroid_media_play">播放</string>
+    <string name="claudedroid_media_pause">暂停</string>
+    <string name="claudedroid_media_previous">上一个</string>
+    <string name="claudedroid_media_next">下一个</string>
+    <string name="claudedroid_media_back">后退 10 秒</string>
+    <string name="claudedroid_media_forward">前进 10 秒</string>
+    <string name="claudedroid_media_position">播放位置</string>
+    <string name="claudedroid_media_speed">速度</string>
+    <string name="claudedroid_media_turn">旋转屏幕</string>
+    <string name="claudedroid_media_loop">循环播放</string>
+    <string name="claudedroid_media_mute">静音</string>
+    <string name="claudedroid_media_frame">在对话中使用这一帧</string>
+    <string name="claudedroid_media_frame_text">Claude 会看到当前画面</string>
+    <string name="claudedroid_media_frame_failed">无法截取这一帧。</string>
+    <string name="claudedroid_media_float">小窗口</string>
+    <string name="claudedroid_media_float_text">在其他应用上继续播放</string>
+    <string name="claudedroid_media_float_failed">Android 不允许 Claudedroid 使用小窗口。</string>
+    <string name="claudedroid_media_save">保存到图库</string>
+    <string name="claudedroid_media_saved">已保存到 %1$s</string>
+    <string name="claudedroid_media_save_failed">无法保存：请检查存储权限和剩余空间。</string>
+    <string name="claudedroid_media_other_app">用其他应用打开</string>
+    <string name="claudedroid_media_details">详细信息</string>
+    <string name="claudedroid_media_copy_path">复制路径</string>
+    <string name="claudedroid_media_delete">删除</string>
+    <string name="claudedroid_media_delete_title">删除 %1$s？</string>
+    <string name="claudedroid_media_delete_text">文件将从手机中删除，且无法撤销。</string>
+    <string name="claudedroid_media_delete_failed">无法删除。</string>
+    <string name="claudedroid_media_cannot">此手机无法播放该文件。请用其他应用打开（⋮），或让 Claude 转换格式。</string>
+    <string name="claudedroid_media_card_video">视频：%1$s</string>
+    <string name="claudedroid_media_card_picture">图片：%1$s</string>
+    <string name="claudedroid_edit_title">快速编辑</string>
+    <string name="claudedroid_edit_note">在手机上完成，不使用 Claude：不消耗 token，也不需要网络。原文件保持不变。</string>
+    <string name="claudedroid_edit_trim">裁剪</string>
+    <string name="claudedroid_edit_trim_text">选择开始和结束位置</string>
+    <string name="claudedroid_edit_start">开始</string>
+    <string name="claudedroid_edit_end">结束</string>
+    <string name="claudedroid_edit_from">从 %1$s 开始</string>
+    <string name="claudedroid_edit_to">到 %1$s 结束</string>
+    <string name="claudedroid_edit_length">时长 %1$s</string>
+    <string name="claudedroid_edit_speed">速度 %1$s</string>
+    <string name="claudedroid_edit_fps">改为 %1$d 帧/秒</string>
+    <string name="claudedroid_edit_vertical">改成竖屏</string>
+    <string name="claudedroid_edit_vertical_text">9:16，适合 TikTok、Reels 和 Shorts</string>
+    <string name="claudedroid_edit_light">压缩体积</string>
+    <string name="claudedroid_edit_light_text">方便用消息发送</string>
+    <string name="claudedroid_edit_rotate">旋转</string>
+    <string name="claudedroid_edit_mute">去掉声音</string>
+    <string name="claudedroid_edit_sound">仅保留声音（M4A）</string>
+    <string name="claudedroid_edit_gif">GIF</string>
+    <string name="claudedroid_edit_gif_text">从当前位置起 6 秒</string>
+    <string name="claudedroid_edit_working">正在处理…</string>
+    <string name="claudedroid_edit_failed">处理失败。</string>
+    <string name="claudedroid_video_title">视频</string>
+    <string name="claudedroid_video_menu_text">让 Claude 制作，或编辑已有视频</string>
+    <string name="claudedroid_video_hint">你想做什么视频？告诉我主题、要表达的内容，以及给谁看。</string>
+    <string name="claudedroid_video_material">片段、照片和音乐</string>
+    <string name="claudedroid_video_add">添加</string>
+    <string name="claudedroid_video_size">画面比例</string>
+    <string name="claudedroid_video_length">时长</string>
+    <string name="claudedroid_video_style">风格</string>
+    <string name="claudedroid_video_music">音乐</string>
+    <string name="claudedroid_video_voice">旁白</string>
+    <string name="claudedroid_voice_title">选择语音</string>
+    <string name="claudedroid_voice_text">点按即可试听。需要联网的语音更自然，但文字会发送给 Google 或语音提供商。</string>
+    <string name="claudedroid_voice_name">语音 %1$d</string>
+    <string name="claudedroid_voice_latin">拉丁美洲</string>
+    <string name="claudedroid_voice_online">需要联网</string>
+    <string name="claudedroid_voice_sample">你好，你的视频会用这个声音。</string>
+    <string name="claudedroid_voice_use">使用这个</string>
+    <string name="claudedroid_voice_chosen">你的视频会使用这个语音</string>
+    <string name="claudedroid_video_make">制作视频</string>
+    <string name="claudedroid_video_note">Claude 会在新对话中用这部手机制作，可能需要几分钟，期间可以使用其他应用。</string>
+    <string name="claudedroid_video_yours">你的视频</string>
+    <string name="claudedroid_video_edit">编辑手机里的视频</string>
+    <string name="claudedroid_video_edit_text">裁剪、改竖屏、提取声音……无需 Claude</string>
+    <string name="claudedroid_video_none">Claude 制作的视频会显示在这里。</string>
+    <string name="claudedroid_video_no_idea">请告诉我视频的主题，或添加一些片段或照片。</string>
+    <string name="claudedroid_video_request">帮我做一个视频。</string>
+    <string name="claudedroid_video_install_title">安装视频所需的程序？</string>
+    <string name="claudedroid_video_install_text">仅首次需要：%1$s。下载量较大，建议使用 Wi-Fi。</string>
+    <string name="claudedroid_video_install">安装</string>
+    <string name="claudedroid_video_installing">正在安装…</string>
+    <string name="claudedroid_video_install_failed">安装失败。请检查网络和剩余空间后重试。</string>
+    <string-array name="claudedroid_video_ideas">
+        <item>旅行</item>
+        <item>生日</item>
+        <item>展示应用</item>
+        <item>卖东西</item>
+        <item>教程</item>
+        <item>前后对比</item>
+        <item>照片配乐</item>
+        <item>频道片头</item>
+    </string-array>
+    <string-array name="claudedroid_video_idea_texts">
+        <item>我去……旅行的精彩回顾，标出每个地方的名字。</item>
+        <item>给……的生日祝福，配上照片、欢快的音乐和结尾寄语。</item>
+        <item>为我的应用……做一个广告：解决什么问题、三个功能、在哪里获取。</item>
+        <item>为……做一个广告：是什么、好在哪里、多少钱、怎么买。</item>
+        <item>一步一步讲解如何……，每一步都有标题和字幕。</item>
+        <item>展示……的前后对比，把变化作为高潮。</item>
+        <item>把所有照片按拍摄顺序配上柔和的动画和音乐。</item>
+        <item>为我的频道……做一个 5 秒片头，带频道名和一句口号。</item>
+    </string-array>
+    <string-array name="claudedroid_video_sizes">
+        <item>竖屏（TikTok、Reels）</item>
+        <item>横屏（YouTube）</item>
+        <item>方形</item>
+        <item>帖子 4:5</item>
+    </string-array>
+    <string-array name="claudedroid_video_lengths">
+        <item>由 Claude 决定</item>
+        <item>15 秒</item>
+        <item>30 秒</item>
+        <item>1 分钟</item>
+        <item>1 分 30 秒</item>
+    </string-array>
+    <string name="claudedroid_video_fps">帧率</string>
+    <string-array name="claudedroid_video_fps_choices">
+        <item>30（常用）</item>
+        <item>24（电影感）</item>
+        <item>60（更流畅，制作更慢）</item>
+    </string-array>
+    <string-array name="claudedroid_video_styles">
+        <item>由 Claude 决定</item>
+        <item>霓虹</item>
+        <item>极简</item>
+        <item>电影</item>
+        <item>像素</item>
+        <item>鲜艳</item>
+        <item>海洋</item>
+        <item>复古</item>
+        <item>派对</item>
+        <item>纸张</item>
+    </string-array>
+    <string-array name="claudedroid_video_musics">
+        <item>由 Claude 决定</item>
+        <item>电子</item>
+        <item>欢快</item>
+        <item>平静</item>
+        <item>史诗</item>
+        <item>Lo-fi</item>
+        <item>无音乐</item>
+    </string-array>
+    <string-array name="claudedroid_video_voices">
+        <item>不需要</item>
+        <item>需要，使用手机语音</item>
+    </string-array>
     <string name="claudedroid_files_preview">预览</string>
     <string name="claudedroid_files_cut">（只显示开头部分。）</string>
     <string name="claudedroid_files_empty_file">（文件为空。）</string>
@@ -972,7 +1146,7 @@
     <string name="claudedroid_page_claude">Claude</string>
     <string name="claudedroid_page_claude_text">模型、模式、个人资料、settings.json、从电脑使用</string>
     <string name="claudedroid_page_security">安全</string>
-    <string name="claudedroid_page_security_text">应用锁定、通知、删除对话</string>
+    <string name="claudedroid_page_security_text">始终允许一切、应用锁定、通知、删除对话</string>
     <string name="claudedroid_page_appearance">外观</string>
     <string name="claudedroid_page_appearance_text">主题、语言、文字大小、样式</string>
     <string name="claudedroid_page_chat">聊天</string>
@@ -1058,6 +1232,12 @@
     <string name="claudedroid_diag_storage_bad">没有权限：项目保存在应用内部</string>
     <string name="claudedroid_diag_space">可用空间</string>
     <string name="claudedroid_diag_space_free">可用 %1$s</string>
+    <string name="claudedroid_diag_children">后台程序</string>
+    <string name="claudedroid_diag_children_ok">Android 允许 Claude 的程序运行</string>
+    <string name="claudedroid_diag_children_bad">在制作视频等长任务中，Android 可能会关闭 Claude 的程序</string>
+    <string name="claudedroid_diag_children_steps">从 Android 12 起，手机可能会关闭应用启动的程序。在 Android 14 或更高版本中，请在开发者选项中开启“停用子进程限制”。\n\n在其他手机上，请在开启 USB 调试的电脑上运行一次以下命令。如果在 Claudedroid 中开启了 Shizuku 或 root，此按钮会自动完成。</string>
+    <string name="claudedroid_diag_children_copy">复制命令</string>
+    <string name="claudedroid_diag_children_developer">开发者选项</string>
     <string name="claudedroid_cut_title">Claude 被中断了</string>
     <string name="claudedroid_cut_message">已经写出的内容仍在对话中。你可以让 Claude 继续。</string>
     <string name="claudedroid_cut_open">打开诊断</string>

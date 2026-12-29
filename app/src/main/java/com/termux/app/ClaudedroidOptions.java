@@ -14,6 +14,8 @@ final class ClaudedroidOptions {
     private static final String KEY_VIBRATE = "vibrate";
     private static final String KEY_SPEAK = "speak";
     private static final String KEY_WRAP_LINES = "wrap_lines";
+    private static final String KEY_ALLOW_ALL = "allow_all";
+    private static final String KEY_GO_ON = "go_on";
 
     /** Message text in sp: small, normal, large. */
     static final int[] TEXT_SIZES = {14, 16, 18};
@@ -58,6 +60,25 @@ final class ClaudedroidOptions {
 
     static void setKeepScreenOn(Context context, boolean on) {
         prefs(context).edit().putBoolean(KEY_KEEP_SCREEN_ON, on).apply();
+    }
+
+    /** Every "Allow or deny" is allowed without showing it. Off unless the user turns it on. */
+    static boolean isAllowAll(Context context) {
+        return prefs(context).getBoolean(KEY_ALLOW_ALL, false);
+    }
+
+    static void setAllowAll(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_ALLOW_ALL, on).apply();
+        if (on) ClaudedroidChat.allowPending(); // what was waiting already
+    }
+
+    /** When Android closes Claude in the middle of an answer, the answer goes on by itself. */
+    static boolean isGoOn(Context context) {
+        return prefs(context).getBoolean(KEY_GO_ON, true);
+    }
+
+    static void setGoOn(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_GO_ON, on).apply();
     }
 
     static boolean isVibrate(Context context) {

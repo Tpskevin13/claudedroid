@@ -6,7 +6,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Build;
-import android.text.InputType;
 import android.text.format.Formatter;
 import android.view.View;
 import android.widget.CheckBox;
@@ -257,7 +256,7 @@ final class ClaudedroidDrivePage {
             toast(text(R.string.claudedroid_drive_busy));
             return;
         }
-        EditText first = passwordField(R.string.claudedroid_drive_password_hint), second = passwordField(R.string.claudedroid_drive_password_repeat);
+        EditText first = mActivity.passwordField(R.string.claudedroid_drive_password_hint), second = mActivity.passwordField(R.string.claudedroid_drive_password_repeat);
         AlertDialog.Builder builder = dialog(R.string.claudedroid_drive_password).setMessage(R.string.claudedroid_drive_password_text)
             .setView(padded(first, second)).setPositiveButton(R.string.claudedroid_drive_password_use, null);
         if (ClaudedroidDrive.hasPassword(mActivity))
@@ -284,15 +283,6 @@ final class ClaudedroidDrivePage {
             mActivity.rebuild();
             save();
         });
-    }
-
-    private EditText passwordField(int hint) {
-        EditText field = new EditText(mActivity);
-        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        field.setHint(hint);
-        field.setTextColor(ClaudedroidTheme.color(mActivity, R.attr.cdText));
-        field.setHintTextColor(ClaudedroidTheme.color(mActivity, R.attr.cdTextSecondary));
-        return field;
     }
 
     private View padded(View... views) {
@@ -379,7 +369,7 @@ final class ClaudedroidDrivePage {
     }
 
     private void askCopyPassword(ClaudedroidDrive.Copy copy, boolean wrong) {
-        EditText field = passwordField(R.string.claudedroid_drive_password_hint);
+        EditText field = mActivity.passwordField(R.string.claudedroid_drive_password_hint);
         if (wrong) field.setError(text(R.string.claudedroid_drive_password_wrong));
         dialog(R.string.claudedroid_drive_password_ask).setView(padded(field))
             .setPositiveButton(R.string.claudedroid_drive_continue, (d, w) -> {

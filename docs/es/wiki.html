@@ -59,7 +59,7 @@
   </header>
   <nav class="toc" id="index" aria-label="Índice">
     <div><b>Para empezar</b><a href="#about">Qué es</a><a href="#requirements">Requisitos</a><a href="#install">Instalación</a><a href="#installed">Qué se instala</a></div>
-    <div><b>Para usarla</b><a href="#chat">El chat</a><a href="#permissions">Permisos</a><a href="#outside">Fuera de la app</a><a href="#projects">Proyectos y archivos</a><a href="#devices">Desde la compu</a><a href="#tools">Más para Claude</a><a href="#settings">Configuración</a><a href="#copies">Copias</a><a href="#terminal">La terminal</a></div>
+    <div><b>Para usarla</b><a href="#chat">El chat</a><a href="#videos">Videos</a><a href="#permissions">Permisos</a><a href="#outside">Fuera de la app</a><a href="#projects">Proyectos y archivos</a><a href="#devices">Desde la compu</a><a href="#tools">Más para Claude</a><a href="#settings">Configuración</a><a href="#copies">Copias</a><a href="#terminal">La terminal</a></div>
     <div><b>Ayuda</b><a href="#update">Actualizar</a><a href="#termux">Junto a Termux</a><a href="#troubleshooting">Problemas</a><a href="#security">Seguridad</a><a href="#uninstall">Desinstalar</a><a href="#faq">Preguntas</a><a href="#build">Compilar</a></div>
   </nav>
   <div>
@@ -140,6 +140,17 @@
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/El-chat">Guía paso a paso</a></p>
     </section>
+    <section id="videos">
+      <h2>Videos</h2>
+      <div class="cards">
+        <div class="card"><h3>Hacer un video</h3><p><b>+ → Videos</b>: contá qué video querés, o elegí una idea, y sumá clips, fotos o música. Elegís el formato, la duración, los FPS (24, 30 o 60), uno de nueve estilos, la música y si lleva narración. Claude lo hace en el celular, en un chat nuevo.</p></div>
+        <div class="card"><h3>La primera vez</h3><p>Instala FFmpeg y Python: mejor con wifi. Hacer un video tarda varios minutos, más en celulares lentos, y usa tu plan de Claude. La imagen y el sonido se arman en el celular.</p></div>
+        <div class="card"><h3>Reproductor</h3><p>Los videos, audios y fotos se abren dentro de la app, desde el chat y desde los archivos: velocidad, repetir, ventana flotante, detalles, guardar en la galería. Mandá al chat el cuadro que estás viendo, o pedile un cambio a Claude.</p></div>
+        <div class="card"><h3>Edición rápida</h3><p>En el reproductor, sin Claude y sin internet: recortar, velocidad, FPS, vertical, más liviano, girar, sin sonido, solo el audio o un GIF. El original queda como está.</p></div>
+        <div class="card"><h3>Claude ve y habla</h3><p>Claude puede mirar cuadros de tus videos y pasar un texto a voz con la voz del celular. En la pantalla Videos, activá la narración y tocá <b>Elegir la voz</b> para escucharlas: las que usan Internet suenan más naturales, y su fabricante (Google, en casi todos los celulares) recibe el texto. Los subtítulos siguen la voz palabra por palabra. Los cuadros que mira se mandan a Anthropic, igual que las fotos del chat.</p></div>
+      </div>
+    </section>
+
     <section id="permissions">
       <h2>Permisos</h2>
       <div class="cards">
@@ -147,6 +158,8 @@
         <div class="card"><h3>Permitir siempre, agentes y segundo plano</h3><p>Un tercer botón en los pedidos de permiso hace que Claude no vuelva a preguntar por ese comando. Mirá qué hace cada subagente y la salida de los comandos que quedaron en segundo plano, o detenelos.</p></div>
         <div class="card"><h3>Modo seguro</h3><p>Lo que Claude nunca puede hacer en un proyecto, tenga los permisos que tenga: <b>Solo leer</b>, <b>No borrar</b>, <b>No publicar</b>, <b>Sin internet</b> o <b>No tocar el teléfono</b>. Tocá el botón de modo → <b>Modo seguro</b>. Evita errores, pero no es una barrera perfecta, y no rige en la terminal.</p></div>
         <div class="card"><h3>Deshacer cambios</h3><p>Mantené apretado uno de tus mensajes → <b>Deshacer cambios desde aquí</b>: los archivos que editó Claude vuelven a como estaban antes de ese mensaje. Primero te muestra cuáles.</p></div>
+        <div class="card"><h3>Permitir todo, siempre</h3><p><b>Configuración → Seguridad → Permitir todo, siempre</b>: Claude deja de preguntar y nada te espera, ni los comandos de root si los activaste. Sus preguntas y sus planes sí te esperan, y el <b>Modo seguro</b> sigue bloqueando. Viene apagado: activalo solo si aceptás ese riesgo.</p></div>
+        <div class="card"><h3>Si Android lo corta</h3><p>La conexión se mantiene mientras Claude trabaja. Si Android cierra a Claude o se corta internet en medio de una respuesta, sigue solo (cuando vuelve la conexión, durante una hora como mucho), hasta 3 veces por hora. Se apaga en <b>Configuración → Chat → Seguir solo si se corta</b>.</p></div>
       </div>
       <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/El-chat#permisos">Guía paso a paso</a></p>
     </section>

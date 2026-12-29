@@ -61,7 +61,7 @@ final class ClaudedroidPower {
         + "root_shell runs as root (su); shizuku_shell runs as the adb shell user, through Shizuku. "
         + "Use them only when the user's request needs them; use Bash for everything else. If both are there, prefer shizuku_shell when it is enough. "
         + "They run Android's own /system/bin/sh, not the Linux environment of Bash: use pm, am, settings, dumpsys, input, getprop…, and real paths. "
-        + "The user approves every command after reading it: keep commands short, one purpose each, and say in the chat what each one is for. "
+        + "The user reads each command before it runs, unless they chose to allow everything: keep commands short, one purpose each, and say in the chat what each one is for. "
         + "Before anything that can lose data, uninstall system apps or stop the phone from starting (writing to partitions, /system, /data, modules), "
         + "explain the risk and how to undo it, and wait for the user's answer.";
 
@@ -156,9 +156,10 @@ final class ClaudedroidPower {
         JSONArray tools = new JSONArray();
         Context context = ClaudedroidChat.appContext();
         if (context == null) return tools;
-        if (isRootOn(context)) tools.put(tool(ROOT_TOOL, "Runs a command as root (su) in Android's shell. The user approves each one."));
+        String asks = ClaudedroidOptions.isAllowAll(context) ? "The user allowed them all without being asked: be careful with what cannot be undone." : "The user approves each one.";
+        if (isRootOn(context)) tools.put(tool(ROOT_TOOL, "Runs a command as root (su) in Android's shell. " + asks));
         if (isShizukuOn(context)) tools.put(tool(SHIZUKU_TOOL,
-            "Runs a command with adb's permissions (shell user, through Shizuku) in Android's shell. The user approves each one."));
+            "Runs a command with adb's permissions (shell user, through Shizuku) in Android's shell. " + asks));
         return tools;
     }
 

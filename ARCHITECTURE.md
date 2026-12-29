@@ -47,6 +47,8 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | --- | --- |
 | `Chat` | The conversation with Claude Code. The one on screen, and up to two more that go on by themselves, each with its own process |
 | `Chats` | The chats kept in files: the open one in `~/.claudedroid/chat.json`, earlier and archived ones in `~/.claudedroid/history` |
+| `ChatItems` | How the messages of a chat are written in its file, and read back |
+| `Todos` | Claude's task list in a chat |
 | `Models` | The models, effort levels and commands Claude Code offers |
 | `ChatActivity` | The chat's screen. Its parts are the next five, which share `ChatPart` |
 | `ChatMessages` | The messages, the permission and question cards, and the menu of each message |
@@ -122,7 +124,7 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | `Drive`, `DriveApi`, `DrivePage` | Copy of everything in the app's hidden folder of the user's Google Drive |
 | `DriveJob`, `DriveService` | The daily copy, and the service that saves or brings back a copy |
 | `Vault` | Closes a copy with a password (AES-256, HMAC-SHA256, PBKDF2) |
-| `Backup` | Copy in a file, without sign-ins or keys: a `.zip`, or a `.cdvault` closed by `Vault` |
+| `Backup`, `BackupPage` | Copy in a file, without sign-ins or keys: a `.zip`, or a `.cdvault` closed by `Vault` |
 
 ### Settings
 
@@ -139,6 +141,19 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | `Diagnostics`, `DiagnosticsActivity` | Checks what Claude needs, and says why an answer was cut off |
 | `Report` | Problem report for GitHub, with private data taken out |
 
+### Videos, sounds and pictures
+
+| Class | What it does |
+| --- | --- |
+| `VideoActivity` | "What video do you want?": sends the request to a new chat, and shows the videos already made |
+| `Video` | Installs the `claudedroid-video` skill and the packages it needs (FFmpeg, Python, NumPy, Pillow) |
+| `MediaActivity`, `ZoomView` | The player |
+| `MediaCard` | The card of a video, a sound or a picture in a message |
+| `QuickEdit` | Changes made with FFmpeg, without Claude |
+| `MediaTools` | The MCP server `media`: Claude looks at a video, measures a file, or turns text into speech |
+| `Voices` | The phone's voices for the narration, and the one the user chose by hearing them |
+| `Media` | What the others share: kinds of file, frames, covers, the list of recent videos |
+
 ### Used by the others
 
 | Class | What it does |
@@ -152,6 +167,7 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | File | What it is |
 | --- | --- |
 | `app/src/main/assets/install-claude.sh` | Installs Claude Code with [claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android). Its log is `~/.claudedroid/install.log`. To use a newer one, change the commit here and `INSTALLER_VERSION` in `ClaudedroidInstaller`: the app offers it to those who have an older one |
+| `app/src/main/assets/video/` | The skill that teaches Claude to make videos, and its program `video.py`, which makes them from a JSON file |
 | `app/src/main/assets/claudedroid.sh` | Opens Claude Code in every terminal session |
 | `app/src/main/res/values*/claudedroid_strings.xml` | The app's texts in English, Spanish (`values-es`) and Chinese (`values-zh`). `ClaudedroidLocaleTest` checks that none is missing, and `ClaudedroidScreensTest` opens the screens in each language and in each theme |
 | `app/src/main/res/values/claudedroid_styles.xml` | The themes |

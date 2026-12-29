@@ -139,7 +139,7 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
         int typingHeight = fromTyping ? mTyping.getHeight() : 0;
         if (fromTyping) mList.removeView(mTyping);
         addView(item);
-        if (fromTyping && typingWidth > 0) expand(mViews.get(item), typingWidth, typingHeight);
+        if (fromTyping && typingWidth > 0) expand(((ViewGroup) mViews.get(item)).getChildAt(0), typingWidth, typingHeight);
         updateTyping();
         if (atBottom || item.type == ClaudedroidChat.Type.USER || item.type == ClaudedroidChat.Type.PERMISSION)
             scrollToBottom();
@@ -154,7 +154,7 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
                     boolean atBottom = isAtBottom();
                     View view = mViews.get(item);
                     long start = android.os.SystemClock.uptimeMillis();
-                    if (view != null) bindAssistant((TextView) view, item);
+                    if (view != null) bindAssistant((ViewGroup) view, item);
                     mRenderTime = android.os.SystemClock.uptimeMillis() - start;
                     if (atBottom) scrollToBottom();
                 }, Math.max(RENDER_DELAY_MS, 4 * mRenderTime));
@@ -502,6 +502,14 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
                     message.addView(image, imageParams);
                 }
                 for (String path : item.files) {
+                    if (ClaudedroidMedia.isMedia(new File(path))) {
+                        View card = ClaudedroidMediaCard.create(mActivity, new File(path), dp(220));
+                        LinearLayout.LayoutParams cardParams = card.getLayoutParams() == null ? wrap() : (LinearLayout.LayoutParams) card.getLayoutParams();
+                        cardParams.bottomMargin = dp(6);
+                        card.setOnLongClickListener(menu);
+                        message.addView(card, cardParams);
+                        continue;
+                    }
                     TextView file = newText(14, R.attr.cdText);
                     file.setText(new File(path).getName());
                     file.setCompoundDrawablePadding(dp(8));
@@ -545,12 +553,16 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
                     return true;
                 });
                 text.setLinkTextColor(ClaudedroidTheme.accent(mActivity));
-                LinearLayout.LayoutParams params = wrap();
+                // Under it, the videos, sounds and pictures it names.
+                LinearLayout message = new LinearLayout(mActivity);
+                message.setOrientation(LinearLayout.VERTICAL);
+                message.addView(text, wrap());
+                LinearLayout.LayoutParams params = matchWidth();
                 params.topMargin = dp(8);
                 params.bottomMargin = dp(4);
-                text.setLayoutParams(params);
-                bindAssistant(text, item);
-                return text;
+                message.setLayoutParams(params);
+                bindAssistant(message, item);
+                return message;
             }
             case TOOL:
                 return createToolRow(item);
@@ -902,9 +914,21 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
         dialog.show();
     }
 
-    private void bindAssistant(TextView view, ClaudedroidChat.Item item) {
+    private void bindAssistant(ViewGroup message, ClaudedroidChat.Item item) {
+        TextView view = (TextView) message.getChildAt(0);
+        File project = mChat.getProject().getDirectory();
         // The home folder as "~", as in the terminal (shorter, and nobody needs the real path).
-        ClaudedroidFileLinks.show(mActivity, mMarkwon, view, ClaudedroidToolText.shortenPath(item.text.toString()), mChat.getProject().getDirectory());
+        ClaudedroidFileLinks.show(mActivity, mMarkwon, view, ClaudedroidToolText.shortenPath(item.text.toString()), project);
+        List<File> media = ClaudedroidMediaCard.in(view.getText(), project);
+        if (media.equals(message.getTag())) return; // while it writes, the ones it named stay
+        message.setTag(media);
+        message.removeViews(1, message.getChildCount() - 1);
+        for (File file : media) {
+            View card = ClaudedroidMediaCard.create(mActivity, file, Math.min(dp(300), Math.max(dp(200), mWidth * 8 / 10)));
+            LinearLayout.LayoutParams params = card.getLayoutParams() == null ? wrap() : (LinearLayout.LayoutParams) card.getLayoutParams();
+            params.topMargin = dp(8);
+            message.addView(card, params);
+        }
     }
 
     private boolean isAtBottom() {

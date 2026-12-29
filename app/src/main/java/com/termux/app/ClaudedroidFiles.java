@@ -66,7 +66,7 @@ final class ClaudedroidFiles {
                     .icon(R.drawable.claudedroid_ic_folder).searchText(file.getName());
             } else {
                 sheet.option(file.getName(), Formatter.formatShortFileSize(activity, file.length()), false,
-                    () -> chooseAction(activity, file)).icon(R.drawable.claudedroid_ic_file, R.attr.cdTextSecondary).searchText(file.getName());
+                    () -> chooseAction(activity, file)).icon(iconOf(file), R.attr.cdTextSecondary).searchText(file.getName());
             }
         }
         if (all == 0) sheet.note(activity.getString(R.string.claudedroid_files_empty));
@@ -160,6 +160,10 @@ final class ClaudedroidFiles {
     }
 
     private static void chooseAction(Activity activity, File file) {
+        if (ClaudedroidMedia.isMedia(file)) { // the player has the rest: share, another app...
+            ClaudedroidMediaActivity.open(activity, file);
+            return;
+        }
         ClaudedroidSheet sheet = new ClaudedroidSheet(activity, file.getName());
         if (ClaudedroidEditorActivity.canEdit(file))
             sheet.option(activity.getString(R.string.claudedroid_editor_edit), null, false, () -> ClaudedroidEditorActivity.open(activity, file))
@@ -173,6 +177,12 @@ final class ClaudedroidFiles {
             .option(activity.getString(R.string.claudedroid_message_share), null, false, () -> open(activity, file, Intent.ACTION_SEND))
             .icon(R.drawable.claudedroid_ic_share)
             .show();
+    }
+
+    static int iconOf(File file) {
+        ClaudedroidMedia.Kind kind = ClaudedroidMedia.kindOf(file.getName());
+        return kind == ClaudedroidMedia.Kind.IMAGE ? R.drawable.claudedroid_ic_image : kind == ClaudedroidMedia.Kind.AUDIO ? R.drawable.claudedroid_ic_music
+            : kind != null && ClaudedroidMedia.isMedia(file) ? R.drawable.claudedroid_ic_video : R.drawable.claudedroid_ic_file;
     }
 
     static void open(Activity activity, File file, String action) {

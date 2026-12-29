@@ -47,6 +47,7 @@ final class ClaudedroidDiagnostics {
         INTERNET(R.string.claudedroid_diag_internet, "Internet"),
         SYSTEM(R.string.claudedroid_diag_system, "Base system (proot)"),
         BATTERY(R.string.claudedroid_diag_battery, "Battery unrestricted"),
+        CHILDREN(R.string.claudedroid_diag_children, "Child processes allowed"),
         NOTIFICATIONS(R.string.claudedroid_diag_notifications, "Notifications"),
         STORAGE(R.string.claudedroid_diag_storage, "Shared storage"),
         SPACE(R.string.claudedroid_diag_space, "Free space");
@@ -94,6 +95,9 @@ final class ClaudedroidDiagnostics {
                 return PermissionUtils.checkIfBatteryOptimizationsDisabled(context)
                     ? result(context, State.OK, R.string.claudedroid_diag_battery_ok)
                     : result(context, State.PROBLEM, R.string.claudedroid_diag_battery_bad);
+            case CHILDREN:
+                return areChildrenSafe(context) ? result(context, State.OK, R.string.claudedroid_diag_children_ok)
+                    : result(context, State.WARNING, R.string.claudedroid_diag_children_bad);
             case NOTIFICATIONS:
                 return NotificationManagerCompat.from(context).areNotificationsEnabled()
                     ? result(context, State.OK, R.string.claudedroid_diag_notifications_ok)
@@ -107,6 +111,36 @@ final class ClaudedroidDiagnostics {
                 return result(context, spaceState(free), R.string.claudedroid_diag_space_free,
                     android.text.format.Formatter.formatFileSize(context, free));
         }
+    }
+
+    /** Android's own setting for this, that no screen has before Android 14 (Developer options). */
+    private static final String CHILDREN_SETTING = "settings_enable_monitor_phantom_procs";
+    /** Turns off Android's limit on the programs an app starts. Android 12 has it in another place. */
+    static final String CHILDREN_COMMAND = "settings put global " + CHILDREN_SETTING + " false; "
+        + "/system/bin/device_config put activity_manager max_phantom_processes 2147483647";
+
+    /** Since Android 12, what an app starts (Claude Code, ffmpeg...) can be closed while the app is not on screen. */
+    static boolean areChildrenSafe(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true;
+        try {
+            String value = android.provider.Settings.Global.getString(context.getContentResolver(), CHILDREN_SETTING);
+            return "false".equalsIgnoreCase(value) || "0".equals(value);
+        } catch (RuntimeException e) { // a phone that does not let apps read it
+            return false;
+        }
+    }
+
+    /** With root or Shizuku, if the user turned them on. False: it has to be done from a computer. Not on the main thread. */
+    static boolean allowChildren(Context context) {
+        try {
+            if (ClaudedroidPower.isShizukuOn(context) && ClaudedroidPower.shizukuState(context) == ClaudedroidPower.SHIZUKU_READY)
+                ClaudedroidPower.ShizukuShell.run(context, CHILDREN_COMMAND, 20);
+            else if (ClaudedroidPower.isRootOn(context)) ClaudedroidPowerService.exec(20, "su", "-c", CHILDREN_COMMAND);
+            else return false;
+        } catch (Exception e) {
+            Logger.logDebug(LOG_TAG, "Could not allow child processes: " + e.getMessage());
+        }
+        return areChildrenSafe(context);
     }
 
     private static Result result(Context context, State state, int text, Object... arguments) {
@@ -230,6 +264,12 @@ final class ClaudedroidDiagnostics {
 
     private static final String PREFS = "claudedroid_diagnostics";
     private static final String KEY_BUSY_SINCE = "busy_since";
+    /** The conversation of the chat on screen while it answers, and of the answer that was cut. */
+    private static final String KEY_BUSY_SESSION = "busy_session", KEY_CUT_SESSION = "cut_session";
+    /** The last times an answer went on by itself. */
+    private static final String KEY_GO_ON = "go_on";
+    private static final int MAX_GO_ON = 3;
+    private static final long GO_ON_MS = 3600_000L;
     private static final String KEY_CUT = "cut", KEY_CUT_TIME = "cut_time", KEY_CUT_SEEN = "cut_seen";
     /** After this long a cut is not shown in Diagnostics any more. */
     private static final long CUT_RECENT_MS = 7 * 24 * 3600_000L;
@@ -242,13 +282,48 @@ final class ClaudedroidDiagnostics {
     static void setBusy(Context context, boolean busy) {
         SharedPreferences.Editor editor = prefs(context).edit();
         if (busy) editor.putLong(KEY_BUSY_SINCE, System.currentTimeMillis());
-        else editor.remove(KEY_BUSY_SINCE);
+        else editor.remove(KEY_BUSY_SINCE).remove(KEY_BUSY_SESSION);
         editor.apply();
+    }
+
+    static void setBusySession(Context context, @Nullable String session) {
+        prefs(context).edit().putString(KEY_BUSY_SESSION, session).apply();
+    }
+
+    /** The conversation whose answer was cut the last time Android closed the app, or null. */
+    @Nullable
+    static String cutSession(Context context) {
+        return prefs(context).getString(KEY_CUT_SESSION, null);
+    }
+
+    /** Whether the phone has a network that reaches the Internet. */
+    static boolean isOnline(Context context) {
+        android.net.ConnectivityManager manager = (android.net.ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (manager == null) return true;
+        if (android.os.Build.VERSION.SDK_INT < 23) return manager.getActiveNetworkInfo() != null && manager.getActiveNetworkInfo().isConnected();
+        android.net.NetworkCapabilities network = manager.getNetworkCapabilities(manager.getActiveNetwork());
+        return network != null && network.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+    }
+
+    /** One more time that an answer goes on by itself, or false: too many in an hour, something else is wrong. */
+    static synchronized boolean takeGoOn(Context context) {
+        long now = System.currentTimeMillis();
+        StringBuilder recent = new StringBuilder();
+        int count = 0;
+        for (String time : prefs(context).getString(KEY_GO_ON, "").split(","))
+            if (!time.isEmpty() && Math.abs(now - Long.parseLong(time)) < GO_ON_MS) {
+                recent.append(time).append(',');
+                count++;
+            }
+        if (count >= MAX_GO_ON) return false;
+        prefs(context).edit().putString(KEY_GO_ON, recent.toString() + now).apply();
+        return true;
     }
 
     /** When the app starts: was an answer left in the middle? Before the first {@link #setBusy}. */
     static void findCut(Context context) {
         long busySince = prefs(context).getLong(KEY_BUSY_SINCE, 0);
+        prefs(context).edit().putString(KEY_CUT_SESSION, busySince == 0 ? null : prefs(context).getString(KEY_BUSY_SESSION, null)).apply();
         if (busySince == 0) return;
         setBusy(context, false);
         try {
