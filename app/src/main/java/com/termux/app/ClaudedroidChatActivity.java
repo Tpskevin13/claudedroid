@@ -170,6 +170,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
             ClaudedroidUpdater.schedule(this); // the automatic update, if on (after an app update or a restore)
             ClaudedroidDrive.onAppOpened(this); // and the automatic copy
             ClaudedroidSchedule.reschedule(this); // alarms of scheduled tasks (lost when the app is updated)
+            ClaudedroidPlan.scheduleBack(this); // the "plan is back" alarm (lost too)
+            mChat.continueIfPlanBack(); // the answer the plan stopped goes on, if the plan is back and that is on
+            ClaudedroidReview.maybeInvite(this); // once, after a few days, invites a review
             ClaudedroidTriggers.look(this, null); // and new files in the folders of the others
         }, 4000);
 
@@ -681,6 +684,11 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
 
     void openTerminal() {
         startActivity(new Intent(this, TermuxActivity.class));
+    }
+
+    /** Opens the terminal and runs a command from a message's Run button. */
+    void runInTerminal(String command) {
+        startActivity(new Intent(this, TermuxActivity.class).putExtra(TermuxActivity.EXTRA_RUN_COMMAND, command));
     }
 
     void openSettings() {

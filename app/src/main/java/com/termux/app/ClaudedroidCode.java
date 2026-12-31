@@ -1,5 +1,9 @@
 package com.termux.app;
 
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+
 import androidx.annotation.Nullable;
 
 import java.util.Arrays;
@@ -201,6 +205,25 @@ final class ClaudedroidCode {
         Language language = of(file, text);
         if (language != null) new ClaudedroidCode(text, marks).scan(0, text.length(), language);
         return marks;
+    }
+
+    /** The colors of the pieces (COMMENT, STRING, KEYWORD, NUMBER, NAME), light theme or dark. */
+    static int[] colors(boolean light) {
+        return light
+            ? new int[]{0xFF6E7781, 0xFF0A3069, 0xFFCF222E, 0xFF0550AE, 0xFF8250DF}
+            : new int[]{0xFF8B949E, 0xFFA5D6FF, 0xFFFF7B72, 0xFF79C0FF, 0xFFD2A8FF};
+    }
+
+    /** A code block of a chat message, colored: its text with color spans. @param info the name after the ``` (may be null). */
+    static CharSequence highlight(@Nullable String info, String code, int[] colors) {
+        SpannableStringBuilder out = new SpannableStringBuilder(code);
+        String name = info == null ? "" : info.trim().split("\\s+", 2)[0];
+        Marks marks = scan(name, code);
+        for (int i = 0; i < marks.count; i++) {
+            int end = Math.min(marks.end[i], code.length());
+            if (marks.start[i] < end) out.setSpan(new ForegroundColorSpan(colors[marks.kind[i]]), marks.start[i], end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return out;
     }
 
     private final String mText;

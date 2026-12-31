@@ -331,6 +331,54 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
         int count = mChat.countArchived();
         if (count > 0) addCount(archived, count);
         mDrawerTop.addView(archived);
+        int trashed = mChat.countTrash();
+        if (trashed > 0) {
+            LinearLayout trash = (LinearLayout) drawerRow(R.drawable.claudedroid_ic_delete, getString(R.string.claudedroid_trash), null, this::showTrash);
+            addCount(trash, trashed);
+            mDrawerTop.addView(trash);
+        }
+    }
+
+    /** The trash: deleted chats, to recover or remove for good. It empties itself at 30 days. */
+    private void showTrash() {
+        List<ClaudedroidChats.Saved> chats = mChat.getTrashChats();
+        ClaudedroidSheet sheet = new ClaudedroidSheet(mActivity, getString(R.string.claudedroid_trash));
+        if (chats.size() > 6) sheet.search(getString(R.string.claudedroid_history_search));
+        for (ClaudedroidChats.Saved chat : chats) {
+            String title = chat.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : chat.title;
+            sheet.option(title, getString(R.string.claudedroid_trash_deleted, ClaudedroidLocale.date(mActivity, "dMMM", chat.deleted)),
+                false, () -> trashOptions(chat)).icon(R.drawable.claudedroid_ic_delete).searchText(title);
+        }
+        sheet.option(getString(R.string.claudedroid_trash_empty), null, false, this::confirmEmptyTrash).icon(R.drawable.claudedroid_ic_delete);
+        sheet.show();
+    }
+
+    private void trashOptions(ClaudedroidChats.Saved chat) {
+        new ClaudedroidSheet(mActivity, chat.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : chat.title)
+            .option(getString(R.string.claudedroid_trash_restore), null, false, () -> {
+                boolean done = mChat.restoreFromTrash(chat);
+                Toast.makeText(mActivity, done ? R.string.claudedroid_trash_restored : R.string.claudedroid_history_unreadable, Toast.LENGTH_SHORT).show();
+                fill();
+            }).icon(R.drawable.claudedroid_ic_update)
+            .option(getString(R.string.claudedroid_trash_forever), null, false, () ->
+                new AlertDialog.Builder(mActivity).setMessage(R.string.claudedroid_trash_forever_confirm)
+                    .setPositiveButton(R.string.claudedroid_history_delete, (d, w) -> {
+                        mChat.deleteForever(chat);
+                        Toast.makeText(mActivity, R.string.claudedroid_trash_deleted_toast, Toast.LENGTH_SHORT).show();
+                        fill();
+                        if (mChat.countTrash() > 0) showTrash();
+                    }).setNegativeButton(R.string.claudedroid_chat_cancel, null).show())
+            .icon(R.drawable.claudedroid_ic_delete)
+            .show();
+    }
+
+    private void confirmEmptyTrash() {
+        new AlertDialog.Builder(mActivity).setMessage(R.string.claudedroid_trash_empty_confirm)
+            .setPositiveButton(R.string.claudedroid_trash_empty, (d, w) -> {
+                mChat.emptyTrash();
+                Toast.makeText(mActivity, R.string.claudedroid_trash_deleted_toast, Toast.LENGTH_SHORT).show();
+                fill();
+            }).setNegativeButton(R.string.claudedroid_chat_cancel, null).show();
     }
 
     private void addCount(LinearLayout row, int count) {

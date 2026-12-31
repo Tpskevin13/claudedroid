@@ -86,6 +86,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
      */
     TermuxService mTermuxService;
 
+    /** A command the terminal runs on open, from the chat's Run button. */
+    public static final String EXTRA_RUN_COMMAND = "com.claudedroid.RUN_COMMAND";
+
     /**
      * The {@link TerminalView} shown in  {@link TermuxActivity} that displays the terminal.
      */
@@ -441,6 +444,31 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         // Update the {@link TerminalSession} and {@link TerminalEmulator} clients.
         mTermuxService.setTermuxTerminalSessionClient(mTermuxTerminalSessionActivityClient);
+
+        if (intent != null) runTerminalCommand(intent.getStringExtra(EXTRA_RUN_COMMAND));
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (mTermuxService != null && intent != null) runTerminalCommand(intent.getStringExtra(EXTRA_RUN_COMMAND));
+    }
+
+    /** Types a command into the terminal and runs it (the chat's Run button). Waits for the shell to be ready. */
+    public void runTerminalCommand(String command) {
+        if (command == null || command.trim().isEmpty()) return;
+        runTerminalCommand(command, 20);
+    }
+
+    private void runTerminalCommand(String command, int tries) {
+        TerminalSession session = getCurrentSession();
+        if (session != null && session.isRunning()) {
+            session.write(command.endsWith("\n") ? command : command + "\n");
+            return;
+        }
+        if (tries > 0 && mTerminalView != null)
+            mTerminalView.postDelayed(() -> runTerminalCommand(command, tries - 1), 500);
     }
 
     @Override

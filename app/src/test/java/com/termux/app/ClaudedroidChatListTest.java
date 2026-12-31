@@ -212,6 +212,41 @@ public class ClaudedroidChatListTest {
         assertEquals("", titles(false) + titles(true));
     }
 
+    @Test
+    public void deletedChatsWaitInTheTrashAndComeBack() throws Exception {
+        saveABC();
+        assertEquals(0, mChat.countTrash());
+        assertTrue(mChat.delete(chat("b"))); // to the trash, not gone
+        assertEquals("c a", titles(false));
+        assertEquals(1, mChat.countTrash());
+        ClaudedroidChats.Saved trashed = mChat.getTrashChats().get(0);
+        assertEquals("b", trashed.title);
+        assertTrue("it remembers when it was deleted", trashed.deleted > 0);
+
+        assertTrue(mChat.restoreFromTrash(trashed)); // back among the others
+        assertEquals(0, mChat.countTrash());
+        assertEquals("c b a", titles(false));
+
+        assertTrue(mChat.delete(chat("b")));
+        assertTrue(mChat.deleteForever(mChat.getTrashChats().get(0)));
+        assertEquals("gone for good", 0, mChat.countTrash());
+    }
+
+    @Test
+    public void oldTrashIsRemovedByItself() throws Exception {
+        File trash = ClaudedroidProjects.getTrashDirectory(GENERAL);
+        //noinspection ResultOfMethodCallIgnored
+        trash.mkdirs();
+        long day = 24L * 60 * 60 * 1000;
+        for (Object[] one : new Object[][]{{"9", "old", System.currentTimeMillis() - 40 * day}, {"10", "recent", System.currentTimeMillis() - 2 * day}})
+            ClaudedroidTheme.writeFile(new File(trash, one[0] + ".json"), new JSONObject().put("title", one[1]).put("deleted", one[2])
+                .put("items", new JSONArray().put(new JSONObject().put("type", "USER").put("text", "x"))).toString());
+        assertEquals(2, mChat.countTrash());
+        ClaudedroidChats.purgeTrash(mContext);
+        assertEquals(1, mChat.countTrash());
+        assertEquals("recent", mChat.getTrashChats().get(0).title);
+    }
+
     /** The list keeps the newest 50; the others are archived, not lost. */
     @Test
     public void oldChatsAreArchived() throws Exception {

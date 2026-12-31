@@ -1,0 +1,7 @@
+- Chat trash: deleted chats wait 30 days and can be restored.
+- Colored code blocks in the chat.
+- A Run button under a command opens it in the terminal.
+- It tells you when a used-up plan limit is back, and can go on by itself.
+- Play Protect help for installing.
+- Now needs Android 8 or newer (for Android 5, 6 and 7, use version 4.2).
+- Fixed: signing in with Google Drive no longer makes an empty copy.

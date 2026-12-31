@@ -114,9 +114,7 @@ public final class ClaudedroidEditorActivity extends ClaudedroidScreen {
         super.onCreate(null); // the text is in the draft: it would be too much for the saved state
         mFile = new File(getIntent().getStringExtra(EXTRA_FILE));
         mWrap = ClaudedroidOptions.isWrapLines(this);
-        mColors = ClaudedroidTheme.LIGHT.equals(ClaudedroidTheme.get(this)) // comment, string, keyword, number, name
-            ? new int[]{0xFF6E7781, 0xFF0A3069, 0xFFCF222E, 0xFF0550AE, 0xFF8250DF}
-            : new int[]{0xFF8B949E, 0xFFA5D6FF, 0xFFFF7B72, 0xFF79C0FF, 0xFFD2A8FF};
+        mColors = ClaudedroidCode.colors(ClaudedroidTheme.LIGHT.equals(ClaudedroidTheme.get(this)));
         createViews();
         if (!recover() && !load()) {
             Toast.makeText(this, R.string.claudedroid_editor_cannot, Toast.LENGTH_LONG).show();

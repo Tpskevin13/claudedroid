@@ -13,6 +13,7 @@ public final class ClaudedroidScheduleReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (ClaudedroidSchedule.ACTION_RUN.equals(intent.getAction())) ClaudedroidSchedule.runDue(context);
-        else ClaudedroidSchedule.reschedule(context);
+        else if (ClaudedroidPlan.ACTION_BACK.equals(intent.getAction())) ClaudedroidPlan.back(context);
+        else { ClaudedroidSchedule.reschedule(context); ClaudedroidPlan.scheduleBack(context); }
     }
 }

@@ -45,6 +45,7 @@ final class ClaudedroidNotifications {
     private static final int DRIVE_DONE_ID = 1712;
     private static final String CHANNEL_DRIVE = "claudedroid_drive";
     private static final int USAGE_ID = 1713;
+    private static final int PLAN_BACK_ID = 1714;
     private static final String CHANNEL_USAGE = "claudedroid_usage";
 
     private ClaudedroidNotifications() {}
@@ -82,6 +83,19 @@ final class ClaudedroidNotifications {
     /** Little is left of the plan's 5 hours or week. */
     static void notifyPlan(Context context, String text) {
         notifyUsage(context, R.string.claudedroid_plan_title, text);
+    }
+
+    /** A used-up plan limit has come back: the user can go on. */
+    static void notifyPlanBack(Context context) {
+        createChannels(context);
+        Intent intent = new Intent(context, ClaudedroidChatActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        notify(context, PLAN_BACK_ID, new NotificationCompat.Builder(context, CHANNEL_USAGE)
+            .setSmallIcon(R.drawable.ic_service_notification)
+            .setContentTitle(ClaudedroidLocale.getString(context, R.string.claudedroid_plan_back_title))
+            .setContentText(ClaudedroidLocale.getString(context, R.string.claudedroid_plan_back_text))
+            .setContentIntent(PendingIntent.getActivity(context, 10, intent, immutable(PendingIntent.FLAG_UPDATE_CURRENT)))
+            .setAutoCancel(true)
+            .build());
     }
 
     private static void notifyUsage(Context context, int title, String text) {

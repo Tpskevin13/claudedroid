@@ -335,6 +335,16 @@ public class ClaudedroidSettingsActivity extends Activity {
                 ClaudedroidOptions.setGoOn(this, on);
                 return true;
             });
+        toggle(R.drawable.claudedroid_ic_bell, getString(R.string.claudedroid_plan_back_alert_title),
+            getString(R.string.claudedroid_plan_back_alert_text), ClaudedroidOptions.isPlanBackAlert(this), on -> {
+                ClaudedroidOptions.setPlanBackAlert(this, on);
+                return true;
+            });
+        toggle(R.drawable.claudedroid_ic_refresh, getString(R.string.claudedroid_plan_back_continue_title),
+            getString(R.string.claudedroid_plan_back_continue_text), ClaudedroidOptions.isPlanBackContinue(this), on -> {
+                ClaudedroidOptions.setPlanBackContinue(this, on);
+                return true;
+            });
         toggle(R.drawable.claudedroid_ic_speak, getString(R.string.claudedroid_options_speak),
             getString(R.string.claudedroid_options_speak_text), ClaudedroidOptions.isSpeak(this), on -> {
                 ClaudedroidOptions.setSpeak(this, on);
@@ -403,6 +413,8 @@ public class ClaudedroidSettingsActivity extends Activity {
         row(R.drawable.claudedroid_ic_code, getString(R.string.claudedroid_settings_source), REPO_URL.replace("https://", ""), v -> openUrl(REPO_URL));
         row(R.drawable.claudedroid_ic_report, getString(R.string.claudedroid_settings_report), getString(R.string.claudedroid_settings_report_text),
             v -> startActivity(new Intent(this, ClaudedroidDiagnosticsActivity.class)));
+        row(R.drawable.claudedroid_ic_lock, getString(R.string.claudedroid_play_protect_title), getString(R.string.claudedroid_play_protect_row_text),
+            v -> ClaudedroidPlayProtect.help(this));
         row(R.drawable.claudedroid_ic_license, getString(R.string.claudedroid_settings_licenses), getString(R.string.claudedroid_settings_licenses_text),
             v -> openUrl(REPO_URL + "#license-and-credits"));
         row(R.drawable.claudedroid_ic_star, getString(R.string.claudedroid_settings_star), getString(R.string.claudedroid_settings_star_text), v -> openUrl(REPO_URL));
@@ -637,7 +649,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     private void installUpdate(File apk) {
         if (ClaudedroidUpdater.canInstall(this)) {
             sWaitingPermission = false;
-            ClaudedroidUpdater.install(this, apk);
+            ClaudedroidPlayProtect.beforeInstall(this, () -> ClaudedroidUpdater.install(this, apk));
             return;
         }
         // Android asks once to let Claudedroid install apps; back here, the installer opens.

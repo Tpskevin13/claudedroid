@@ -375,6 +375,9 @@ final class ClaudedroidDrive {
         ClaudedroidBackup.Content content = ClaudedroidBackup.everything(context, withProjects(context));
         String fingerprint = content.fingerprint(false);
         if (automatic && fingerprint.equals(prefs.getString(KEY_CONTENT, ""))) return false;
+        // A fresh install with nothing in it (no chats, no projects) makes no automatic copy: before
+        // recovering, that "0 chats" copy only confuses the list. A manual "Save now" still works.
+        if (automatic && content.chats == 0 && content.projects == 0) return false;
         String accounts = ClaudedroidBackup.accounts(context).fingerprint(true);
         ClaudedroidVault.Key key = key(context);
         ClaudedroidDriveApi api = api(context);

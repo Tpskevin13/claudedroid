@@ -258,6 +258,8 @@ final class ClaudedroidChat {
     private int mModeRequests;
     /** The conversation was lost and starts again: the next message tells Claude what was said before. */
     private boolean mStartedOver;
+    /** The last answer stopped because the plan was used up: it can go on when the plan is back. */
+    private boolean mPlanBlocked;
     /** Id of the message being streamed (from its message_start event). */
     private String mStreamingMessageId = "";
     /** The account changed while Claude was answering: restart Claude Code when the answer ends. */
@@ -1700,6 +1702,15 @@ final class ClaudedroidChat {
         return send(getString(message), new ArrayList<>(), new ArrayList<>());
     }
 
+    /** On open: if the plan is back and the last answer was waiting for it, go on by itself (when that is on). */
+    void continueIfPlanBack() {
+        if (!mPlanBlocked || mBusy || mSessionId == null || ClaudedroidPlan.blockedUntil(mContext) > System.currentTimeMillis()) return;
+        mPlanBlocked = false;
+        save();
+        if (ClaudedroidOptions.isPlanBackContinue(mContext))
+            goOn(com.termux.R.string.claudedroid_plan_back_notice, com.termux.R.string.claudedroid_plan_back_message);
+    }
+
     /** The answer Android cut when it closed the whole app was this chat's. */
     boolean wasCut() {
         return !mBusy && mSessionId != null && mSessionId.equals(ClaudedroidDiagnostics.cutSession(mContext));
@@ -2244,6 +2255,8 @@ final class ClaudedroidChat {
             save();
             return;
         }
+        mPlanBlocked = !fine && mSessionId != null && ClaudedroidPlan.blockedUntil(mContext) > System.currentTimeMillis();
+        if (mPlanBlocked) ClaudedroidPlan.scheduleBack(mContext);
         if (mInterrupted) {
             addItem(new Item(Type.ERROR, getString(com.termux.R.string.claudedroid_chat_stopped)));
         } else if (error != null) {
@@ -2560,6 +2573,7 @@ final class ClaudedroidChat {
         if (mShortcut != null) chat.put("shortcut", mShortcut);
         if (mForkAt != null) chat.put("fork_at", mForkAt);
         if (mStartedOver) chat.put("started_over", true);
+        if (mPlanBlocked) chat.put("plan_blocked", true);
         return chat
             .put("session_id", mSessionId == null ? "" : mSessionId)
             .put("mode", mMode)
@@ -2626,6 +2640,7 @@ final class ClaudedroidChat {
             mShortcut = chat.has("shortcut") ? chat.optString("shortcut") : null;
             mForkAt = chat.has("fork_at") ? chat.optString("fork_at") : null;
             mStartedOver = chat.optBoolean("started_over");
+            mPlanBlocked = chat.optBoolean("plan_blocked");
             mTitle = chat.optBoolean("renamed") ? chat.optString("title") : null;
             mFirstTitle = chat.optString("title");
             JSONArray items = chat.optJSONArray("items");
@@ -2950,9 +2965,9 @@ final class ClaudedroidChat {
         return true;
     }
 
-    /** Deletes a chat. Not the one on screen while Claude answers in it (false). */
+    /** Puts a chat in the trash, where it can be recovered for 30 days. Not the one on screen while Claude answers in it (false). */
     boolean delete(ClaudedroidChats.Saved chat) {
-        if (isOpen(chat)) return deleteOpen();
+        if (isOpen(chat)) return trashOpen();
         ClaudedroidChat apart = apart(chat.file);
         if (apart != null) {
             if (apart.mBusy) return false;
@@ -2960,8 +2975,61 @@ final class ClaudedroidChat {
             apart.close();
         }
         ClaudedroidChats.flush();
+        return ClaudedroidChats.moveToTrash(chat.file, chat.projectId) != null;
+    }
+
+    /** The open chat to the trash: its content is kept there, and a fresh chat takes its place. */
+    private boolean trashOpen() {
+        if (mBusy) return false;
+        if (!mItems.isEmpty()) {
+            try {
+                JSONObject chat = toJson();
+                chat.put("deleted", System.currentTimeMillis());
+                chat.remove("archived"); // the folder says it
+                ClaudedroidChats.write(ClaudedroidChats.newFile(ClaudedroidProjects.getTrashDirectory(mProject.id)), chat);
+            } catch (JSONException e) {
+                Logger.logStackTraceWithMessage(LOG_TAG, "Could not trash the open chat", e);
+            }
+        }
+        return deleteOpen();
+    }
+
+    /** The trashed chats of every project, the last deleted first. */
+    List<ClaudedroidChats.Saved> getTrashChats() {
+        List<ClaudedroidChats.Saved> trash = new ArrayList<>();
+        for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mContext))
+            trash.addAll(ClaudedroidChats.getTrash(project.id));
+        Collections.sort(trash, (a, b) -> Long.compare(b.deleted, a.deleted));
+        return trash;
+    }
+
+    /** How many chats are in the trash, in all the projects. */
+    int countTrash() {
+        ClaudedroidChats.flush();
+        int count = 0;
+        for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mContext)) {
+            String[] names = ClaudedroidProjects.getTrashDirectory(project.id).list((dir, name) -> name.endsWith(".json"));
+            if (names != null) count += names.length;
+        }
+        return count;
+    }
+
+    /** Takes a chat out of the trash, back among the others. False when it could not. */
+    boolean restoreFromTrash(ClaudedroidChats.Saved chat) {
+        ClaudedroidChats.flush();
+        return ClaudedroidChats.restoreFromTrash(chat) != null;
+    }
+
+    /** Removes a trashed chat for good. */
+    boolean deleteForever(ClaudedroidChats.Saved chat) {
+        ClaudedroidChats.flush();
         ClaudedroidChats.forget(chat.file);
         return chat.file.delete();
+    }
+
+    /** Empties the trash of every project. */
+    void emptyTrash() {
+        for (ClaudedroidChats.Saved chat : getTrashChats()) deleteForever(chat);
     }
 
     /** Gives a chat a name of the user's (kept when it is opened and saved again). */

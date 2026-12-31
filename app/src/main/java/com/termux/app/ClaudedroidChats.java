@@ -60,6 +60,10 @@ final class ClaudedroidChats {
         final String original;
         /** Without any message. */
         final boolean empty;
+        /** In the trash, waiting to be removed for good. */
+        boolean trashed;
+        /** When it was deleted, for the trash: 0 when it is not there. */
+        long deleted;
         /** What an icon on the home screen calls it, when it has one: its file changes its name. */
         @Nullable String shortcut;
         /** Its messages with a star. */
@@ -160,6 +164,8 @@ final class ClaudedroidChats {
         Saved saved = new Saved(projectId, file, chat.optString("title"), date, chat.optLong("order", date),
             file.getParentFile().equals(ClaudedroidProjects.getArchiveDirectory(projectId)) || chat.optBoolean("archived"),
             chat.optBoolean("pinned"), text.toString(), items == null || items.length() == 0);
+        saved.trashed = file.getParentFile().equals(ClaudedroidProjects.getTrashDirectory(projectId));
+        saved.deleted = chat.optLong("deleted");
         saved.shortcut = chat.has("shortcut") ? chat.optString("shortcut") : null;
         for (int i = 0; items != null && i < items.length(); i++) {
             JSONObject item = items.optJSONObject(i);
@@ -178,6 +184,7 @@ final class ClaudedroidChats {
     static void warmUp(Context context) {
         final Context app = context.getApplicationContext();
         new Thread(() -> {
+            purgeTrash(app);
             for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(app)) {
                 getHistory(project.id);
                 readAll(project.id, ClaudedroidProjects.getArchiveDirectory(project.id)); // for the messages with a star
@@ -211,6 +218,62 @@ final class ClaudedroidChats {
         }
         Collections.sort(chats, BY_ORDER);
         return chats;
+    }
+
+    /** Days a deleted chat waits in the trash before it is gone for good. */
+    static final int TRASH_DAYS = 30;
+
+    /** Moves a chat to the trash and writes when it was deleted. Null when it could not. */
+    @Nullable
+    static File moveToTrash(File file, String projectId) {
+        File target = moveTo(file, ClaudedroidProjects.getTrashDirectory(projectId));
+        if (target != null) stamp(target, System.currentTimeMillis());
+        return target;
+    }
+
+    /** Takes a chat out of the trash, back among the others (or the archived ones). Null when it could not. */
+    @Nullable
+    static File restoreFromTrash(Saved chat) {
+        File target = moveTo(chat.file, chat.archived ? ClaudedroidProjects.getArchiveDirectory(chat.projectId)
+            : ClaudedroidProjects.getHistoryDirectory(chat.projectId));
+        if (target != null) stamp(target, 0);
+        return target;
+    }
+
+    /** Writes (or removes, with 0) the moment a chat was deleted. */
+    private static void stamp(File file, long deleted) {
+        try {
+            JSONObject json = new JSONObject(ClaudedroidTheme.readFile(file));
+            if (deleted > 0) json.put("deleted", deleted);
+            else json.remove("deleted");
+            ClaudedroidTheme.writeFile(file, json.toString());
+            forget(file);
+        } catch (Exception e) {
+            Logger.logStackTraceWithMessage(LOG_TAG, "Could not stamp the trashed chat", e);
+        }
+    }
+
+    /** The trashed chats of a project. */
+    static List<Saved> getTrash(String projectId) {
+        return readAll(projectId, ClaudedroidProjects.getTrashDirectory(projectId));
+    }
+
+    /** Removes for good the chats that have been in the trash longer than {@link #TRASH_DAYS}. */
+    static void purgeTrash(Context context) {
+        long cutoff = System.currentTimeMillis() - TRASH_DAYS * 24L * 60 * 60 * 1000;
+        for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(context)) {
+            File folder = ClaudedroidProjects.getTrashDirectory(project.id);
+            File[] files = folder.listFiles((dir, name) -> name.endsWith(".json"));
+            if (files == null) continue;
+            for (File file : files) {
+                Saved saved = readSaved(project.id, file);
+                if (saved != null && saved.deleted > 0 && saved.deleted < cutoff) {
+                    forget(file);
+                    //noinspection ResultOfMethodCallIgnored
+                    file.delete();
+                }
+            }
+        }
     }
 
     /** Moves a chat's file to another folder of chats, where its name is a moment not taken yet. Null when it could not. */

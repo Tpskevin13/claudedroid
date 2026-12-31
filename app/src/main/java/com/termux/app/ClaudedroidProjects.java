@@ -190,7 +190,7 @@ final class ClaudedroidProjects {
     /** Deletes a project's earlier chats, the archived ones too. */
     @SuppressWarnings("ResultOfMethodCallIgnored")
     static void deleteHistory(String projectId) {
-        for (File folder : new File[]{getArchiveDirectory(projectId), getHistoryDirectory(projectId)}) {
+        for (File folder : new File[]{getTrashDirectory(projectId), getArchiveDirectory(projectId), getHistoryDirectory(projectId)}) {
             File[] files = folder.listFiles();
             if (files != null) for (File file : files) file.delete();
             folder.delete();
@@ -211,6 +211,10 @@ final class ClaudedroidProjects {
     /** The archived chats of a project: out of the lists, but kept. */
     static File getArchiveDirectory(String projectId) {
         return new File(getHistoryDirectory(projectId), "archived");
+    }
+    /** Deleted chats wait here until they are 30 days old (see {@link ClaudedroidChats#TRASH_DAYS}). */
+    static File getTrashDirectory(String projectId) {
+        return new File(getHistoryDirectory(projectId), "trash");
     }
 
     /**

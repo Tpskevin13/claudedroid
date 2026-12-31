@@ -37,6 +37,7 @@ import java.util.Set;
 
 import io.noties.markwon.AbstractMarkwonPlugin;
 import io.noties.markwon.Markwon;
+import io.noties.markwon.MarkwonConfiguration;
 import io.noties.markwon.core.MarkwonTheme;
 import io.noties.markwon.ext.strikethrough.StrikethroughPlugin;
 import io.noties.markwon.linkify.LinkifyPlugin;
@@ -72,7 +73,6 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
         mList = activity.findViewById(R.id.claudedroid_chat_list);
         mTextSize = ClaudedroidOptions.getTextSize(activity);
         int orange = ClaudedroidTheme.accent(activity);
-        int text = ClaudedroidTheme.color(activity, R.attr.cdText);
         int surface = ClaudedroidTheme.color(activity, R.attr.cdSurface);
         int track = ClaudedroidTheme.color(activity, R.attr.cdTrack);
         mMarkwon = Markwon.builder(activity)
@@ -82,12 +82,19 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
             // Code, quotes and links in the theme's colors, like the Claude app.
             .usePlugin(new AbstractMarkwonPlugin() {
                 @Override
+                public void configureConfiguration(@NonNull MarkwonConfiguration.Builder builder) {
+                    // Code blocks in colors, by language, with the same palette as the file editor.
+                    int[] colors = ClaudedroidCode.colors(ClaudedroidTheme.LIGHT.equals(ClaudedroidTheme.get(activity)));
+                    builder.syntaxHighlight((info, code) -> ClaudedroidCode.highlight(info, code, colors));
+                }
+
+                @Override
                 public void configureTheme(@NonNull MarkwonTheme.Builder builder) {
                     builder.codeTypeface(Typeface.MONOSPACE)
                         .codeTextColor(orange)
                         .codeBackgroundColor(surface)
                         .codeBlockTypeface(Typeface.MONOSPACE)
-                        .codeBlockTextColor(text)
+                        // No codeBlockTextColor: ClaudedroidCode colors the tokens; the rest keeps the text color.
                         .codeBlockBackgroundColor(surface)
                         .codeBlockMargin(dp(14))
                         .blockQuoteColor(orange)
@@ -960,15 +967,67 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
         // The home folder as "~", as in the terminal (shorter, and nobody needs the real path).
         ClaudedroidFileLinks.show(mActivity, mMarkwon, view, ClaudedroidToolText.shortenPath(item.text.toString()), project);
         List<File> media = ClaudedroidMediaCard.in(view.getText(), project);
-        if (media.equals(message.getTag())) return; // while it writes, the ones it named stay
-        message.setTag(media);
+        List<String> commands = shellCommands(item.text);
+        Object tag = java.util.Arrays.asList(media, commands);
+        if (tag.equals(message.getTag())) return; // while it writes, the buttons and media it named stay
+        message.setTag(tag);
         message.removeViews(1, message.getChildCount() - 1);
+        for (String command : commands) {
+            LinearLayout.LayoutParams params = wrap();
+            params.topMargin = dp(8);
+            message.addView(runButton(command), params);
+        }
         for (File file : media) {
             View card = ClaudedroidMediaCard.create(mActivity, file, Math.min(dp(300), Math.max(dp(200), mWidth * 8 / 10)));
             LinearLayout.LayoutParams params = card.getLayoutParams() == null ? wrap() : (LinearLayout.LayoutParams) card.getLayoutParams();
             params.topMargin = dp(8);
             message.addView(card, params);
         }
+    }
+
+    /** A chip under a message that runs its command block in the terminal. */
+    private View runButton(String command) {
+        String first = command.split("\n", 2)[0].trim();
+        if (first.length() > 42) first = first.substring(0, 42) + "…";
+        TextView button = newText(14, R.color.claudedroid_orange);
+        button.setText("▶ " + first);
+        button.setBackgroundResource(R.drawable.claudedroid_chip);
+        button.setPadding(dp(12), dp(7), dp(12), dp(7));
+        button.setOnClickListener(v -> mActivity.runInTerminal(command));
+        ClaudedroidViews.say(button, getString(R.string.claudedroid_run), null);
+        return button;
+    }
+
+    /**
+     * The commands in a message's shell code blocks (```bash, ```sh, or an unlabeled block): what
+     * the Run button runs. A block of another language (python, json...) is left out.
+     */
+    private static List<String> shellCommands(CharSequence markdown) {
+        List<String> commands = new ArrayList<>();
+        int state = 0; // 0 outside a block, 1 inside a shell block, 2 inside another block
+        StringBuilder current = null;
+        for (String line : markdown.toString().split("\n", -1)) {
+            if (line.trim().startsWith("```")) {
+                if (state == 0) {
+                    String info = line.trim().substring(3).trim().toLowerCase(java.util.Locale.ROOT);
+                    boolean shell = info.isEmpty() || info.equals("sh") || info.equals("bash") || info.equals("shell")
+                        || info.equals("zsh") || info.equals("console") || info.equals("terminal");
+                    state = shell ? 1 : 2;
+                    current = shell ? new StringBuilder() : null;
+                } else {
+                    if (state == 1 && current != null) {
+                        String command = current.toString().trim();
+                        if (!command.isEmpty()) commands.add(command);
+                    }
+                    state = 0;
+                    current = null;
+                }
+            } else if (state == 1 && current != null) {
+                if (current.length() > 0) current.append('\n');
+                current.append(line);
+            }
+        }
+        return commands;
     }
 
     private boolean isAtBottom() {

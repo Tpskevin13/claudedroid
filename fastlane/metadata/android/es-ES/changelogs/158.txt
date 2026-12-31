@@ -1,0 +1,7 @@
+- Papelera de chats: lo borrado queda 30 días y se puede recuperar.
+- Bloques de código con colores en el chat.
+- Un botón ▶ bajo un comando lo abre en la terminal.
+- Te avisa cuando vuelve el límite del plan, y puede seguir solo.
+- Ayuda de Play Protect para instalar.
+- Ahora necesita Android 8 o más nuevo (para Android 5, 6 y 7, usá la versión 4.2).
+- Arreglado: entrar con Google Drive ya no crea una copia vacía.

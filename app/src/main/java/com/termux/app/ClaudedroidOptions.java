@@ -16,6 +16,8 @@ final class ClaudedroidOptions {
     private static final String KEY_WRAP_LINES = "wrap_lines";
     private static final String KEY_ALLOW_ALL = "allow_all";
     private static final String KEY_GO_ON = "go_on";
+    private static final String KEY_PLAN_BACK_ALERT = "plan_back_alert";
+    private static final String KEY_PLAN_BACK_CONTINUE = "plan_back_continue";
 
     /** Message text in sp: small, normal, large. */
     static final int[] TEXT_SIZES = {14, 16, 18};
@@ -79,6 +81,26 @@ final class ClaudedroidOptions {
 
     static void setGoOn(Context context, boolean on) {
         prefs(context).edit().putBoolean(KEY_GO_ON, on).apply();
+    }
+
+    /** Tell the user when a used-up plan limit comes back. */
+    static boolean isPlanBackAlert(Context context) {
+        return prefs(context).getBoolean(KEY_PLAN_BACK_ALERT, true);
+    }
+
+    static void setPlanBackAlert(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_PLAN_BACK_ALERT, on).apply();
+        ClaudedroidPlan.scheduleBack(context);
+    }
+
+    /** Go on with the stopped answer by itself once the plan is back (off by default). */
+    static boolean isPlanBackContinue(Context context) {
+        return prefs(context).getBoolean(KEY_PLAN_BACK_CONTINUE, false);
+    }
+
+    static void setPlanBackContinue(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_PLAN_BACK_CONTINUE, on).apply();
+        ClaudedroidPlan.scheduleBack(context);
     }
 
     static boolean isVibrate(Context context) {

@@ -58,7 +58,7 @@ The links above are step-by-step guides. The [wiki](https://tpskevin13.github.io
 
 ## Install
 
-You need a 64-bit phone (`arm64`) with Android 8 or newer, about 1.3 GB free, and a Claude Pro or Max plan or API credits.
+You need a 64-bit phone (`arm64`) with Android 8 or newer, about 1.3 GB free, and a Claude Pro or Max plan or API credits. On Android 5, 6 or 7, use version 4.2 (the last one that supports them), from [Releases](https://github.com/Tpskevin13/claudedroid/releases).
 
 1. Download `claudedroid-vX.Y-arm64.apk` from [Releases](https://github.com/Tpskevin13/claudedroid/releases/latest) and open it on the phone.
 2. Choose the language and tap **Install Claude Code**. It is about 350 MB, and nothing is downloaded before that.
@@ -83,11 +83,11 @@ To update, go to **Settings → About**.
 **Privacy.** The app has no server of its own, no ads and no analytics. What you write and the files Claude reads go to
 Anthropic to get the answer. See the [privacy policy](https://tpskevin13.github.io/claudedroid/privacy.html).
 
-**Virus scan.** Every APK is checked before release. Latest, v4.2
-(`claudedroid-v4.2-arm64.apk`, SHA-256 `0f8453a2501e5ef2e0acc63760ce82ff017f1a48d3b7a777c566dc47b36dddcd`):
+**Virus scan.** Every APK is checked before release. Latest, v4.3
+(`claudedroid-v4.3-arm64.apk`, SHA-256 `aaf046d3aaa4442774b40313ca2fc52cfb0589d84831048612b024bf2d346580`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of the 61 antivirus engines that finished flags it, Dr.Web ([full report](https://www.virustotal.com/gui/file/0f8453a2501e5ef2e0acc63760ce82ff017f1a48d3b7a777c566dc47b36dddcd)).
+- **VirusTotal:** 1 of the 65 antivirus engines that finished flags it, Dr.Web ([full report](https://www.virustotal.com/gui/file/aaf046d3aaa4442774b40313ca2fc52cfb0589d84831048612b024bf2d346580)).
 
 **Why Dr.Web flags it.** It names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes

@@ -503,6 +503,20 @@ public class ClaudedroidDriveTest {
     }
 
     @Test
+    public void anEmptyInstallMakesNoAutomaticCopyBeforeRecovering() throws Exception {
+        fillHome();
+        saveNow();
+        prefs().edit().clear().putString("account", "me@example.com").commit(); // installed again, still empty
+        clearHome();
+        assertEquals("the copy to recover is there", 1, copies().size());
+        assertFalse("empty install: no automatic copy", work(false, () -> ClaudedroidDrive.save(mContext, true)));
+        assertEquals("still only the one to recover, no empty 0-chats copy", 1, copies().size());
+        write(".claudedroid/chat.json", "{\"title\":\"x\",\"items\":[]}");
+        assertTrue("with a chat, the automatic copy is made", work(false, () -> ClaudedroidDrive.save(mContext, true)));
+        assertEquals(2, copies().size());
+    }
+
+    @Test
     public void signInsAreSavedApartWhenTheyChange() throws Exception {
         fillHome();
         saveSignIns();
