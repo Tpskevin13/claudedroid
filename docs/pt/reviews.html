@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="sunset">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Avaliações do Claudedroid</title>
+  <meta name="description" content="O que acha quem usa o Claudedroid. Deixe a sua avaliação com a sua conta do GitHub.">
+  <link rel="canonical" href="https://tpskevin13.github.io/claudedroid/pt/reviews.html">
+  <link rel="alternate" hreflang="en" href="https://tpskevin13.github.io/claudedroid/reviews.html">
+  <link rel="alternate" hreflang="es" href="https://tpskevin13.github.io/claudedroid/es/reviews.html">
+  <link rel="alternate" hreflang="pt" href="https://tpskevin13.github.io/claudedroid/pt/reviews.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://tpskevin13.github.io/claudedroid/zh/reviews.html">
+  <link rel="alternate" hreflang="x-default" href="https://tpskevin13.github.io/claudedroid/reviews.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Claudedroid">
+  <meta property="og:title" content="Avaliações do Claudedroid">
+  <meta property="og:description" content="O que acha quem usa o Claudedroid. Deixe a sua avaliação com a sua conta do GitHub.">
+  <meta property="og:url" content="https://tpskevin13.github.io/claudedroid/pt/reviews.html">
+  <meta property="og:image" content="https://tpskevin13.github.io/claudedroid/assets/card-pt.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Claudedroid: Claude Code no seu celular Android">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="es_AR">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#22112E">
+  <link rel="icon" href="../assets/logo.png">
+  <link rel="preload" href="../assets/fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="../assets/logo.png" alt="" width="32" height="32"><span>Claudedroid</span></a>
+    <nav class="menu" id="menu" popover aria-label="Menu">
+      <a href="./#features">O que faz</a>
+      <a href="./#install">Instalar</a>
+      <a href="./#security">Segurança</a>
+      <a href="./#faq">Perguntas</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="reviews.html" aria-current="page">Avaliações</a>
+      <a href="https://github.com/Tpskevin13/claudedroid">GitHub</a>
+      <a href="support.html">Apoiar</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Idioma">
+      <a href="../reviews.html" lang="en" hreflang="en" aria-label="EN: English"><img src="../assets/flag-gb.svg" alt="">EN</a>
+      <a href="../es/reviews.html" lang="es" hreflang="es" aria-label="ES: Español"><img src="../assets/flag-es.svg" alt="">ES</a>
+      <a href="reviews.html" lang="pt" hreflang="pt" aria-label="PT: Português" aria-current="true"><img src="../assets/flag-br.svg" alt="">PT</a>
+      <a href="../zh/reviews.html" lang="zh-CN" hreflang="zh-CN" aria-label="中文（简体）"><img src="../assets/flag-cn.svg" alt="">中文</a>
+    </div>
+    <button class="menu-button" popovertarget="menu" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#menu"/></svg></button>
+  </div>
+</header>
+
+<main>
+
+  <section>
+    <div class="wrap">
+      <h1>Avaliações do Claudedroid</h1>
+      <p class="lead">O que acha quem usa o app. Boas ou ruins, todas ajudam a melhorá-lo.</p>
+      <div class="split reviews">
+        <div>
+          <p class="average" id="summary" data-text="{average} de 5 · Avaliações: {count}" hidden></p>
+          <p class="soft" id="loading">Carregando avaliações…</p>
+          <p id="empty" hidden>Ainda não há avaliações. A sua pode ser a primeira.</p>
+          <p id="failed" hidden>Não foi possível carregar as avaliações agora. Tente mais tarde.</p>
+          <ul id="list"></ul>
+          <template id="item">
+            <li class="panel">
+              <div class="row"><a target="_blank" rel="noopener nofollow ugc"></a><span class="rating" role="img"></span><time class="soft small"></time></div>
+              <p class="body"></p>
+            </li>
+          </template>
+        </div>
+        <div class="panel mine">
+          <h2>Deixe a sua</h2>
+          <div id="signed-out">
+            <p>Entre com o GitHub: assim há uma avaliação por pessoa.</p>
+            <button class="btn main" id="sign-in"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#github"/></svg>Entrar com o GitHub</button>
+          </div>
+          <form id="review" data-confirm="Apagar sua avaliação?" hidden>
+            <p>Você entrou como <b id="who"></b></p>
+            <fieldset class="stars">
+              <legend>Sua nota</legend>
+              <label><input type="radio" name="rating" value="1" required aria-label="1 de 5 estrelas"><span aria-hidden="true">★</span></label>
+              <label><input type="radio" name="rating" value="2" required aria-label="2 de 5 estrelas"><span aria-hidden="true">★</span></label>
+              <label><input type="radio" name="rating" value="3" required aria-label="3 de 5 estrelas"><span aria-hidden="true">★</span></label>
+              <label><input type="radio" name="rating" value="4" required aria-label="4 de 5 estrelas"><span aria-hidden="true">★</span></label>
+              <label><input type="radio" name="rating" value="5" required aria-label="5 de 5 estrelas"><span aria-hidden="true">★</span></label>
+            </fieldset>
+            <label for="body">Sua avaliação</label>
+            <textarea id="body" name="body" rows="6" maxlength="1000" required></textarea>
+            <button class="btn main">Publicar</button>
+            <div class="row">
+              <button class="copy" type="button" id="delete" hidden>Apagar minha avaliação</button>
+              <button class="copy" type="button" id="sign-out">Sair</button>
+            </div>
+          </form>
+          <p id="status" role="status" data-saved="Publicada. Obrigado!" data-deleted="Sua avaliação foi apagada." data-expired="Sua sessão terminou. Entre de novo." data-error="Não funcionou. Tente de novo daqui a pouco."></p>
+          <div id="star" hidden>
+            <p>Que tal também uma estrela no GitHub? Ajuda mais gente a encontrar o app.</p>
+            <a class="btn" href="https://github.com/Tpskevin13/claudedroid" target="_blank" rel="noopener"><span aria-hidden="true">★</span>Dar uma estrela no GitHub</a>
+          </div>
+          <p class="soft small">Seu usuário do GitHub, suas estrelas e seu texto serão públicos. <a href="privacy.html">Política de privacidade</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <a href="https://github.com/Tpskevin13/claudedroid">GitHub</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="reviews.html" aria-current="page">Avaliações</a>
+      <a href="https://github.com/Tpskevin13/claudedroid/releases">Todas as versões</a>
+      <a href="https://www.tiktok.com/@claudroid6">TikTok</a>
+      <a href="support.html">Apoiar</a>
+      <a href="privacy.html">Política de privacidade</a>
+    </div>
+    <p>Projeto não oficial, sem relação com a Anthropic, o Google ou o Termux. Claude e Claude Code são marcas da Anthropic.</p>
+    <p>Baseado no <a href="https://github.com/termux/termux-app">Termux</a> (GPLv3). O Claude Code é instalado com o <a href="https://github.com/ferrumclaudepilgrim/claude-code-android">claude-code-android</a> (MIT).</p>
+  </div>
+</footer>
+
+<script src="../assets/site.js"></script>
+<script src="../assets/reviews.js"></script>
+</body>
+</html>

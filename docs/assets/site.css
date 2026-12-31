@@ -1,4 +1,4 @@
-/* Claudedroid's site. Every page uses this file: English in docs/, Spanish in docs/es/, Chinese in docs/zh/. */
+/* Claudedroid's site. Every page uses this file: English in docs/, Spanish in docs/es/, Portuguese in docs/pt/, Chinese in docs/zh/. */
 
 @font-face { font-family: Inter; src: url(fonts/Inter-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: Inter; src: url(fonts/Inter-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
@@ -97,11 +97,12 @@ section { padding-block: clamp(44px, 6vw, 80px); }
   .top .wrap { gap: 8px; padding-inline: 16px; }
   .brand { gap: 8px; font-size: 1.02rem; } .brand img { width: 28px; height: 28px; }
 }
-@media (max-width: 540px) { /* Three languages do not fit in a row with their letters next to the flag: below it, they do */
+@media (max-width: 540px) { /* Four languages do not fit in a row with their letters next to the flag: below it, they do */
   .lang a { flex-direction: column; justify-content: center; gap: 3px; width: 40px; height: 42px; padding: 0; border-radius: 14px; font-size: .72rem; line-height: 1; }
   .lang { border-radius: 17px; }
 }
-@media (max-width: 340px) { .brand span { display: none; } }
+@media (max-width: 374px) { .lang a { width: 35px; } }
+@media (max-width: 354px) { .brand span { display: none; } }
 
 .menu a { color: var(--text); text-decoration: none; font-size: .95rem; white-space: nowrap; }
 .menu a:hover { text-decoration: underline; }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
-  The picture shown when a link to the site is shared: docs/assets/card-en.jpg, card-es.jpg and card-zh.jpg (1200 x 630).
-  To make them again (card.html#es is the Spanish one, card.html#zh the Chinese one), take the screenshot and save it as JPG, which weighs much less:
+  The picture shown when a link to the site is shared: docs/assets/card-en.jpg, card-es.jpg, card-pt.jpg and card-zh.jpg (1200 x 630).
+  To make them again (card.html#es is the Spanish one, #pt the Portuguese one, #zh the Chinese one), take the screenshot and save it as JPG, which weighs much less:
   msedge -headless -allow-file-access-from-files -hide-scrollbars -window-size=1200,630 -screenshot=C:\path\card-en.png file:///C:/path/art/card.html
 -->
 <html lang="en" data-theme="sunset">
@@ -30,6 +30,7 @@
   <script>
     const texts = {
       es: ["Claude Code en tu celular Android", "Gratis y de código abierto", "es-chat"],
+      pt: ["Claude Code no seu celular Android", "Grátis e de código aberto", "en-chat"],
       zh: ["在安卓手机上用 Claude Code", "免费开源", "en-chat"], // The app is not in Chinese
     };
     const lang = location.hash.slice(1);

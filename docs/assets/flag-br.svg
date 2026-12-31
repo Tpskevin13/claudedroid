@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16" viewBox="0 0 60 40">
+  <title>Brasil</title>
+  <clipPath id="a"><rect width="60" height="40" rx="5"/></clipPath>
+  <g clip-path="url(#a)">
+    <path fill="#009B3A" d="M0 0h60v40H0z"/>
+    <path fill="#FEDF00" d="M30 5l24 15-24 15L6 20z"/>
+    <circle cx="30" cy="20" r="8.5" fill="#002776"/>
+    <path fill="none" stroke="#fff" stroke-width="1.6" d="M22 17.5c6-1 12 .8 16 5"/>
+  </g>
+</svg>

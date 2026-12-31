@@ -55,7 +55,7 @@ sudo install -d -o "$(id -un)" /data/data/com.claudedroid
 - 保持简单，除非别无他法，否则不要添加新的库。
 - 主线程上不要做耗时的事：文件、网络和进程放到单独的线程中。
 - 注释说明*为什么*，而不是下一行做了什么。注释和提交信息都用英文。
-- 界面文字要有三种语言：`values/`、`values-es/` 和 `values-zh/claudedroid_strings.xml`。缺少任何一条，测试都会失败。
+- 界面文字要有四种语言：`values/`、`values-es/`、`values-pt/` 和 `values-zh/claudedroid_strings.xml`。缺少任何一条，测试都会失败。
   如果你不会其中某种语言，请在拉取请求中说明，会有人检查。
 - Claudedroid 在对用户的手机或账号进行操作之前会先询问。请不要添加绕过询问的方法。
 
@@ -63,7 +63,7 @@ sudo install -d -o "$(id -un)" /data/data/com.claudedroid
 
 - **改进某种语言**：编辑它的 `claudedroid_strings.xml`，然后提交拉取请求。
 - **添加新语言**：`ClaudedroidLocale.java` 开头的注释列出了所有需要修改的地方。
-- **网站**位于 `docs/`（英文）、`docs/es/`（西班牙文）和 `docs/zh/`（中文）。按钮名称必须与应用中的一致。
+- **网站**位于 `docs/`（英文）、`docs/es/`（西班牙文）、`docs/pt/`（葡萄牙文）和 `docs/zh/`（中文）。按钮名称必须与应用中的一致。
 - **这些文档**位于根目录（英文）、`translations/es/` 和 `translations/zh/`。以英文原文为准：修改其中一份时，
   也请修改它的译文，或在拉取请求中说明译文尚未更新。
 

@@ -183,7 +183,8 @@ proot 及其两个库来自 Termux 官方软件包。它们不保存在本仓库
 ## 网站
 
 `docs/` 是[网站](https://tpskevin13.github.io/claudedroid/zh/)：纯 HTML，没有构建步骤，由 GitHub Pages 发布。
-每个页面都有英文（`docs/`）、西班牙文（`docs/es/`）和中文（`docs/zh/`）版本，所以改动要同时写入三个版本。
+每个页面都有英文（`docs/`）、西班牙文（`docs/es/`）、葡萄牙文（`docs/pt/`）和中文（`docs/zh/`）版本，所以改动要同时写入四个版本。
+英文页面会自动打开与浏览器语言对应的版本，其他语言则保持英文。
 每个版本中的按钮名称都与应用在该语言中显示的一致（`claudedroid_strings.xml`）。截图为英文和西班牙文界面。
 样式、脚本和图片是共用的，位于 `docs/assets/`。版本、大小和 SHA-256 取自 GitHub 上的最新版本。
 `wiki.html` 用一页介绍应用的全部内容，并链接到 [GitHub Wiki](https://github.com/Tpskevin13/claudedroid/wiki/首页) 的分步指南。

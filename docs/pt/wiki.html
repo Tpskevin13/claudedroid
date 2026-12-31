@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wiki do Claudedroid</title>
+  <meta name="description" content="Tudo sobre o Claudedroid em uma página: requisitos, instalação, o que faz cada parte do app, atualizações, problemas e perguntas.">
+  <link rel="canonical" href="https://tpskevin13.github.io/claudedroid/pt/wiki.html">
+  <link rel="alternate" hreflang="en" href="https://tpskevin13.github.io/claudedroid/wiki.html">
+  <link rel="alternate" hreflang="es" href="https://tpskevin13.github.io/claudedroid/es/wiki.html">
+  <link rel="alternate" hreflang="pt" href="https://tpskevin13.github.io/claudedroid/pt/wiki.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://tpskevin13.github.io/claudedroid/zh/wiki.html">
+  <link rel="alternate" hreflang="x-default" href="https://tpskevin13.github.io/claudedroid/wiki.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Claudedroid">
+  <meta property="og:title" content="Wiki do Claudedroid">
+  <meta property="og:description" content="Tudo sobre o Claudedroid em uma página: requisitos, instalação, o que faz cada parte do app, atualizações, problemas e perguntas.">
+  <meta property="og:url" content="https://tpskevin13.github.io/claudedroid/pt/wiki.html">
+  <meta property="og:image" content="https://tpskevin13.github.io/claudedroid/assets/card-pt.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Claudedroid: Claude Code no seu celular Android">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="es_AR">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#1F1E1D">
+  <link rel="icon" href="../assets/logo.png">
+  <link rel="preload" href="../assets/fonts/Inter-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="../assets/logo.png" alt="" width="32" height="32"><span>Claudedroid</span></a>
+    <nav class="menu" id="menu" popover aria-label="Menu">
+      <a href="./#features">O que faz</a>
+      <a href="./#install">Instalar</a>
+      <a href="./#security">Segurança</a>
+      <a href="./#faq">Perguntas</a>
+      <a href="wiki.html" aria-current="page">Wiki</a>
+      <a href="reviews.html">Avaliações</a>
+      <a href="https://github.com/Tpskevin13/claudedroid">GitHub</a>
+      <a href="support.html">Apoiar</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Idioma">
+      <a href="../wiki.html" lang="en" hreflang="en" aria-label="EN: English"><img src="../assets/flag-gb.svg" alt="">EN</a>
+      <a href="../es/wiki.html" lang="es" hreflang="es" aria-label="ES: Español"><img src="../assets/flag-es.svg" alt="">ES</a>
+      <a href="wiki.html" lang="pt" hreflang="pt" aria-label="PT: Português" aria-current="true"><img src="../assets/flag-br.svg" alt="">PT</a>
+      <a href="../zh/wiki.html" lang="zh-CN" hreflang="zh-CN" aria-label="中文（简体）"><img src="../assets/flag-cn.svg" alt="">中文</a>
+    </div>
+    <button class="menu-button" popovertarget="menu" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#menu"/></svg></button>
+  </div>
+</header>
+
+<main class="wiki wrap">
+  <header>
+    <h1>Wiki do Claudedroid</h1>
+    <p class="lead">Tudo o que o app faz, como instalá-lo e o que fazer se algo falhar. Os guias passo a passo estão no <a href="https://github.com/Tpskevin13/claudedroid/wiki/Início">GitHub</a>.</p>
+  </header>
+  <nav class="toc" id="index" aria-label="Índice">
+    <div><b>Para começar</b><a href="#about">O que é</a><a href="#requirements">Requisitos</a><a href="#install">Instalação</a><a href="#installed">O que é instalado</a></div>
+    <div><b>Para usar</b><a href="#chat">O chat</a><a href="#videos">Vídeos</a><a href="#permissions">Permissões</a><a href="#outside">Fora do app</a><a href="#projects">Projetos e arquivos</a><a href="#devices">Pelo computador</a><a href="#tools">Mais para o Claude</a><a href="#settings">Configurações</a><a href="#copies">Cópias</a><a href="#terminal">O terminal</a></div>
+    <div><b>Ajuda</b><a href="#update">Atualizar</a><a href="#termux">Junto com o Termux</a><a href="#troubleshooting">Problemas</a><a href="#security">Segurança</a><a href="#uninstall">Desinstalar</a><a href="#faq">Perguntas</a><a href="#build">Compilar</a></div>
+  </nav>
+  <div>
+    <section id="about">
+      <h2>O que é</h2>
+      <p>O Claudedroid é um fork do Termux que configura tudo para você e abre o Claude Code.</p>
+      <div class="cards">
+        <div class="card"><h3>Um toque e você está no Claude</h3><p>Toda vez que você abre o app, entra em um chat com o Claude Code. O terminal está a um toque.</p></div>
+        <div class="card"><h3>Instalação com um toque</h3><p>A configuração inicial pergunta antes de instalar o Claude Code e depois o instala com uma barra de progresso. Só o necessário, nada a mais.</p></div>
+        <div class="card"><h3>Instalação em segundo plano</h3><p>Saia do app enquanto ele instala. Uma notificação avisa quando o Claude Code estiver pronto.</p></div>
+        <div class="card"><h3>Convive com o Termux</h3><p>Tem o próprio id de app: deixe o Termux instalado, os dois são independentes.</p></div>
+      </div>
+    </section>
+    <section id="requirements">
+      <h2>Requisitos</h2>
+      <p>Confira antes de instalar.</p>
+      <div class="cards">
+        <div class="card"><h3>Celular ARM de 64 bits</h3><p>O Claude Code só funciona em <code>arm64</code> (aarch64). Quase todos os celulares dos últimos anos são assim.</p></div>
+        <div class="card"><h3>Android 8 ou mais novo</h3><p>Testado em versões recentes do Android. As anteriores à 8 não são compatíveis.</p></div>
+        <div class="card"><h3>Cerca de 1,3 GB livres</h3><p>Uma instalação completa ocupa cerca de 1,25 GB: o app (~40 MB), o sistema base e o Claude Code.</p></div>
+        <div class="card"><h3>Internet</h3><p>A primeira instalação baixa várias centenas de MB (só o Claude Code tem cerca de 350 MB). É melhor por Wi-Fi. Você pode cancelá-la e usar o resto do app sem o Claude Code.</p></div>
+        <div class="card"><h3>Uma conta do Claude</h3><p>Para conversar: uma assinatura do Claude (Pro ou Max), uma conta do Anthropic Console ou uma API key. Não é necessária para <a href="#pc">usar o celular pelo computador</a>.</p></div>
+      </div>
+    </section>
+    <section id="install">
+      <h2>Instalação</h2>
+      <p>De cinco a dez minutos, quase tudo esperando o download.</p>
+      <ol class="steps">
+        <li><h3>Baixe o APK no celular</h3><div><p>Abra a <a href="https://github.com/Tpskevin13/claudedroid/releases/latest">última versão</a> e baixe <code>claudedroid-vX.Y-arm64.apk</code>. Para conferir o arquivo, veja <a href="./#security">como verificar o APK</a>.</p></div></li>
+        <li><h3>Instale</h3><div><p>Abra o arquivo baixado. Na primeira vez, o Android pede para permitir instalações desse app (seu navegador ou gerenciador de arquivos):</p><ul><li>Toque em <b>Configurações</b>, ative <b>Permitir desta fonte</b>, volte e toque em <b>Instalar</b>.</li><li>Se o Google Play Protect avisar que é um app desconhecido, toque em <b>Mais detalhes → Instalar mesmo assim</b>. O APK é compilado a partir do código público, mas não está publicado na Play Store.</li><li>Vem da v2.1 ou anterior? Primeiro desinstale: desde a v2.2 o app é assinado com a própria chave, e o Android não o instala por cima do antigo. Desinstalar apaga seus chats, sua conta e os arquivos da pasta interna do Claudedroid (os projetos no armazenamento compartilhado ficam), então copie antes o que quiser manter.</li></ul></div></li>
+        <li><h3>Escolha o idioma</h3><div><p>Inglês, espanhol, português ou chinês simplificado. Você pode mudar depois em Configurações.</p></div></li>
+        <li><h3>Instalar o Claude Code?</h3><div><p>Nada é baixado até você escolher <b>Instalar o Claude Code</b>. Uma barra de progresso mostra a etapa atual, e o download mostra os MB reais. Você pode sair do app: ele continua sozinho, e uma notificação avisa quando estiver pronto.</p><p>Você também pode <b>Cancelar o download</b>, ou escolher <b>Agora não</b> e usar o resto do app: o terminal, as ferramentas e as configurações funcionam. O chat oferece a instalação depois.</p></div></li>
+        <li><h3>Escolha um tema</h3><div><p>Escolha <b>Escuro</b>, <b>Preto</b> (preto puro para telas OLED), <b>Claro</b>, <b>Meia-noite</b> (azul profundo) ou um dos temas com degradê: <b>Nebulosa</b> (com estrelas), <b>Aurora</b>, <b>Pôr do sol</b> e <b>Oceano</b>. O terminal e o Claude Code usam o mesmo tema. Você pode mudar depois.</p></div></li>
+        <li><h3>Entre no Claude</h3><div><p>Escolha uma opção. Não é preciso usar o terminal:</p><ul><li><b>Recuperar do Google Drive</b>: se você já usou o Claudedroid e salvou uma cópia no seu Drive, tudo volta, inclusive a sua conta.</li><li><b>Assinatura do Claude</b> (Pro ou Max, a recomendada): a página de acesso abre no seu navegador. Permita o acesso e, em geral, ela termina sozinha; uma notificação leva você de volta ao app. Se a página mostrar um código, toque em <b>Copiar</b> e volte: o app o cola para você.</li><li><b>Anthropic Console</b>: o mesmo, com a sua conta do Console (você paga o que usa com créditos da API).</li><li><b>API key</b>: cole uma chave que você já tenha (começa com <code>sk-ant-</code>). Ela fica dentro do app (e na sua cópia do Google Drive, se você a ativar).</li><li><b>Sem conta: usar pelo computador (MCP)</b>: se você só quer controlar o celular <a href="#pc">pelo computador</a>.</li></ul><p>Você também pode pular esta etapa e entrar depois em Configurações → Conta.</p></div></li>
+        <li><h3>Instale ferramentas (opcional)</h3><div><p>Uma lista de ferramentas com as quais o Claude trabalha melhor: Git, ripgrep, GitHub CLI, Python, Node.js, OpenSSH, jq, nano, Vim, tmux, C/C++, Rust e Go. Marque as que quiser e toque em <b>Instalar</b>, ou em <b>Pular</b> para usar o Claude assim mesmo. Você pode voltar quando quiser em Configurações → Trabalho → Ferramentas.</p></div></li>
+        <li><h3>Aceite as permissões (opcional)</h3><div><p>Na primeira vez, o app pede <b>armazenamento</b> (seus arquivos aparecem em <code>~/storage</code>), <b>microfone</b> (modo de voz), <b>notificações</b> (Android 13+) e <b>bateria sem restrições</b> (para o Android não cortar as sessões longas). Todas são opcionais; você pode mudá-las depois em Configurações do Android → Apps → Claudedroid.</p></div></li>
+      </ol>
+    </section>
+    <section id="installed">
+      <h2>O que é instalado</h2>
+      <p>Só o que o Claude Code precisa. Tudo fica na pasta privada do app.</p>
+      <div class="table"><table>
+        <thead><tr><th>Componente</th><th>Para quê</th><th>É instalado</th></tr></thead>
+        <tbody>
+          <tr><td>Sistema base do Termux</td><td>Shell, gerenciador de pacotes e ferramentas básicas</td><td>Sim</td></tr>
+          <tr><td>glibc-runner, patchelf</td><td>Executam no Android a versão oficial do Claude Code para Linux</td><td>Sim</td></tr>
+          <tr><td>Claude Code</td><td>O binário oficial para Linux arm64, com a soma de verificação conferida</td><td>Sim</td></tr>
+          <tr><td>Iniciador do Claude Code</td><td>Procura atualizações uma vez por dia e guarda uma versão de reserva</td><td>Sim</td></tr>
+          <tr><td>Ferramentas de desenvolvimento (git, python, clang…)</td><td>Opcionais: adicione-as em Configurações ou com <code>pkg install</code></td><td>Não</td></tr>
+        </tbody>
+      </table></div>
+      <p>A instalação usa o instalador do <a href="https://github.com/ferrumclaudepilgrim/claude-code-android">claude-code-android</a> (Path A, nativo), fixado em uma versão revisada.</p>
+    </section>
+    <section id="chat">
+      <h2>O chat</h2>
+      <div class="cards">
+        <div class="card"><h3>Chat</h3><p>Escreva como em qualquer app de mensagens, com corretor e ditado. Enquanto o Claude trabalha, aparecem três pontos, e o balão cresce até virar a resposta conforme ela é escrita. O botão de enviar vira <b>Parar</b> enquanto o Claude trabalha e a caixa está vazia. Mantenha a sua mensagem pressionada para editá-la e enviá-la de novo.</p></div>
+        <div class="card"><h3>Novo chat</h3><p>Toque no lápis no canto superior direito; o chat anterior fica no menu lateral.</p></div>
+        <div class="card"><h3>Vários chats ao mesmo tempo</h3><p>Abra outro chat enquanto o Claude trabalha: o primeiro continua sozinho, até 3 ao mesmo tempo (2 em celulares com 3 GB de RAM ou menos). Você os vê acima da caixa de mensagem, e recebe uma notificação quando um responde ou precisa de você.</p></div>
+        <div class="card"><h3>Buscar no chat</h3><p>A lupa no alto busca palavras no chat aberto, e as setas vão de um lugar ao próximo.</p></div>
+        <div class="card"><h3>Perguntas do Claude</h3><p>Quando o Claude pergunta algo com opções, toque em uma resposta no próprio chat.</p></div>
+        <div class="card"><h3>Modelo e esforço</h3><p>Dois botões ao lado do modo, e cada chat fica com os seus. O primeiro abre a mesma lista que <code>/model</code> no Claude Code, com as versões anteriores em <b>Mais modelos</b>. O segundo é quanto o Claude pensa (esforço).</p></div>
+        <div class="card"><h3>Ultracode e o painel de agentes</h3><p>No botão de esforço. Nas tarefas grandes, o Claude planeja o trabalho e o divide entre vários agentes ao mesmo tempo: muito mais completo, e <b>gasta o seu plano muito mais rápido</b>. Toque em <b>Agentes</b> acima da caixa de mensagem para ver o que cada um faz e respondeu, ou para pará-los.</p></div>
+        <div class="card"><h3>Melhorar minha mensagem</h3><p>As faíscas ao lado do que você escreve deixam o pedido mais claro antes de enviar. Você escolhe: o texto novo ou o seu.</p></div>
+        <div class="card"><h3>Imagens e arquivos</h3><p>Toque em <b>+</b> na caixa de mensagem para enviar uma foto da câmera ou da galeria, ou um arquivo (PDF, texto, código) de até 30 MB. O X o remove antes do envio.</p></div>
+        <div class="card"><h3>Voz</h3><p>Toque no microfone na caixa de mensagem e fale: as palavras aparecem enquanto você fala, e o botão pulsa com a sua voz. Toque de novo para parar.</p></div>
+        <div class="card"><h3>Mãos livres</h3><p>Mantenha o microfone pressionado, ou toque em <b>+</b> → <b>Mãos livres</b>: você fala, o Claude responde em voz alta e volta a ouvir, sem tocar no celular. Diga “encerrar” para sair. As permissões são sempre respondidas na tela.</p></div>
+        <div class="card"><h3>Comandos rápidos</h3><p><b>+</b> → <b>Comandos rápidos</b>, ou escreva <code>/</code> na caixa vazia: os comandos do Claude Code (<code>/compact</code>, <code>/usage</code>...) e os textos que você salvou. As <b>Mensagens salvas</b> podem ter espaços para preencher a cada vez: “Revise {arquivo}”.</p></div>
+        <div class="card"><h3>O que uma ferramenta fez</h3><p>Toque na linha de uma ferramenta para ver a alteração que ela fez (em vermelho e verde) ou a saída de um comando.</p></div>
+        <div class="card"><h3>O que o Claude mudou</h3><p><b>Painel da sessão → O que o Claude mudou</b>: os arquivos que ele criou ou editou neste chat, com cada alteração, mesmo sem Git.</p></div>
+        <div class="card"><h3>Skills e agentes</h3><p><b>Painel da sessão → Skills e agentes</b>: veja, crie e apague as skills do Claude Code (instruções para uma tarefa) e os agentes (ajudantes com as próprias instruções), para todos os projetos ou só para um.</p></div>
+        <div class="card"><h3>Copiar e compartilhar</h3><p>Mantenha uma mensagem pressionada para copiá-la, compartilhá-la ou selecionar uma parte. De qualquer outro app, <b>Compartilhar → Claudedroid</b> envia um texto, uma imagem ou um arquivo para o chat, com botões para <b>Resumir</b>, <b>Traduzir</b>, <b>Explicar</b> ou <b>Salvar em um projeto</b>.</p></div>
+        <div class="card"><h3>Outro chat a partir daqui</h3><p>Mantenha uma mensagem pressionada → <b>Outro chat a partir daqui</b>: uma cópia do chat até esse ponto, para testar outra coisa. O original fica como está.</p></div>
+        <div class="card"><h3>Ler em voz alta e compartilhar</h3><p>Mantenha uma resposta pressionada e toque em <b>Ler em voz alta</b> para ouvi-la com a voz do celular, ou faça o app ler cada resposta ao terminar. Compartilhe um chat como arquivo Markdown por WhatsApp, Drive ou e-mail.</p></div>
+        <div class="card"><h3>Lista de tarefas e raciocínio ao vivo</h3><p>Os passos que o Claude planeja aparecem acima da caixa de mensagem e são marcados enquanto ele trabalha, e o raciocínio fica em um bloco recolhido que você pode abrir.</p></div>
+        <div class="card"><h3>Contexto e limites do plano</h3><p>Um anel mostra o quanto o chat está cheio, e ao lado está quanto você usou dos limites de 5 horas e semanal do seu plano. Toque neles para ver os detalhes, a hora em que reiniciam e <b>Compactar</b>. O app avisa em 80% e em 95%.</p></div>
+        <div class="card"><h3>Menu lateral</h3><p>Toque no botão de menu no canto superior esquerdo, ou deslize a partir da borda esquerda: busque seus chats (cada resultado mostra o texto onde aparecem suas palavras e leva você a essa mensagem, e você pode buscar só em um projeto ou nos últimos dias), agrupados em Geral e em cada projeto. Os que têm o Claude trabalhando mostram isso. Mantenha um pressionado para subi-lo, descê-lo, arquivá-lo ou apagá-lo; em <b>Mais</b> você o fixa no alto, muda o nome, compartilha ou o coloca na tela inicial. Os arquivados ficam no topo. Daqui você também muda de projeto, abre os arquivos do projeto e chega ao terminal e às Configurações.</p></div>
+        <div class="card"><h3>Tutorial e ideias</h3><p>Na primeira vez, um tutorial curto ilumina cada botão do chat e o explica; você pode vê-lo de novo em Configurações → Sobre. Um chat vazio sugere mensagens para enviar com um toque.</p></div>
+        <div class="card"><h3>Tablets e celular deitado</h3><p>Em uma tela larga, a lista de chats fica fixa ao lado. O botão de menu a oculta.</p></div>
+      </div>
+      <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/O-chat">Guia passo a passo</a></p>
+    </section>
+    <section id="videos">
+      <h2>Vídeos</h2>
+      <div class="cards">
+        <div class="card"><h3>Fazer um vídeo</h3><p><b>+ → Vídeos</b>: conte que vídeo você quer, ou escolha uma ideia, e adicione clipes, fotos ou música. Você escolhe o formato, a duração, os FPS (24, 30 ou 60), um de nove estilos, a música e se tem narração. O Claude o faz no celular, em um novo chat.</p></div>
+        <div class="card"><h3>A primeira vez</h3><p>Instala o FFmpeg e o Python: melhor por Wi-Fi. Fazer um vídeo leva vários minutos, mais em celulares lentos, e usa o seu plano do Claude. A imagem e o som são montados no celular.</p></div>
+        <div class="card"><h3>Reprodutor</h3><p>Vídeos, áudios e fotos abrem dentro do app, pelo chat e pelos arquivos: velocidade, repetir, janela flutuante, detalhes, salvar na galeria. Envie ao chat o quadro que você está vendo, ou peça uma alteração ao Claude.</p></div>
+        <div class="card"><h3>Edição rápida</h3><p>No reprodutor, sem o Claude e sem internet: cortar, velocidade, FPS, vertical, mais leve, girar, sem som, só o áudio ou um GIF. O original fica como está.</p></div>
+        <div class="card"><h3>O Claude vê e fala</h3><p>O Claude pode olhar quadros dos seus vídeos e passar um texto para voz com a voz do celular. Na tela Vídeos, ative a narração e toque em <b>Escolher a voz</b> para ouvi-las: as que usam a internet soam mais naturais, e o fornecedor delas (o Google, em quase todos os celulares) recebe o texto. As legendas seguem a voz palavra por palavra. Os quadros que ele olha são enviados à Anthropic, assim como as fotos do chat.</p></div>
+      </div>
+    </section>
+
+    <section id="permissions">
+      <h2>Permissões</h2>
+      <div class="cards">
+        <div class="card"><h3>Permissões</h3><p>Quando o Claude quer executar um comando ou editar um arquivo, aparece <b>Permitir</b> / <b>Recusar</b>. O botão de modo na caixa de mensagem alterna entre <b>Perguntar</b>, <b>Editar sozinho</b> e <b>Planejar</b>. No modo Planejar, você lê o plano e toca em <b>Aprovar plano</b>.</p></div>
+        <div class="card"><h3>Permitir sempre, agentes e segundo plano</h3><p>Um terceiro botão nos pedidos de permissão faz o Claude não perguntar mais por esse comando. Veja o que cada subagente faz e a saída dos comandos que ficaram em segundo plano, ou pare-os.</p></div>
+        <div class="card"><h3>Modo seguro</h3><p>O que o Claude nunca pode fazer em um projeto, seja qual for a permissão que tenha: <b>Só ler</b>, <b>Não apagar</b>, <b>Não publicar</b>, <b>Sem internet</b> ou <b>Não mexer no celular</b>. Toque no botão de modo → <b>Modo seguro</b>. Ele evita erros, mas não é uma barreira perfeita, e não vale no terminal.</p></div>
+        <div class="card"><h3>Desfazer alterações</h3><p>Mantenha uma das suas mensagens pressionada → <b>Desfazer alterações a partir daqui</b>: os arquivos que o Claude editou voltam a ser como eram antes dessa mensagem. Primeiro ele mostra quais.</p></div>
+        <div class="card"><h3>Permitir tudo, sempre</h3><p><b>Configurações → Segurança → Permitir tudo, sempre</b>: o Claude deixa de perguntar e nada espera por você, nem os comandos de root, se você os ativou. As perguntas e os planos dele ainda esperam, e o <b>Modo seguro</b> continua bloqueando. Vem desligado: só ative se aceitar esse risco.</p></div>
+        <div class="card"><h3>Se o Android o interromper</h3><p>A conexão se mantém enquanto o Claude trabalha. Se o Android fechar o Claude ou a internet cair no meio de uma resposta, ele continua sozinho (quando a conexão volta, por no máximo uma hora), até 3 vezes por hora. Desligue em <b>Configurações → Chat → Continuar sozinho se for interrompido</b>.</p></div>
+      </div>
+      <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/O-chat#permissões">Guia passo a passo</a></p>
+    </section>
+    <section id="outside">
+      <h2>Fora do app</h2>
+      <div class="cards">
+        <div class="card"><h3>Notificações</h3><p>Saia do app enquanto o Claude trabalha: você recebe uma notificação quando ele responde, e, quando pede uma permissão, você pode <b>Permitir</b> ou <b>Recusar</b> na própria notificação.</p></div>
+        <div class="card"><h3>Widget e bloco</h3><p>Um widget animado na tela inicial que acompanha o chat: sugestões que mudam sozinhas, um anel que gira e o que o Claude está fazendo, <b>Permitir</b> / <b>Negar</b>, <b>Parar</b> e a última resposta. <b>Perguntar</b> abre um painel flutuante sobre a tela inicial, sem abrir o app; o resto da tela fica livre. Há também o bloco <b>Novo chat com o Claude</b> para as configurações rápidas.</p></div>
+        <div class="card"><h3>Perguntar ao Claude de qualquer app</h3><p>Selecione um texto em qualquer app → <b>Perguntar ao Claude</b> abre o painel flutuante com o texto citado. O Claudedroid também pode ser o assistente do celular (Configurações → Chat).</p></div>
+        <div class="card"><h3>Comandos longos e arquivos</h3><p>O que o Claude deixa rodando continua depois da resposta e com a tela apagada, por até um dia: veja a saída ao vivo e receba uma notificação quando terminar. Toque em um arquivo para vê-lo, e deixe a sua próxima mensagem na fila enquanto o Claude responde.</p></div>
+        <div class="card"><h3>Atalhos</h3><p>Mantenha o ícone do app pressionado para ver <b>Novo chat</b>, <b>Configurações</b> e <b>Terminal</b>. Um chat ou um projeto também pode ter o próprio ícone: no menu lateral, mantenha um chat pressionado → <b>Mais → Colocar na tela inicial</b>.</p></div>
+      </div>
+      <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/O-chat#fora-do-app">Guia passo a passo</a></p>
+    </section>
+    <section id="projects">
+      <h2>Projetos e arquivos</h2>
+      <div class="cards">
+        <div class="card"><h3>Projetos</h3><p>Toque no nome do projeto, no alto, para mudar de projeto. Cada projeto é uma pasta (os novos vão para a pasta <code>Claudedroid</code> do armazenamento do celular, ou adicione qualquer outra) com os próprios chats; o Claude trabalha dentro dela. Um novo pode começar com os primeiros arquivos de uma página web, um script de Python, um bot de Telegram ou uma API, ou por um repositório do GitHub.</p></div>
+        <div class="card"><h3>Arquivos do projeto</h3><p><b>Menu → Arquivos do projeto</b> para buscar, abrir, editar e compartilhar os arquivos do projeto. As páginas, as imagens, os PDFs, as tabelas (.csv), o Markdown e o código abrem dentro do app.</p></div>
+        <div class="card"><h3>Editor</h3><p>Toque em um arquivo → <b>Editar</b>: números de linha, as cores do código, desfazer e buscar. <b>Perguntar ao Claude</b> leva as linhas selecionadas para o chat. Se o Claude alterar o mesmo arquivo, o app pergunta qual versão fica.</p></div>
+        <div class="card"><h3>Git</h3><p><b>Painel da sessão → Git</b>: veja o que mudou, faça commit, push e pull, mude de branch e leia o histórico, sem o terminal. Também pode criar o repositório no GitHub.</p></div>
+        <div class="card"><h3>Pull requests e issues</h3><p><b>Painel da sessão → Git → Pull requests e issues</b>: leia-os com os comentários, testes e alterações, comente, crie novos, traga um para a sua pasta ou pergunte ao Claude sobre ele.</p></div>
+        <div class="card"><h3>Ver a página web</h3><p><b>Menu → Ver a página web</b> abre dentro do app a página que o Claude fez, um servidor que ele iniciou ou um <code>index.html</code> do projeto, com botões para recarregar e abrir no navegador.</p></div>
+        <div class="card"><h3>Pasta Claudedroid</h3><p>Os novos projetos, os chats exportados e os anexos vão para <code>Claudedroid</code>, no armazenamento do celular, para você encontrá-los com qualquer gerenciador de arquivos.</p></div>
+        <div class="card"><h3>Seus arquivos</h3><p>Com a permissão de armazenamento, os arquivos do celular estão em <code>~/storage/shared</code>.</p></div>
+      </div>
+      <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Projetos-e-arquivos">Guia passo a passo</a></p>
+    </section>
+    <section id="devices">
+      <h2>Pelo computador</h2>
+      <div class="cards">
+        <div class="card"><h3>Link web</h3><p>Opcional: no painel da sessão, um link que abre seus chats em qualquer navegador, no seu computador ou onde for, por um túnel gratuito da Cloudflare. Tem seus projetos e chats em uma barra lateral, Markdown completo, imagens e arquivos, modo e modelo, detalhes das ferramentas e notificações, e pode ser instalado como app. Cada vez tem uma chave nova, muitas tentativas com uma chave errada o desligam, e, enquanto está ativo, fica uma notificação com Parar.</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Link-web">Guia passo a passo</a></p></div>
+        <div class="card"><h3>Remote Control</h3><p>Ligue o Remote Control do Claude Code no celular e use-o pelo claude.ai/code ou pelo app do Claude (Pro ou Max). As conversas dele também aparecem nos chats do projeto no celular.</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Usar-o-Remote-Control">Guia passo a passo</a></p></div>
+        <div class="card" id="pc"><h3>Usar pelo computador (MCP)</h3><p><b>Configurações → Claude → Usar pelo computador (MCP)</b>: controle o celular com o Claude do seu computador (Claude Desktop, claude.ai, Claude Code...) sem conta do Claude no celular: terminal, arquivos e tela, pelo mesmo Wi-Fi ou por um link https. <b>Prompt para a sua IA</b> copia uma mensagem para a sua IA se conectar sozinha.</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Usar-pelo-computador">Guia passo a passo</a></p></div>
+      </div>
+      <p>Não sabe qual usar? <a href="https://github.com/Tpskevin13/claudedroid/wiki/Link-web#de-qual-eu-preciso">De qual eu preciso</a></p>
+    </section>
+    <section id="tools">
+      <h2>Mais para o Claude</h2>
+      <div class="cards">
+        <div class="card" id="tasks"><h3>Tarefas agendadas</h3><p>Configurações → Trabalho: o Claude faz algo sozinho e avisa você com a resposta, que também fica como um chat. Começa em um horário, uma vez ou todos os dias, ou quando você conecta o carregador, o celular entra em um Wi-Fi ou aparece um arquivo em uma pasta. Usa o modo dos novos chats, porque não há ninguém para permitir as ferramentas.</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Tarefas-agendadas">Guia passo a passo</a></p></div>
+        <div class="card" id="phone"><h3>Controle do celular</h3><p>Opcional e desligado no início: pelo painel da sessão, o Claude pode ver a tela, tocar, deslizar, escrever e abrir apps quando você pede. Também pode ler a bateria, copiar um texto, compartilhar um arquivo ou criar um alarme. <b>Perguntar antes de cada ação</b> vem ativado, ele não faz nada com o celular bloqueado, e, enquanto está ativo, fica uma notificação com Parar.</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Controle-do-celular">Guia passo a passo</a></p></div>
+        <div class="card" id="mcp"><h3>Servidores MCP e instruções</h3><p>Adicione servidores MCP (endereço e token) para o Claude usar as ferramentas deles, e escreva o <code>CLAUDE.md</code> do projeto no painel da sessão.</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/MCP-e-GitHub">Guia passo a passo</a></p></div>
+        <div class="card" id="github"><h3>GitHub e respostas rápidas</h3><p>Conecte o GitHub em Configurações → Conta para o Claude poder clonar e fazer push, e você também, pela tela do Git. Responda pela notificação quando o Claude responder, e salve as mensagens que você envia sempre.</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/MCP-e-GitHub">Guia passo a passo</a></p></div>
+        <div class="card" id="advanced"><h3>Acesso avançado</h3><p>Opcional e desligado no início: o Claude pode executar comandos do sistema, como root em celulares com root ou com as permissões do adb por meio do Shizuku, sem root. Cada comando é mostrado inteiro e espera o seu OK.</p><p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Root-e-Shizuku">Guia passo a passo</a></p></div>
+      </div>
+    </section>
+    <section id="settings">
+      <h2>Configurações</h2>
+      <div class="cards">
+        <div class="card"><h3>Configurações</h3><p>No fim do menu lateral: conta e sair, Google Drive, Claude, segurança, aparência, chat, trabalho (projetos, ferramentas, terminal), armazenamento, acesso avançado, diagnóstico e sobre.</p></div>
+        <div class="card"><h3>Ajustes do Claude e perfil</h3><p>Configurações → Claude: o modelo, o esforço e o modo dos novos chats, <b>Seu perfil (.md)</b>, que o Claude lê em todos os chats (quem você é, seus projetos, seu celular), e um editor do <code>settings.json</code> do Claude Code.</p></div>
+        <div class="card"><h3>Injeção de código</h3><p>Configurações → Aparência → <b>Injeção de código</b>: mude as cores, o degradê, os balões e a imagem de fundo do app com um arquivo de estilo, <code>~/.claudedroid/style.json</code>. <b>Pedir ao Claude</b> o escreve conforme o que você descrever, ou edite você mesmo. O app só lê valores dali, nunca executa código.</p></div>
+        <div class="card"><h3>Limite de RAM e CPU</h3><p>Configurações → Trabalho: <b>Recomendado</b> dá ao Claude Code metade da RAM (até 4 GB) e menos prioridade, para o celular continuar fluido; <b>Economia</b> usa menos; ou <b>Sem limite</b>.</p></div>
+        <div class="card"><h3>Uso e opções</h3><p>Você pode ver os tokens e o custo do chat abaixo do nome do projeto e mudar o tamanho do texto (Aparência); enviar com Enter, manter a tela ligada enquanto o Claude trabalha e fazer o celular vibrar ao terminar (Chat); e liberar o espaço dos anexos (Armazenamento).</p></div>
+        <div class="card"><h3>Uso por dia</h3><p>Configurações → Trabalho → <b>Uso</b>: um gráfico com os tokens e o custo estimado de cada dia e de cada projeto. O <b>Limite por dia</b> avisa quando um dia passa dele; o Claude não para.</p></div>
+        <div class="card"><h3>Bloqueio e privacidade</h3><p>Configurações → Segurança: bloqueie o app com a digital ou o PIN do celular, para que ninguém que pegue o seu celular possa pedir coisas ao Claude. Além disso: ocultar a tela nos apps recentes, botões das notificações, avisos privados e apagar todos os chats.</p></div>
+        <div class="card"><h3>Diagnóstico e relatórios</h3><p>Configurações → Diagnóstico verifica o Claude Code, sua conta, a conexão, a bateria, as notificações e o armazenamento, com um botão <b>Corrigir</b> no que falhar. <b>Relatar um problema</b> prepara um relatório sem seus dados privados, para você ler antes de enviar. Se o Claude for interrompido no meio de uma resposta, o app diz por quê.</p></div>
+      </div>
+      <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Personalização">Guia passo a passo</a></p>
+    </section>
+    <section id="copies">
+      <h2>Cópias</h2>
+      <div class="cards">
+        <div class="card"><h3>Google Drive</h3><p>Configurações → Google Drive: entre, e suas contas, chats, projetos e ajustes são salvos no seu próprio Drive uma vez por dia. Em um celular novo, "Recuperar do Google Drive" traz tudo de volta. O app não pode ver seus outros arquivos. Coloque uma senha nas cópias, porque elas levam as chaves das suas contas.</p></div>
+        <div class="card"><h3>Cópia de segurança</h3><p>Configurações → Armazenamento: salve seus chats, a lista de projetos, seu perfil e os ajustes em um arquivo (se quiser, com os arquivos dos projetos) e restaure-o neste ou em outro celular. Os acessos, as chaves, os servidores MCP e o bloqueio nunca vão. <b>Proteger com senha</b> criptografa o arquivo; sem ela, qualquer pessoa que o tenha pode lê-lo.</p></div>
+      </div>
+      <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Cópias-de-segurança">Guia passo a passo</a></p>
+    </section>
+    <section id="terminal">
+      <h2>O terminal</h2>
+      <div class="cards">
+        <div class="card"><h3>Terminal</h3><p>O menu lateral abre o Claude Code completo, na pasta do projeto atual. Escreva <code>/exit</code> para ficar em um terminal comum, e <code>claude</code> para voltar. O botão redondo no alto leva para o chat o fim do que se vê na tela, para o Claude explicar um erro.</p></div>
+        <div class="card"><h3>Mais sessões</h3><p>No terminal, deslize a partir da borda esquerda e toque em <b>New session</b>. Cada nova sessão abre o Claude.</p></div>
+        <div class="card"><h3>Teclas extras</h3><p>No terminal, uma fileira de teclas acima do teclado com o que o Claude Code precisa: Esc (parar), / (comandos), Tab, Shift+Tab (mudar de modo), Ctrl e as setas. Diminuir o volume também funciona como Ctrl.</p></div>
+      </div>
+      <h3>Instalar mais ferramentas</h3>
+      <p>O Claude trabalha melhor com git e companhia. No terminal (ou peça ao Claude):</p>
+      <div class="code"><pre id="cmd-tools">pkg install git gh python nodejs</pre><button class="copy" data-copy="cmd-tools" data-done="Copiado">Copiar</button></div>
+      <h3>Abrir um terminal comum em vez do Claude</h3>
+      <p>Crie este arquivo para o Claude não abrir sozinho; apague-o para voltar atrás.</p>
+      <div class="code"><pre id="cmd-shell">touch ~/.claudedroid/no-autostart</pre><button class="copy" data-copy="cmd-shell" data-done="Copiado">Copiar</button></div>
+    </section>
+    <section id="update">
+      <h2>Atualizar</h2>
+      <p>Duas coisas são atualizadas separadamente.</p>
+      <div class="cards">
+        <div class="card"><h3>Claude Code</h3><p>Atualiza sozinho: o iniciador procura uma vez por dia. Para atualizar já, toque em <b>Versão do Claude Code</b> em Configurações → Sobre (ou execute <code>claude --update-now</code>).</p></div>
+        <div class="card"><h3>O app Claudedroid</h3><p>Configurações → Sobre avisa quando há uma nova versão: toque nela e depois em <b>Atualizar</b>. O Claudedroid baixa o APK, compara-o com o SHA-256 do GitHub e abre o instalador do Android. Sua conta, os chats e os arquivos são mantidos. Ou ative ali a <b>Atualização automática</b> (desligada no início): ela procura a cada 12 horas com Wi-Fi, baixa a nova versão e avisa; o Android ainda pede para confirmar a instalação.</p></div>
+      </div>
+    </section>
+    <section id="termux">
+      <h2>Junto com o Termux</h2>
+      <p>Você pode deixar o Termux instalado. Os dois apps não compartilham nada.</p>
+      <p>Os pacotes do Termux esperam estar em <code>/data/data/com.termux</code>. O Claudedroid guarda os arquivos na própria pasta e inicia cada sessão dentro do <a href="https://github.com/termux/proot">proot</a>, que mostra essa pasta no caminho que os pacotes esperam. Por isso o <code>pkg</code> e o <code>apt</code> funcionam como sempre. Em troca, os comandos que fazem muitas chamadas de sistema ficam um pouco mais lentos.</p>
+      <p>Para passar arquivos entre o Termux e o Claudedroid, use o armazenamento compartilhado (<code>~/storage/shared</code>) nos dois.</p>
+    </section>
+    <section id="troubleshooting">
+      <h2>Problemas</h2>
+      <p>Quase todos os problemas são de rede ou de bateria. Comece por <b>Configurações → Diagnóstico</b> no app: ele verifica o que o Claude precisa e ajuda a corrigir.</p>
+      <div class="faq">
+        <details><summary>A instalação falhou</summary><div><p>Verifique sua conexão com a internet e toque em <b>Tentar de novo</b> (na tela de instalação ou na notificação). Tentar de novo é seguro: continua de onde for possível. Você também pode tocar em <b>Continuar sem instalar</b> e instalar depois, pelo chat.</p><p>Para ver o que aconteceu, abra o terminal pelo menu lateral e execute:</p><div class="code"><pre id="cmd-log">cat ~/.claudedroid/install.log</pre><button class="copy" data-copy="cmd-log" data-done="Copiado">Copiar</button></div></div></details>
+        <details><summary>A barra de progresso não avança</summary><div><p>Algumas etapas (atualizar pacotes, instalar componentes) não informam o andamento, então ali a barra vai devagar. Com uma conexão lenta, o download do Claude Code pode demorar; o contador mostra os MB reais baixados. Se nada mudar em mais de 15 minutos, verifique a conexão e abra o app de novo.</p></div></details>
+        <details><summary>Aparece "aarch64 only"</summary><div><p>Seu celular (ou o Android dele) é de 32 bits. O Claude Code não é compatível com ARM de 32 bits, então o Claudedroid não funciona nele.</p></div></details>
+        <details><summary>A tela fecha assim que abre</summary><div><p>Em geral, significa que o proot não conseguiu iniciar no seu celular. <a href="https://github.com/Tpskevin13/claudedroid/issues/new">Abra um issue</a> com o modelo do celular e a versão do Android.</p></div></details>
+        <details><summary>O Claude para quando troco de app ou bloqueio o celular</summary><div><p>O Android está limitando o app. Vá em Configurações do Android → Apps → Claudedroid → Bateria e escolha <b>Sem restrições</b>. Algumas marcas (Xiaomi, Samsung, Huawei…) também têm a própria lista de apps que "dormem": tire o Claudedroid de lá.</p></div></details>
+        <details><summary>Não recebo as notificações</summary><div><p>Vá em Configurações do Android → Apps → Claudedroid → Notificações e ative-as.</p></div></details>
+        <details><summary>O Play Protect bloqueia a instalação</summary><div><p>Toque em <b>Mais detalhes → Instalar mesmo assim</b>. Se essa opção não aparecer, desative por um momento "Verificar apps com o Play Protect" na Play Store, instale e ative de novo.</p></div></details>
+        <details><summary>Começar do zero</summary><div><p>Configurações do Android → Apps → Claudedroid → Armazenamento → <b>Limpar dados</b>. Apaga tudo o que está dentro do app, inclusive o seu acesso ao Claude e os arquivos que você não tenha salvo no armazenamento compartilhado. Na próxima vez que você o abrir, ele é instalado de novo. Antes, faça uma <a href="#copies">cópia de segurança</a>.</p></div></details>
+      </div>
+      <p>Há mais casos no <a href="https://github.com/Tpskevin13/claudedroid/wiki/Solução-de-problemas">guia passo a passo</a>. Se nada funcionar, <a href="https://github.com/Tpskevin13/claudedroid/issues/new">relate o problema</a>.</p>
+    </section>
+    <section id="security">
+      <h2>Segurança</h2>
+      <p>O Claude Code é um agente: pode executar comandos no seu celular.</p>
+      <ul>
+        <li>Ele pergunta antes de executar comandos ou editar arquivos, a menos que você mude as permissões. Leia o que ele quer fazer antes de aprovar.</li>
+        <li>Com a permissão de armazenamento, ele chega aos seus arquivos compartilhados (fotos, downloads…). Não a dê se não precisar.</li>
+        <li><b>Análise de vírus:</b> cada APK é verificado antes de ser publicado. O SHA-256 e a análise de cada um estão nas <a href="https://github.com/Tpskevin13/claudedroid/releases">notas da versão</a>; <a href="./#security">assim você verifica o seu</a>.</li>
+        <li><b>Sobre a detecção:</b> um entre mais de 60 motores, o Dr.Web, o chama de <code>Tool.Linux.Proot.1</code>, uma etiqueta de "ferramenta" (hacktool), não de vírus nem malware. É o <a href="https://github.com/termux/proot">proot</a>, o programa de código aberto do Termux que o Claudedroid inclui para executar o Claude Code em um ambiente Linux sem root. Ele pode aparecer como uma ferramenta que poderia ser mal utilizada, porque permite que os programas ajam como root dentro da própria pasta; não dá root de verdade, não muda o sistema do celular nem chega aos dados de outros apps.</li>
+        <li><b>Assinatura:</b> desde a v2.2 cada APK é assinado com a chave própria do Claudedroid e não é depurável, então outros apps não podem se passar por uma atualização, e um computador com a depuração ativada não pode ler os arquivos do app. SHA-256 do certificado: <code>52fb349f9418a98439e7f719fa8a9de9090b14035366bb541f2943976340e9be</code>.</li>
+        <li>Os acessos extras (<a href="#phone">controle do celular</a>, <a href="#advanced">root ou Shizuku</a>) dão a ele controle sobre mais partes do seu celular. Antes, leia as <a href="https://github.com/ferrumclaudepilgrim/claude-code-android#security-on-a-personal-phone">notas de segurança do claude-code-android</a> (em inglês).</li>
+      </ul>
+      <p><a href="https://github.com/Tpskevin13/claudedroid/wiki/Segurança">Guia passo a passo</a></p>
+    </section>
+    <section id="uninstall">
+      <h2>Desinstalar</h2>
+      <p>O Claudedroid é desinstalado como qualquer app. Tudo o que ele instalou é apagado, inclusive o Claude Code, seus chats e a sua conta. Os arquivos do armazenamento compartilhado ficam. Se quiser manter os chats, faça antes uma <a href="#copies">cópia de segurança</a>.</p>
+    </section>
+    <section id="faq">
+      <h2>Perguntas</h2>
+      <div class="faq">
+        <details><summary>Por que um antivírus marca o Claudedroid?</summary><div><p>Um entre mais de 60 motores, o Dr.Web, o marca como <code>Tool.Linux.Proot.1</code>. É o <a href="https://github.com/termux/proot">proot</a>, o programa de código aberto que o Claudedroid usa para executar o Claude Code em um ambiente Linux sem root. O Dr.Web o lista como uma ferramenta que poderia ser mal utilizada, não como um vírus; ele não pode dar root de verdade nem chegar a outros apps. Veja <a href="#security">Segurança</a>.</p></div></details>
+        <details><summary>É um app oficial da Anthropic?</summary><div><p>Não. O Claudedroid é um projeto não oficial e de código aberto. Ele instala o Claude Code oficial publicado pela Anthropic.</p></div></details>
+        <details><summary>É grátis?</summary><div><p>O app é grátis e de código aberto (GPLv3). Para usar o Claude Code, você precisa de um plano do Claude ou de créditos da API.</p></div></details>
+        <details><summary>Funciona sem internet?</summary><div><p>O terminal, sim. O chat, não: o Claude Code se comunica com os servidores da Anthropic.</p></div></details>
+        <details><summary>Por que o APK tem quase 40 MB?</summary><div><p>Ele traz o sistema base do Termux (shell, gerenciador de pacotes, ferramentas principais), assim não é preciso baixá-lo na primeira vez.</p></div></details>
+        <details><summary>Posso usar complementos do Termux, como o Termux:API ou o Termux:Widget?</summary><div><p>Com o Claudedroid, não: esses complementos dependem do id e da assinatura do Termux. Eles continuam funcionando com o Termux.</p></div></details>
+        <details><summary>Está na Play Store ou no F-Droid?</summary><div><p>Por enquanto, não. Baixe só pelo <a href="https://github.com/Tpskevin13/claudedroid/releases">GitHub Releases</a>; o app pode se atualizar sozinho por ali (Configurações → Sobre).</p></div></details>
+      </div>
+    </section>
+    <section id="build">
+      <h2>Compilar</h2>
+      <p>Você precisa do JDK 17 ou mais novo, do SDK do Android (API 36) e do NDK indicado em <code>gradle.properties</code>.</p>
+      <div class="code"><pre id="cmd-build">git clone https://github.com/Tpskevin13/claudedroid
+cd claudedroid
+./gradlew assembleDebug
+# O APK fica em app/build/outputs/apk/debug/</pre><button class="copy" data-copy="cmd-build" data-done="Copiado">Copiar</button></div>
+      <p>Scripts de ajuda: <code>scripts/make_icons.py</code> gera de novo os PNGs do logo, e <code>scripts/fetch_proot.py</code> baixa o proot do repositório oficial do Termux e verifica o SHA256.</p>
+    </section>
+  </div>
+</main>
+<a class="to-index" href="#index"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#up"/></svg>Índice</a>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <a href="https://github.com/Tpskevin13/claudedroid">GitHub</a>
+      <a href="wiki.html" aria-current="page">Wiki</a>
+      <a href="reviews.html">Avaliações</a>
+      <a href="https://github.com/Tpskevin13/claudedroid/releases">Todas as versões</a>
+      <a href="https://www.tiktok.com/@claudroid6">TikTok</a>
+      <a href="support.html">Apoiar</a>
+      <a href="privacy.html">Política de privacidade</a>
+    </div>
+    <p>Projeto não oficial, sem relação com a Anthropic, o Google ou o Termux. Claude e Claude Code são marcas da Anthropic.</p>
+    <p>Baseado no <a href="https://github.com/termux/termux-app">Termux</a> (GPLv3). O Claude Code é instalado com o <a href="https://github.com/ferrumclaudepilgrim/claude-code-android">claude-code-android</a> (MIT).</p>
+  </div>
+</footer>
+
+<script src="../assets/site.js"></script>
+</body>
+</html>

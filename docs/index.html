@@ -12,13 +12,14 @@
       let lang = navigator.language;
       try { lang = localStorage.getItem("claudedroid-lang") || lang; } catch (e) { /* Storage blocked */ }
       lang = lang.slice(0, 2).toLowerCase();
-      if ((lang === "es" || lang === "zh") && location.search !== "?en" && !document.referrer.startsWith(location.origin + "/"))
+      if (["es", "pt", "zh"].includes(lang) && location.search !== "?en" && !document.referrer.startsWith(location.origin + "/"))
         location.replace(lang + "/" + location.pathname.split("/").pop() + location.hash);
     }
   </script>
   <link rel="canonical" href="https://tpskevin13.github.io/claudedroid/">
   <link rel="alternate" hreflang="en" href="https://tpskevin13.github.io/claudedroid/">
   <link rel="alternate" hreflang="es" href="https://tpskevin13.github.io/claudedroid/es/">
+  <link rel="alternate" hreflang="pt" href="https://tpskevin13.github.io/claudedroid/pt/">
   <link rel="alternate" hreflang="zh-CN" href="https://tpskevin13.github.io/claudedroid/zh/">
   <link rel="alternate" hreflang="x-default" href="https://tpskevin13.github.io/claudedroid/">
   <meta property="og:type" content="website">
@@ -33,6 +34,7 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="es_AR">
   <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:locale:alternate" content="pt_BR">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#22112E">
   <link rel="icon" href="assets/logo.png">
@@ -57,6 +59,7 @@
     <div class="lang" role="group" aria-label="Language">
       <a href="./" lang="en" hreflang="en" aria-label="EN: English" aria-current="true"><img src="assets/flag-gb.svg" alt="">EN</a>
       <a href="es/" lang="es" hreflang="es" aria-label="ES: Español"><img src="assets/flag-es.svg" alt="">ES</a>
+      <a href="pt/" lang="pt" hreflang="pt" aria-label="PT: Português"><img src="assets/flag-br.svg" alt="">PT</a>
       <a href="zh/" lang="zh-CN" hreflang="zh-CN" aria-label="中文（简体）"><img src="assets/flag-cn.svg" alt="">中文</a>
     </div>
     <button class="menu-button" popovertarget="menu" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#menu"/></svg></button>

@@ -58,16 +58,16 @@ each pull request.
 - Keep it simple, without new libraries unless there is no other way.
 - Nothing slow on the main thread: files, network and processes go in a thread.
 - Comments say *why*, not what the next line does.
-- Texts on the screen go in the three languages: `values/`, `values-es/` and `values-zh/claudedroid_strings.xml`. The
-  tests fail when one is missing. If you do not speak one of them, say so in the pull request and someone will review it.
+- Texts on the screen go in the four languages: `values/`, `values-es/`, `values-pt/` and `values-zh/claudedroid_strings.xml`.
+  The tests fail when one is missing. If you do not speak one of them, say so in the pull request and someone will review it.
 - Claudedroid asks before doing something on the user's phone or account. Do not add a way around that question.
 
 ## Translate
 
 - **Improve a language:** edit its `claudedroid_strings.xml` and open a pull request.
 - **Add one:** the comment at the top of `ClaudedroidLocale.java` lists every place to change.
-- **The website** is in `docs/` (English), `docs/es/` (Spanish) and `docs/zh/` (Chinese). The names of the buttons have to
-  be the same as in the app.
+- **The website** is in `docs/` (English), `docs/es/` (Spanish), `docs/pt/` (Portuguese) and `docs/zh/` (Chinese). The names
+  of the buttons have to be the same as in the app.
 - **These documents** are in the root folder (English), `translations/es/` and `translations/zh/`. The English one is the
   original: if you change one, change its translations too, or say in the pull request that they are missing.
 

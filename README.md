@@ -14,12 +14,7 @@
 </p>
 
 <p align="center">
-  Website:
-  <a href="https://tpskevin13.github.io/claudedroid/?en"><img src="docs/assets/flag-gb.svg" alt="" width="24" height="16"> English</a>
-  &nbsp;·&nbsp;
-  <a href="https://tpskevin13.github.io/claudedroid/es/"><img src="docs/assets/flag-es.svg" alt="" width="24" height="16"> Español</a>
-  &nbsp;·&nbsp;
-  <a href="https://tpskevin13.github.io/claudedroid/zh/"><img src="docs/assets/flag-cn.svg" alt="" width="24" height="16"> 中文</a>
+  <a href="https://tpskevin13.github.io/claudedroid/">Website</a>
   &nbsp;·&nbsp;
   <a href="https://tpskevin13.github.io/claudedroid/wiki.html">Wiki</a>
 </p>
@@ -86,7 +81,7 @@ To update, go to **Settings → About**.
 > that installs it before giving it more access (storage, phone control, root).
 
 **Privacy.** The app has no server of its own, no ads and no analytics. What you write and the files Claude reads go to
-Anthropic to get the answer. See the [privacy policy](https://tpskevin13.github.io/claudedroid/privacy.html?en).
+Anthropic to get the answer. See the [privacy policy](https://tpskevin13.github.io/claudedroid/privacy.html).
 
 **Virus scan.** Every APK is checked before release. Latest, v4.1
 (`claudedroid-v4.1-arm64.apk`, SHA-256 `c7cf8d49c54d8279c6bee91b6724b1ae3a058e48d4a018aba857281d5b08180a`):
@@ -124,7 +119,7 @@ Want to help? [CONTRIBUTING.md](CONTRIBUTING.md) says how to report a bug, trans
 ## Support
 
 Claudedroid is free. If it saved you the hassle of setting up Claude Code on your phone, you can buy me a coffee on
-[Ko-fi](https://ko-fi.com/kevindibella) or [help without spending anything](https://tpskevin13.github.io/claudedroid/support.html?en):
+[Ko-fi](https://ko-fi.com/kevindibella) or [help without spending anything](https://tpskevin13.github.io/claudedroid/support.html):
 a star here, a share, or telling me what fails.
 
 <p align="center">

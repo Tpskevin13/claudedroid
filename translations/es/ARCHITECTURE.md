@@ -185,7 +185,8 @@ de versión cortos), y `TermuxInstaller.java` (informa su progreso y llama a `Cl
 ## Página web
 
 `docs/` es la [página web](https://tpskevin13.github.io/claudedroid/es/): HTML simple sin paso de compilación, publicada con GitHub Pages.
-Cada página existe en inglés (`docs/`), español (`docs/es/`) y chino (`docs/zh/`), así que un cambio va en las tres. Cada una
+Cada página existe en inglés (`docs/`), español (`docs/es/`), portugués (`docs/pt/`) y chino (`docs/zh/`), así que un cambio va
+en las cuatro. Las páginas en inglés abren la del idioma del navegador, y quedan en inglés para cualquier otro idioma. Cada una
 nombra los botones como los muestra la app en ese idioma (`claudedroid_strings.xml`). Las capturas están en inglés y español.
 El estilo, el script y las imágenes son compartidos, en `docs/assets/`. La versión, el tamaño y el SHA-256 salen de la última
 versión publicada en GitHub.

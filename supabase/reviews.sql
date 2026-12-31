@@ -8,7 +8,7 @@ create table public.reviews (
   author     text not null,
   rating     smallint not null check (rating between 1 and 5),
   body       text not null check (char_length(btrim(body, E' \t\r\n')) between 1 and 1000 and char_length(body) <= 1000),
-  lang       text not null check (lang in ('en', 'es', 'zh')),
+  lang       text not null check (lang in ('en', 'es', 'pt', 'zh')),
   hidden     boolean not null default false,
   updated_at timestamptz not null default now()
 );
