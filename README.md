@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong>English</strong> · <a href="translations/es/README.md">Español</a> · <a href="translations/pt/README.md">Português</a> · <a href="translations/zh/README.md">中文</a> · <a href="translations/fr/README.md">Français</a> · <a href="translations/de/README.md">Deutsch</a> · <a href="translations/ja/README.md">日本語</a>
+  <strong>English</strong> · <a href="translations/es/README.md">Español</a> · <a href="translations/pt/README.md">Português</a> · <a href="translations/zh/README.md">中文</a>
 </p>
 
 <p align="center">

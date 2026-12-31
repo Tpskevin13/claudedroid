@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="../../README.md">English</a> · <strong>Español</strong> · <a href="../pt/README.md">Português</a> · <a href="../zh/README.md">中文</a> · <a href="../fr/README.md">Français</a> · <a href="../de/README.md">Deutsch</a> · <a href="../ja/README.md">日本語</a>
+  <a href="../../README.md">English</a> · <strong>Español</strong> · <a href="../pt/README.md">Português</a> · <a href="../zh/README.md">中文</a>
 </p>
 
 <p align="center">

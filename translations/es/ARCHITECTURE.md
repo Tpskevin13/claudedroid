@@ -197,5 +197,5 @@ versión publicada en GitHub.
 ## Traducciones
 
 `translations/` tiene este documento, el README, CONTRIBUTING y SECURITY en español (`es/`) y chino (`zh/`). Los originales en inglés
-están en la raíz, y un cambio en uno va también en sus traducciones. En portugués (`pt/`), francés (`fr/`), alemán (`de/`) y
-japonés (`ja/`) está solo el README.
+están en la raíz, y un cambio en uno va también en sus traducciones. En portugués (`pt/`) está
+solo el README.

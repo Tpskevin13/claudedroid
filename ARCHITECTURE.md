@@ -197,5 +197,5 @@ release on GitHub.
 ## Translations
 
 `translations/` has this document, the README, CONTRIBUTING and SECURITY in Spanish (`es/`) and Chinese (`zh/`). The English
-originals are in the root folder, and a change in one goes in its translations too. Portuguese (`pt/`), French (`fr/`),
-German (`de/`) and Japanese (`ja/`) have only the README.
+originals are in the root folder, and a change in one goes in its translations too. Portuguese (`pt/`) has only
+the README.

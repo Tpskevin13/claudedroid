@@ -69,7 +69,7 @@ each pull request.
 - **The website** is in `docs/` (English), `docs/es/` (Spanish), `docs/pt/` (Portuguese) and `docs/zh/` (Chinese). The names
   of the buttons have to be the same as in the app.
 - **These documents** are in the root folder (English), `translations/es/` and `translations/zh/`. The README is also in
-  Portuguese, French, German and Japanese (`pt/`, `fr/`, `de/`, `ja/`). The English one is the original:
+  Portuguese (`translations/pt/`). The English one is the original:
   if you change one, change its translations too, or say in the pull request that they are missing.
 
 ## Send a pull request

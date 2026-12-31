@@ -193,4 +193,4 @@ proot 及其两个库来自 Termux 官方软件包。它们不保存在本仓库
 ## 译文
 
 `translations/` 中有本文档、README、CONTRIBUTING 和 SECURITY 的西班牙文（`es/`）和中文（`zh/`）版本。英文原文在根目录，
-修改原文时也要修改对应的译文。葡萄牙文（`pt/`）、法文（`fr/`）、德文（`de/`）和日文（`ja/`）只有 README。
+修改原文时也要修改对应的译文。葡萄牙文（`pt/`）只有 README。
