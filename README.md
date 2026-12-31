@@ -40,6 +40,10 @@
 
 <p align="center"><em>Unofficial project: not made by Anthropic, nor affiliated with it.</em></p>
 
+<p align="center">
+  <strong>English</strong> · <a href="languages/README.es.md">Español</a> · <a href="languages/README.zh.md">中文</a> · <a href="languages/README.pt-BR.md">Português</a> · <a href="languages/README.fr.md">Français</a> · <a href="languages/README.de.md">Deutsch</a> · <a href="languages/README.ja.md">日本語</a>
+</p>
+
 ## What it does
 
 - **[Chat instead of commands](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat).** Write, dictate, talk [hands-free](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#hands-free), or send photos and files. Up to three chats can work at the same time. The full Linux terminal is one tap away.

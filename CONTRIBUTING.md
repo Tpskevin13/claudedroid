@@ -64,6 +64,7 @@ each pull request.
 
 - **Improve a language:** edit its `claudedroid_strings.xml` and open a pull request.
 - **Add one:** the comment at the top of `ClaudedroidLocale.java` lists every place to change.
+- **The README** is translated in `languages/`. To add a language, copy one there and link it from every README.
 - **The website** is in `docs/` (English), `docs/es/` (Spanish) and `docs/zh/` (Chinese). The names of the buttons have to
   be the same as in the app.
 
