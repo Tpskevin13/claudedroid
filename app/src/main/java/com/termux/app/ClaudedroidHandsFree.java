@@ -40,7 +40,10 @@ final class ClaudedroidHandsFree extends ClaudedroidChatPart {
     private int mMisses;
     /** It starts when the user allows the microphone. */
     private boolean mAsked;
-    private final Runnable mListen = this::listen;
+    /** Later: it may have ended meanwhile. */
+    private final Runnable mListen = () -> {
+        if (isOn()) listen();
+    };
 
     ClaudedroidHandsFree(ClaudedroidChatActivity activity, ClaudedroidChat chat, ClaudedroidVoiceInput voice) {
         super(activity, chat);
@@ -138,7 +141,6 @@ final class ClaudedroidHandsFree extends ClaudedroidChatPart {
     }
 
     private void listen() {
-        if (!isOn()) return;
         show(State.LISTENING);
         mVoice.listen();
     }

@@ -35,6 +35,7 @@
 ## Qué hace
 
 - **[Un chat en lugar de comandos](https://github.com/Tpskevin13/claudedroid/wiki/El-chat).** Escribí, dictá, hablá con [manos libres](https://github.com/Tpskevin13/claudedroid/wiki/El-chat#manos-libres) o mandá fotos y archivos. Pueden trabajar hasta tres chats a la vez. La terminal Linux completa está a un toque.
+- **[Varios agentes para las tareas grandes](https://github.com/Tpskevin13/claudedroid/wiki/El-chat#modelo-esfuerzo-y-ultracode).** Cada chat tiene su modelo y su esfuerzo. Con Ultracode, Claude reparte el trabajo entre varios agentes, y un panel muestra qué hace cada uno.
 - **[Videos](https://github.com/Tpskevin13/claudedroid/wiki/Hacer-videos).** Decí qué video querés, agregá tus clips y fotos, y el celular lo hace: títulos, música, narración. Con reproductor y ediciones rápidas que no usan Claude.
 - **[Vos decidís](https://github.com/Tpskevin13/claudedroid/wiki/El-chat#permisos).** Claude muestra el comando o el cambio y espera tu OK. También podés deshacer sus ediciones, o elegir qué no puede hacer nunca en un proyecto.
 - **[Sigue trabajando](https://github.com/Tpskevin13/claudedroid/wiki/El-chat#fuera-de-la-app)** con la pantalla apagada. Respondé desde la notificación o el widget de la pantalla de inicio.
@@ -43,7 +44,7 @@
 - **[Tareas programadas](https://github.com/Tpskevin13/claudedroid/wiki/Tareas-programadas),** a una hora, o cuando conectás el cargador, entrás a un Wi-Fi o llega un archivo nuevo.
 - **[Control del celular](https://github.com/Tpskevin13/claudedroid/wiki/Control-del-celular):** Claude ve la pantalla, toca y escribe, o comparte un archivo y pone una alarma. Viene apagado.
 - **[Una copia en tu Google Drive](https://github.com/Tpskevin13/claudedroid/wiki/Copias-de-seguridad)** de tus cuentas, chats y proyectos, para seguir en otro celular.
-- **Y más:** [GitHub y servidores MCP](https://github.com/Tpskevin13/claudedroid/wiki/MCP-y-GitHub), [temas, tus propios colores, uso por día, límite de RAM y CPU](https://github.com/Tpskevin13/claudedroid/wiki/Personalización), [root y Shizuku](https://github.com/Tpskevin13/claudedroid/wiki/Root-y-Shizuku), en inglés, español y chino simplificado.
+- **Y más:** [GitHub y servidores MCP](https://github.com/Tpskevin13/claudedroid/wiki/MCP-y-GitHub), [temas, tus propios colores, uso por día, límite de RAM y CPU](https://github.com/Tpskevin13/claudedroid/wiki/Personalización), [root y Shizuku](https://github.com/Tpskevin13/claudedroid/wiki/Root-y-Shizuku), en inglés, español, portugués y chino simplificado.
 
 Los enlaces de arriba son guías paso a paso. La [wiki](https://tpskevin13.github.io/claudedroid/es/wiki.html) explica cada parte de la app en una sola página.
 

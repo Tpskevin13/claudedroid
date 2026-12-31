@@ -255,7 +255,7 @@
   // ------------------------------------------------------------ texts
   // The browser's language, if the page has it. As in the app, traditional Chinese (Taiwan, Hong Kong) sees English.
   var lang = (navigator.language || "").toLowerCase();
-  lang = /^es\b/.test(lang) ? "es" : /^zh(-(hans|cn|sg)\b.*)?$/.test(lang) ? "zh" : "en";
+  lang = /^es\b/.test(lang) ? "es" : /^pt\b/.test(lang) ? "pt" : /^zh(-(hans|cn|sg)\b.*)?$/.test(lang) ? "zh" : "en";
   var T = { es: {
     send: "Enviar", stop: "Detener", placeholder: "Escribile a Claude…", connecting: "Conectando…",
     reconnecting: "Sin conexión con el celu. Reintentando…", working: "Trabajando…", ready: "Listo",
@@ -269,7 +269,7 @@
     menu: "Chats", settings: "Ajustes", attach: "Adjuntar fotos o archivos", copy: "Copiar", copied: "Copiado",
     emptyTitle: "¿En qué te ayudo?", emptyText: "Lo que escribas acá le llega a Claude en tu celular.",
     modes: { "default": "Preguntar antes", acceptEdits: "Auto-editar", plan: "Plan" },
-    mode: "Modo", model: "Modelo", effort: "Esfuerzo", moreModels: "Más modelos",
+    mode: "Modo", model: "Modelo", effort: "Esfuerzo", ultracode: "Ultracode (varios agentes)", on: "Sí", off: "No", moreModels: "Más modelos",
     efforts: { "": "Automático", low: "Bajo", medium: "Medio", high: "Alto", xhigh: "Muy alto", max: "Máximo" },
     theme: "Tema", auto: "Automático", light: "Claro", dark: "Oscuro", size: "Tamaño de letra",
     alerts: "Avisos", alertsOn: "Avisar cuando Claude termina o pide permiso", alertsBlocked: "El navegador bloqueó los avisos: activalos en los permisos del sitio.",
@@ -282,6 +282,32 @@
     remove: "Quitar", picture: "Imagen", queueAdd: "Enviar cuando Claude termine", queued: "En espera: ",
     seeAll: "Ver todo", other: "Otra…", skip: "Saltear",
     doing: { WORKING: "trabajando", WAITING: "te espera" }
+  }, pt: {
+    send: "Enviar", stop: "Parar", placeholder: "Escreva para o Claude…", connecting: "Conectando…",
+    reconnecting: "Sem conexão com o celular. Tentando de novo…", working: "Trabalhando…", ready: "Pronto",
+    wants: "O Claude quer usar: ", question: "O Claude pergunta",
+    plan: "O Claude propõe este plano", allow: "Permitir", deny: "Recusar", approve: "Aprovar plano",
+    allowed: "Permitido", denied: "Recusado", onPhone: "Por segurança, este comando só pode ser permitido no celular.", answered: "Respondido", sendAnswers: "Enviar respostas",
+    goneTitle: "Este link não funciona mais", gone: "Ele foi parado no celular ou a chave não é válida. Peça um novo link.",
+    noKey: "Falta a chave no link. Abra-o completo, como você o copiou no Claudedroid.",
+    general: "Geral", untitled: "Chat sem título", open: "aberto", search: "Buscar nos chats",
+    noChats: "Ainda não há chats", noResults: "Nenhum chat encontrado", newChat: "Novo chat", newIn: "Novo chat em ",
+    menu: "Chats", settings: "Ajustes", attach: "Anexar fotos ou arquivos", copy: "Copiar", copied: "Copiado",
+    emptyTitle: "Como posso ajudar?", emptyText: "O que você escreve aqui chega ao Claude no seu celular.",
+    modes: { "default": "Perguntar antes", acceptEdits: "Editar sozinho", plan: "Plano" },
+    mode: "Modo", model: "Modelo", effort: "Esforço", ultracode: "Ultracode (vários agentes)", on: "Sim", off: "Não", moreModels: "Mais modelos",
+    efforts: { "": "Automático", low: "Baixo", medium: "Médio", high: "Alto", xhigh: "Muito alto", max: "Máximo" },
+    theme: "Tema", auto: "Automático", light: "Claro", dark: "Escuro", size: "Tamanho da letra",
+    alerts: "Avisos", alertsOn: "Avisar quando o Claude terminar ou pedir permissão", alertsBlocked: "O navegador bloqueou os avisos: ative-os nas permissões do site.",
+    install: "Instalar como app", installNote: "O link muda cada vez que você o ativa: o app instalado funciona enquanto este link durar.",
+    done: "O Claude terminou", asks: "O Claude pede permissão", tooBig: "É grande demais (máximo 30 MB): ",
+    uploadFailed: "Não foi possível enviar: ", uploading: "Enviando arquivos…", tooMany: "Até 10 anexos por mensagem.",
+    output: "Saída", command: "Comando", input: "Entrada", file: "Arquivo", changes: "Alterações", content: "Conteúdo",
+    loading: "Carregando…", noDetail: "Sem detalhes", busyOpen: "Uma cópia está sendo restaurada: espere terminar.",
+    more: "Ver mais %d", less: "Ver menos", errorGeneric: "Algo deu errado. Tente de novo.", chatGone: "Esse chat não existe mais.",
+    remove: "Remover", picture: "Imagem", queueAdd: "Enviar quando o Claude terminar", queued: "Na espera: ",
+    seeAll: "Ver tudo", other: "Outra…", skip: "Pular",
+    doing: { WORKING: "trabalhando", WAITING: "espera por você" }
   }, zh: {
     send: "发送", stop: "停止", placeholder: "给 Claude 发消息…", connecting: "正在连接…",
     reconnecting: "无法连接手机。正在重试…", working: "正在工作…", ready: "就绪",
@@ -295,7 +321,7 @@
     menu: "对话", settings: "设置", attach: "添加图片或文件", copy: "复制", copied: "已复制",
     emptyTitle: "有什么可以帮你？", emptyText: "你在这里写的内容会发送给手机上的 Claude。",
     modes: { "default": "先询问", acceptEdits: "自动编辑", plan: "计划" },
-    mode: "模式", model: "模型", effort: "思考强度", moreModels: "更多模型",
+    mode: "模式", model: "模型", effort: "思考强度", ultracode: "Ultracode（多个智能体）", on: "开", off: "关", moreModels: "更多模型",
     efforts: { "": "自动", low: "低", medium: "中", high: "高", xhigh: "很高", max: "最高" },
     theme: "主题", auto: "自动", light: "浅色", dark: "深色", size: "文字大小",
     alerts: "通知", alertsOn: "Claude 完成或请求权限时通知我", alertsBlocked: "浏览器阻止了通知：请在网站权限中允许。",
@@ -321,7 +347,7 @@
     menu: "Chats", settings: "Settings", attach: "Attach pictures or files", copy: "Copy", copied: "Copied",
     emptyTitle: "How can I help?", emptyText: "What you write here reaches Claude on your phone.",
     modes: { "default": "Ask first", acceptEdits: "Auto-edit", plan: "Plan" },
-    mode: "Mode", model: "Model", effort: "Effort", moreModels: "More models",
+    mode: "Mode", model: "Model", effort: "Effort", ultracode: "Ultracode (several agents)", on: "On", off: "Off", moreModels: "More models",
     efforts: { "": "Automatic", low: "Low", medium: "Medium", high: "High", xhigh: "Very high", max: "Max" },
     theme: "Theme", auto: "Automatic", light: "Light", dark: "Dark", size: "Text size",
     alerts: "Notifications", alertsOn: "Notify when Claude finishes or asks for permission", alertsBlocked: "The browser blocked notifications: allow them in the site's permissions.",
@@ -928,7 +954,7 @@
     $("sub").textContent = project + " · " + (next.busy ? next.activity || T.working : T.ready);
     $("status").className = "status " + (next.busy ? "busy" : "on");
     document.title = (next.title ? next.title + " · " : "") + "Claudedroid";
-    $("modeButton").textContent = (T.modes[next.mode] || next.mode) + " · " + (next.modelName || next.model) + (next.effort ? " · " + (T.efforts[next.effort] || next.effort) : "");
+    $("modeButton").textContent = (T.modes[next.mode] || next.mode) + " · " + (next.modelName || next.model) + (next.effort ? " · " + (T.efforts[next.effort] || next.effort) : "") + (next.ultracode ? " · Ultracode" : "");
     drawQueue(next.queue || [], next.busy);
     updateSend();
     if (atBottom || !before) main.scrollTop = main.scrollHeight;
@@ -1166,6 +1192,11 @@
           p.appendChild(el("h3", null, T.effort));
           segment(p, [""].concat(o.efforts), state ? state.effort || "" : "", function (e) { return T.efforts[e] || e; },
             function (e) { settingsChange({ effort: e }); });
+        }
+        if (o.ultracode) {
+          p.appendChild(el("h3", null, T.ultracode));
+          segment(p, [false, true], !!(state && state.ultracode), function (on) { return on ? T.on : T.off; },
+            function (on) { settingsChange({ ultracode: on }); });
         }
       });
     }).catch(function () { if (!stopped) notice(T.errorGeneric, true); });

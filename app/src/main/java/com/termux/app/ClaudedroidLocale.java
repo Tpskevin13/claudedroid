@@ -20,7 +20,7 @@ import java.util.Locale;
 final class ClaudedroidLocale {
 
     /** The languages of the app, with the names their folders have in res (values-xx). */
-    static final String[] ALL = {"en", "es", "zh"};
+    static final String[] ALL = {"en", "es", "pt", "zh"};
 
     private static final String PREFS = "claudedroid";
     private static final String KEY_LANGUAGE = "language";
@@ -46,6 +46,7 @@ final class ClaudedroidLocale {
     static String nameOf(String language) {
         switch (language) {
             case "es": return "Español";
+            case "pt": return "Português";
             case "zh": return "简体中文";
             default: return "English";
         }
@@ -58,6 +59,7 @@ final class ClaudedroidLocale {
         if (language.equals(phone.getLanguage())) return phone;
         switch (language) {
             case "es": return new Locale("es", "ES");
+            case "pt": return new Locale("pt", "BR");
             case "zh": return Locale.SIMPLIFIED_CHINESE;
             default: return Locale.US;
         }

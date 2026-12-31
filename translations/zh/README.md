@@ -35,6 +35,7 @@
 ## 功能
 
 - **[用聊天代替敲命令](https://github.com/Tpskevin13/claudedroid/wiki/聊天)。** 打字、口述、[免提](https://github.com/Tpskevin13/claudedroid/wiki/聊天#免提模式)对话，或发送照片和文件。最多三个对话可以同时工作。点一下就能打开完整的 Linux 终端。
+- **[大任务由多个智能体完成](https://github.com/Tpskevin13/claudedroid/wiki/聊天#模型思考强度与-ultracode)。** 每个对话都有自己的模型和思考强度。开启 Ultracode 后，Claude 会把工作分给多个智能体，面板会显示每个智能体在做什么。
 - **[视频](https://github.com/Tpskevin13/claudedroid/wiki/视频)。** 说出你想要的视频，添加片段和照片，手机就能制作：标题、音乐、旁白。还有播放器，以及不使用 Claude 的快速编辑。
 - **[由你决定](https://github.com/Tpskevin13/claudedroid/wiki/聊天#权限)。** Claude 会显示命令或改动，等你同意。你还可以撤销它的编辑，或设定它在某个项目中绝不能做的事。
 - **[持续工作](https://github.com/Tpskevin13/claudedroid/wiki/聊天#应用之外)。** 熄屏后也会继续。在通知或桌面小组件上就能答复。
@@ -43,7 +44,7 @@
 - **[定时任务](https://github.com/Tpskevin13/claudedroid/wiki/定时任务)。** 在设定的时间执行，也可以在接通充电器、连接 Wi-Fi 或出现新文件时执行。
 - **[手机控制](https://github.com/Tpskevin13/claudedroid/wiki/手机控制)。** Claude 可以查看屏幕、点按和输入文字，或分享文件、设置闹钟。默认关闭。
 - **[保存到你自己的 Google Drive](https://github.com/Tpskevin13/claudedroid/wiki/备份)。** 备份你的账号、对话和项目，换手机后可以接着用。
-- **还有更多：** [GitHub 和 MCP 服务器](https://github.com/Tpskevin13/claudedroid/wiki/MCP-与-GitHub)，[主题、自定义配色、每日用量、内存和 CPU 限制](https://github.com/Tpskevin13/claudedroid/wiki/个性化)，[root 和 Shizuku](https://github.com/Tpskevin13/claudedroid/wiki/Root-与-Shizuku)，支持英文、西班牙文和简体中文。
+- **还有更多：** [GitHub 和 MCP 服务器](https://github.com/Tpskevin13/claudedroid/wiki/MCP-与-GitHub)，[主题、自定义配色、每日用量、内存和 CPU 限制](https://github.com/Tpskevin13/claudedroid/wiki/个性化)，[root 和 Shizuku](https://github.com/Tpskevin13/claudedroid/wiki/Root-与-Shizuku)，支持英文、西班牙文、葡萄牙文和简体中文。
 
 以上链接都是分步指南。[Wiki](https://tpskevin13.github.io/claudedroid/zh/wiki.html) 用一页介绍应用的全部内容。
 

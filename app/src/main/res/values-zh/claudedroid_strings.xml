@@ -292,13 +292,23 @@
     <string name="claudedroid_offline_message">你回答到一半时网络断开，现在已恢复。请检查已完成的内容，然后从那里继续。</string>
     <string name="claudedroid_model_more">更多模型</string>
     <string name="claudedroid_model_loading">正在从 Claude Code 获取完整的模型列表…</string>
-    <string name="claudedroid_model_note">立即生效，在对话进行中也可以更改。</string>
+    <string name="claudedroid_model_note">仅用于此对话。立即生效，在对话进行中也可以更改。</string>
+    <string name="claudedroid_model_for_new">新对话也使用 %1$s</string>
+    <string name="claudedroid_improve">优化我的消息</string>
+    <string name="claudedroid_improve_title">优化后的消息</string>
+    <string name="claudedroid_improve_working">正在优化你的消息…</string>
+    <string name="claudedroid_improve_use">使用这条</string>
+    <string name="claudedroid_improve_keep">保留原文</string>
+    <string name="claudedroid_improve_same">你的消息已经很清楚了。</string>
+    <string name="claudedroid_improve_failed">无法优化。你的消息保持不变。</string>
     <!-- v1.2 -->
     <string name="claudedroid_attach_file">添加文件</string>
     <string name="claudedroid_attach_file_text">PDF、文本、代码…Claude 会读取它</string>
     <string name="claudedroid_attach_file_failed">无法添加该文件：可能超过 30 MB，或者视频太大放不下。</string>
     <string name="claudedroid_effort_title">思考强度（Claude 思考多少）</string>
+    <string name="claudedroid_effort_note">仅适用于此对话。如果 Claude 正在工作，会在完成后生效。</string>
     <string name="claudedroid_effort_auto">自动</string>
+    <string name="claudedroid_effort_auto_short">自动</string>
     <string name="claudedroid_effort_auto_text">模型的默认值</string>
     <string name="claudedroid_effort_low">低</string>
     <string name="claudedroid_effort_medium">中</string>
@@ -308,6 +318,9 @@
     <string name="claudedroid_effort_low_text">更快，使用的 token 更少</string>
     <string name="claudedroid_effort_high_text">为较难的任务思考更多</string>
     <string name="claudedroid_effort_max_text">思考最多；更慢，使用的 token 更多</string>
+    <string name="claudedroid_effort_button">思考强度：%1$s</string>
+    <string name="claudedroid_ultracode">Ultracode</string>
+    <string name="claudedroid_ultracode_text">遇到大任务时，Claude 会先规划，再分给多个智能体同时处理。结果更全面，但套餐额度消耗快得多。</string>
     <string name="claudedroid_commands_title">快捷命令</string>
     <string name="claudedroid_commands_search">搜索命令</string>
     <string name="claudedroid_commands_save">保存输入框中的文本</string>
@@ -519,8 +532,10 @@
     <string name="claudedroid_tutorial_attach_text">发送用相机拍摄或图库中的照片，或任何文件（PDF、代码、文本）。快捷命令也在这里。</string>
     <string name="claudedroid_tutorial_mode">模式</string>
     <string name="claudedroid_tutorial_mode_text">先询问：Claude 在编辑文件或运行命令之前先询问。自动编辑：编辑文件时不询问。计划：只制定计划，并给你看，由你批准。</string>
-    <string name="claudedroid_tutorial_model">模型与思考强度</string>
-    <string name="claudedroid_tutorial_model_text">Opus 能力最强，Haiku 速度最快。思考强度越高，遇到难题时思考的时间越长。</string>
+    <string name="claudedroid_tutorial_model">模型</string>
+    <string name="claudedroid_tutorial_model_text">Opus 能力最强，Haiku 速度最快。每个对话都有自己的模型。</string>
+    <string name="claudedroid_tutorial_effort">思考强度</string>
+    <string name="claudedroid_tutorial_effort_text">强度越高，Claude 对难题思考得越久。Ultracode 也在这里：多个智能体同时处理大任务。</string>
     <string name="claudedroid_tutorial_mic">说话</string>
     <string name="claudedroid_tutorial_mic_text">用说话代替打字。在设置中还可以让它朗读每个回答。</string>
     <string name="claudedroid_tutorial_menu">菜单</string>
@@ -546,7 +561,7 @@
     <string name="claudedroid_idea_project_next">这个项目有哪些可以改进的地方？</string>
     <string name="claudedroid_news_title">Claudedroid %1$s 的新功能</string>
     <string name="claudedroid_news_ok">知道了</string>
-    <string name="claudedroid_news_text">- **视频**：说出你想要的视频，添加片段和照片，手机就能制作：标题、音乐、旁白和九种风格。在对话中点按 **+**。\n- **视频、音频和图片播放器**：在对话和文件中可用，支持变速、把画面发到对话、悬浮窗等。\n- **无需 Claude 的快速编辑**，不消耗 token：裁剪、竖屏、压缩、GIF、仅保留声音、变速和帧率。\n- **Claude 可以看你的视频**，并用你选择的语音配旁白，字幕逐词显示。\n- **始终允许一切**：在“设置 → 安全”中开启后，Claude 不再询问。提问和计划仍会等你回应。\n- **更少中断**：Claude 工作时保持连接；如果网络断开或被 Android 关闭，会自动继续。</string>
+    <string name="claudedroid_news_text">- **模型和思考强度分开设置，每个对话各自保存：**输入框下方有两个按钮。\n- **Ultracode**，在思考强度按钮里：遇到大任务时，Claude 会先规划，再同时分给多个智能体完成。更彻底，但消耗套餐额度也快得多。\n- **智能体面板：**谁在工作、在做什么、各自回答了什么，也可以停止它们。\n- **套餐限额一目了然：**对话上方显示 5 小时和每周限额，用到 80% 和 95% 时提醒你。\n- **改进我的消息：**点击输入内容旁边的星光图标，发送前让你的请求更清楚。\n- **免提模式恢复正常：**你说话，Claude 朗读回答，然后继续听。之前无法启动。\n- **应用新增葡萄牙语**，并修复了许多问题。</string>
     <string name="claudedroid_message_read">朗读</string>
     <string name="claudedroid_message_stop_reading">停止朗读</string>
     <string name="claudedroid_talkback_you">你</string>
@@ -581,23 +596,23 @@
     <string name="claudedroid_mcp_add">添加服务器</string>
     <string name="claudedroid_mcp_add_text">它的地址（https://…），如果需要，还有令牌</string>
     <string name="claudedroid_mcp_note">Claude 可以使用已开启的服务器的工具，每次操作前都会询问。目前不支持通过浏览器登录（OAuth）的服务器：请使用带令牌的服务器。</string>
-    <string name="claudedroid_skills_title">技能和代理</string>
+    <string name="claudedroid_skills_title">技能和智能体</string>
     <string name="claudedroid_skills_none">教 Claude 按你喜欢的方式完成任务</string>
     <plurals name="claudedroid_skills_count">
         <item quantity="other">%1$d 个技能</item>
     </plurals>
     <plurals name="claudedroid_agents_count">
-        <item quantity="other">%1$d 个代理</item>
+        <item quantity="other">%1$d 个智能体</item>
     </plurals>
     <string name="claudedroid_skills_explain">技能：某项任务的说明。Claude 在需要时读取，或在你输入 / 加名称时读取。</string>
-    <string name="claudedroid_agents_explain">代理：有自己说明的助手。Claude 会把一部分工作交给它们。</string>
+    <string name="claudedroid_agents_explain">智能体：有自己说明的助手。Claude 会把一部分工作交给它们。</string>
     <string name="claudedroid_skills_add">新建技能</string>
-    <string name="claudedroid_agents_add">新建代理</string>
+    <string name="claudedroid_agents_add">新建智能体</string>
     <string name="claudedroid_skills_ask">让 Claude 来做一个</string>
     <string name="claudedroid_skills_ask_text">告诉它用途，它来编写</string>
     <string name="claudedroid_skills_ask_message">请在 ~/.claude/skills 中创建一个 Claude Code 技能。先问我它的用途，以及我希望怎么做。</string>
     <string name="claudedroid_skills_use">在对话中使用</string>
-    <string name="claudedroid_agents_use_message">使用 %s 代理来</string>
+    <string name="claudedroid_agents_use_message">使用 %s 智能体来</string>
     <string name="claudedroid_skills_file">打开文件</string>
     <string name="claudedroid_skills_name">名称</string>
     <string name="claudedroid_skills_name_hint">review-code</string>
@@ -731,7 +746,10 @@
     <string name="claudedroid_limits_none_text">Claude Code 按需使用。</string>
     <string name="claudedroid_limits_note">从下一条消息开始生效（或下次开启远程控制时）。</string>
     <!-- v2.4: Claude settings and profile (Settings > Account) -->
-    <string name="claudedroid_claude_model">模型与思考强度</string>
+    <string name="claudedroid_claude_model">新对话的模型</string>
+    <string name="claudedroid_claude_model_note">对话中的模型按钮只更改该对话。</string>
+    <string name="claudedroid_claude_effort">新对话的思考强度</string>
+    <string name="claudedroid_claude_effort_note">对话中的思考强度按钮只更改该对话。Ultracode 也在那里开启。</string>
     <string name="claudedroid_claude_mode">新对话的模式</string>
     <string name="claudedroid_claude_mode_note">对话中的模式按钮仍可单独更改某个对话。</string>
     <string name="claudedroid_claude_settings">Claude Code 设置</string>
@@ -829,6 +847,9 @@
     <string name="claudedroid_limit_reached">%1$s已用完</string>
     <string name="claudedroid_limit_near">%1$s：已使用 %2$d%%</string>
     <string name="claudedroid_limit_resets">将于 %1$s 重置</string>
+    <string name="claudedroid_plan_hours">5 小时 %1$d%%</string>
+    <string name="claudedroid_plan_week">本周 %1$d%%</string>
+    <string name="claudedroid_plan_title">套餐额度所剩不多</string>
     <string name="claudedroid_todos_title">任务 %1$d/%2$d</string>
     <string name="claudedroid_usage_title">用量</string>
     <string name="claudedroid_usage_loading">正在询问 Claude Code…</string>
@@ -861,10 +882,18 @@
     <string name="claudedroid_chat_busy">请等 Claude 完成（或停止它）。</string>
     <string name="claudedroid_tasks_title">正在后台运行</string>
     <string name="claudedroid_tasks_shell">命令</string>
-    <string name="claudedroid_tasks_agent">子代理</string>
     <string name="claudedroid_tasks_output">查看输出</string>
     <string name="claudedroid_tasks_no_output">还没有输出。</string>
     <string name="claudedroid_tasks_stop">停止</string>
+    <string name="claudedroid_team_title">智能体</string>
+    <string name="claudedroid_team_chip">智能体 %1$d/%2$d</string>
+    <string name="claudedroid_team_count">已完成 %1$d / %2$d</string>
+    <string name="claudedroid_team_tokens">%1$s token</string>
+    <string name="claudedroid_team_waiting">等待中</string>
+    <string name="claudedroid_team_task">分配的任务：</string>
+    <string name="claudedroid_team_result">给出的回答：</string>
+    <string name="claudedroid_team_none">当前没有智能体在工作。</string>
+    <string name="claudedroid_team_stop">要停止“%1$s”吗？已完成的部分会保留，Claude 将在没有其余部分的情况下继续。</string>
     <string name="claudedroid_tasks_cut">Claude Code 已关闭，它在后台运行的命令也随之结束。发送一条消息即可继续。</string>
     <string name="claudedroid_tasks_end">Claude 启动的命令仍在运行。继续会停止它们。</string>
     <string name="claudedroid_tasks_end_continue">停止并继续</string>
@@ -1078,7 +1107,9 @@
     <string name="claudedroid_rewind_failed">无法恢复文件</string>
     <string name="claudedroid_thinking">思考过程</string>
     <string name="claudedroid_chat_allow_always">始终允许</string>
-    <string name="claudedroid_agent_tools">%1$d 个工具</string>
+    <plurals name="claudedroid_agent_tools">
+        <item quantity="other">%d 个工具</item>
+    </plurals>
     <string name="claudedroid_preview_title">查看网页</string>
     <string name="claudedroid_preview_text">在应用内查看 Claude 正在制作的网页</string>
     <string name="claudedroid_preview_server">端口 %1$d 上的服务器</string>

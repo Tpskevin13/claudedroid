@@ -76,11 +76,20 @@ final class ClaudedroidNotifications {
 
     /** Today went over the limit that the user chose. */
     static void notifyUsage(Context context, String text) {
+        notifyUsage(context, R.string.claudedroid_usage_passed_title, text);
+    }
+
+    /** Little is left of the plan's 5 hours or week. */
+    static void notifyPlan(Context context, String text) {
+        notifyUsage(context, R.string.claudedroid_plan_title, text);
+    }
+
+    private static void notifyUsage(Context context, int title, String text) {
         createChannels(context);
         Intent intent = new Intent(context, ClaudedroidUsageActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         notify(context, USAGE_ID, new NotificationCompat.Builder(context, CHANNEL_USAGE)
             .setSmallIcon(R.drawable.ic_service_notification)
-            .setContentTitle(ClaudedroidLocale.getString(context, R.string.claudedroid_usage_passed_title))
+            .setContentTitle(ClaudedroidLocale.getString(context, title))
             .setContentText(text)
             .setContentIntent(PendingIntent.getActivity(context, 9, intent, immutable(PendingIntent.FLAG_UPDATE_CURRENT)))
             .setAutoCancel(true)

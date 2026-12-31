@@ -116,15 +116,24 @@ final class ClaudedroidRules {
     /** What Claude Code gets as settings, or null when the project has no rules. */
     @Nullable
     static String settings(Context context, String projectId) {
+        return settings(context, projectId, false);
+    }
+
+    /** @param ultracode Claude plans every big task as a workflow of several agents. */
+    @Nullable
+    private static String settings(Context context, String projectId, boolean ultracode) {
         Set<String> deny = new LinkedHashSet<>();
         for (Rule rule : get(context, projectId)) {
             Collections.addAll(deny, rule.deny);
             if (rule == Rule.INTERNET) // the ones the user added: all of them are on the internet
                 for (ClaudedroidMcp.Server server : ClaudedroidMcp.list(context)) deny.add("mcp__" + server.name);
         }
-        if (deny.isEmpty()) return null;
+        if (deny.isEmpty() && !ultracode) return null;
         try {
-            return new JSONObject().put("permissions", new JSONObject().put("deny", new JSONArray(deny))).toString();
+            JSONObject settings = new JSONObject();
+            if (!deny.isEmpty()) settings.put("permissions", new JSONObject().put("deny", new JSONArray(deny)));
+            if (ultracode) settings.put("ultracode", true).put("enableWorkflows", true); // off by default in some plans, and Ultracode needs them
+            return settings.toString();
         } catch (JSONException e) {
             throw new IllegalStateException(e); // never without the rules the user asked for
         }
@@ -132,7 +141,12 @@ final class ClaudedroidRules {
 
     /** For "claude": the rules of the project it works in. */
     static List<String> claudeArguments(Context context, String projectId) {
-        String settings = settings(context, projectId);
+        return claudeArguments(context, projectId, false);
+    }
+
+    /** All in one: Claude Code only takes "--settings" once. */
+    static List<String> claudeArguments(Context context, String projectId, boolean ultracode) {
+        String settings = settings(context, projectId, ultracode);
         return settings == null ? Collections.emptyList() : java.util.Arrays.asList("--settings", settings);
     }
 

@@ -609,6 +609,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         if (ClaudedroidInstaller.isInstalled())
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_LOGIN_PENDING, false).apply();
         // The account may have changed: the chat starts Claude Code again with its next message.
+        ClaudedroidPlan.forget(this);
         ClaudedroidChat.restart();
         if (mSingle) finish();
         else showStep(STEP_TOOLS);

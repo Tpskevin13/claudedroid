@@ -78,7 +78,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     private EditText mInput;
     private ImageButton mSend;
     private TextView mProject;
-    private TextView mModel;
+    private TextView mModel, mEffort;
+    private View mImprove;
     private ClaudedroidVoiceInput mVoice;
     ClaudedroidHandsFree mHandsFree;
 
@@ -106,6 +107,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mSend = findViewById(R.id.claudedroid_chat_send);
         mProject = findViewById(R.id.claudedroid_chat_project);
         mModel = findViewById(R.id.claudedroid_chat_model);
+        mEffort = findViewById(R.id.claudedroid_chat_effort);
         mUsage = findViewById(R.id.claudedroid_chat_usage);
         mOptions = ClaudedroidOptions.layoutStamp(this);
         mVoice = new ClaudedroidVoiceInput(this, mInput, findViewById(R.id.claudedroid_chat_mic),
@@ -130,6 +132,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mSend.setOnClickListener(v -> onSendClicked());
         mMode.setOnClickListener(v -> chooseMode());
         mModel.setOnClickListener(v -> chooseModel());
+        mEffort.setOnClickListener(v -> chooseEffort());
+        mImprove = findViewById(R.id.claudedroid_chat_improve);
+        mImprove.setOnClickListener(v -> improve());
         // "/" typed alone in the box opens the quick commands.
         mInput.addTextChangedListener(new android.text.TextWatcher() {
             private boolean mTyped;
@@ -328,6 +333,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mSend.setImageResource(stop ? R.drawable.claudedroid_ic_stop : R.drawable.claudedroid_ic_send);
         mSend.setContentDescription(getString(stop ? R.string.claudedroid_chat_stop
             : mChat.isBusy() ? R.string.claudedroid_queue_add : R.string.claudedroid_chat_send));
+        mImprove.setVisibility(ClaudedroidImprove.isFor(typedText()) ? View.VISIBLE : View.GONE);
     }
 
     /** A message waiting for Claude to end: send it now, change it or drop it. */
@@ -389,6 +395,12 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         mInput.setSelection(mInput.length());
     }
 
+    private void improve() {
+        if (needsInstall()) return;
+        hideKeyboard();
+        ClaudedroidImprove.start(this, typedText(), this::setText);
+    }
+
     void send() {
         if (needsInstall() || waitsForCopy(this)) return; // the text stays in the box
         mVoice.cancel(); // or the words still being recognized would come back into the box
@@ -434,75 +446,55 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     /** Open while the list of models is loading: refreshed when it arrives. */
     @Nullable private ClaudedroidSheet mModelSheet;
 
-    /** The models Claude Code offers (as /model in the terminal); older ones under "More models". */
     private void chooseModel() {
-        String current = ClaudedroidModels.getChosen(this);
-        ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_model_title));
-        boolean more = false;
-        for (ClaudedroidModels.Model model : ClaudedroidModels.list()) {
-            if (model.more && !more) {
-                more = true;
-                sheet.note(getString(R.string.claudedroid_model_more));
-            }
-            String name = "default".equals(model.value) && model.description.isEmpty()
-                ? getString(R.string.claudedroid_model_default) : model.name;
-            sheet.option(name, model.description, model.value.equals(current), () -> {
-                mChat.setModel(model.value);
-                updateModel();
-            });
-        }
-        List<String> levels = ClaudedroidModels.getEffortLevels(this);
-        if (!levels.isEmpty()) {
-            // How much Claude thinks before answering (as /effort in the terminal).
-            String effort = ClaudedroidModels.getEffort(this);
-            sheet.note(getString(R.string.claudedroid_effort_title));
-            sheet.option(getString(R.string.claudedroid_effort_auto), getString(R.string.claudedroid_effort_auto_text), effort.isEmpty(), () -> {
-                mChat.setEffort("");
-                updateModel();
-            });
-            for (String level : levels)
-                sheet.option(effortName(level), effortText(level), level.equals(effort), () -> {
-                    mChat.setEffort(level);
-                    updateModel();
-                });
-        }
-        if (!ClaudedroidModels.isKnown()) {
-            sheet.note(getString(R.string.claudedroid_model_loading));
+        ClaudedroidSheet sheet = ClaudedroidModelSheets.models(this, mChat.getModel(), model -> mChat.setModel(model));
+        if (ClaudedroidModels.isKnown()) {
+            sheet.note(getString(R.string.claudedroid_model_note));
+            offerForNewChats(sheet);
+            mModelSheet = null;
+        } else {
             mModelSheet = sheet;
             mChat.loadModels();
-        } else {
-            sheet.note(getString(R.string.claudedroid_model_note));
-            mModelSheet = null;
         }
         sheet.show();
     }
 
+    private void chooseEffort() {
+        ClaudedroidSheet sheet = ClaudedroidModelSheets.efforts(this, mChat.getEffortLevels(), mChat.getEffort(), effort -> mChat.setEffort(effort));
+        if (mChat.hasUltracode()) {
+            ClaudedroidChat chat = mChat; // the panel stays open: this one's, whatever is on screen then
+            sheet.first(new ClaudedroidUltracodeBar(this, chat.isUltracode(), chat::setUltracode));
+        }
+        sheet.note(getString(R.string.claudedroid_effort_note));
+        offerForNewChats(sheet);
+        sheet.show();
+    }
+
+    /** Each chat has its own model and effort: this one's can be the new chats' too. */
+    private void offerForNewChats(ClaudedroidSheet sheet) {
+        if (!mChat.isOwnModel()) return;
+        String effort = mChat.getEffort();
+        sheet.action(getString(R.string.claudedroid_model_for_new, ClaudedroidModels.getName(mChat.getModel())
+            + (effort.isEmpty() ? "" : " · " + ClaudedroidModelSheets.effortName(this, effort))), () -> mChat.useModelInNewChats());
+    }
+
     private void updateModel() {
-        String effort = ClaudedroidModels.getEffort(this);
-        mModel.setText(ClaudedroidModels.getChosenName(this) + (effort.isEmpty() || !ClaudedroidModels.getEffortLevels(this).contains(effort)
-            ? "" : " · " + effortName(effort)));
-        ClaudedroidViews.chevron(mModel, R.attr.cdText);
-    }
-
-    private String effortName(String level) {
-        switch (level) {
-            case "low": return getString(R.string.claudedroid_effort_low);
-            case "medium": return getString(R.string.claudedroid_effort_medium);
-            case "high": return getString(R.string.claudedroid_effort_high);
-            case "xhigh": return getString(R.string.claudedroid_effort_xhigh);
-            case "max": return getString(R.string.claudedroid_effort_max);
-            default: return level;
+        mModel.setText(ClaudedroidModels.getName(mChat.getModel()));
+        String effort = ClaudedroidModelSheets.effortName(this, mChat.getEffort());
+        boolean ultracode = mChat.isUltracode();
+        // The three buttons fit in the row of a phone: short, and without arrows.
+        mEffort.setText(ultracode ? getString(R.string.claudedroid_ultracode) : mChat.getEffort().isEmpty() ? getString(R.string.claudedroid_effort_auto_short) : effort);
+        mEffort.setTextColor(ultracode ? ClaudedroidTheme.accent(this) : ClaudedroidTheme.color(this, R.attr.cdText));
+        mEffort.setContentDescription(getString(R.string.claudedroid_effort_button, ultracode ? getString(R.string.claudedroid_ultracode) + " · " + effort : effort));
+        mEffort.setVisibility(mChat.getEffortLevels().isEmpty() ? View.GONE : View.VISIBLE); // Haiku 4.5 has none
+        if (ultracode) { // its name says it all
+            mEffort.setCompoundDrawablesRelative(null, null, null, null);
+            return;
         }
-    }
-
-    @Nullable
-    private String effortText(String level) {
-        switch (level) {
-            case "low": return getString(R.string.claudedroid_effort_low_text);
-            case "high": return getString(R.string.claudedroid_effort_high_text);
-            case "max": return getString(R.string.claudedroid_effort_max_text);
-            default: return null;
-        }
+        android.graphics.drawable.Drawable icon = ClaudedroidViews.small(this, R.drawable.claudedroid_ic_effort, R.attr.cdText);
+        icon.setBounds(0, 0, dp(14), dp(14));
+        mEffort.setCompoundDrawablePadding(dp(4));
+        mEffort.setCompoundDrawablesRelative(icon, null, null, null); // "High" alone would not say of what
     }
 
     @Override
@@ -552,6 +544,7 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 new ClaudedroidTutorial.Step(R.id.claudedroid_chat_attach, R.string.claudedroid_tutorial_attach, R.string.claudedroid_tutorial_attach_text),
                 new ClaudedroidTutorial.Step(R.id.claudedroid_chat_mode, R.string.claudedroid_tutorial_mode, R.string.claudedroid_tutorial_mode_text),
                 new ClaudedroidTutorial.Step(R.id.claudedroid_chat_model, R.string.claudedroid_tutorial_model, R.string.claudedroid_tutorial_model_text),
+                new ClaudedroidTutorial.Step(R.id.claudedroid_chat_effort, R.string.claudedroid_tutorial_effort, R.string.claudedroid_tutorial_effort_text),
                 new ClaudedroidTutorial.Step(R.id.claudedroid_chat_mic, R.string.claudedroid_tutorial_mic, R.string.claudedroid_tutorial_mic_text),
                 new ClaudedroidTutorial.Step(R.id.claudedroid_chat_menu, R.string.claudedroid_tutorial_menu, R.string.claudedroid_tutorial_menu_text),
                 new ClaudedroidTutorial.Step(R.id.claudedroid_chat_title, R.string.claudedroid_tutorial_project, R.string.claudedroid_tutorial_project_text),
@@ -764,7 +757,6 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         }
         // The user has to see that nothing will be asked, also a week later.
         mMode.setText(ClaudedroidOptions.isAllowAll(this) && !"plan".equals(mChat.getMode()) ? getString(R.string.claudedroid_allow_all_mode) : getString(name));
-        ClaudedroidViews.chevron(mMode, 0);
     }
 
     private void updateBusy() {

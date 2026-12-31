@@ -127,7 +127,7 @@ public class ClaudedroidLocaleTest {
     /** Without a choice: the phone's language, or English. */
     @Test
     public void followsThePhone() {
-        String[][] phones = {{"en-rUS", "en"}, {"es-rAR", "es"}, {"zh-rCN", "zh"}, {"b+zh+Hans+SG", "zh"}, {"b+zh+Hant+TW", "en"}, {"pt-rBR", "en"}};
+        String[][] phones = {{"en-rUS", "en"}, {"es-rAR", "es"}, {"zh-rCN", "zh"}, {"b+zh+Hans+SG", "zh"}, {"b+zh+Hant+TW", "en"}, {"pt-rBR", "pt"}, {"pt-rPT", "pt"}, {"fr-rFR", "en"}};
         for (String[] phone : phones) {
             RuntimeEnvironment.setQualifiers(phone[0]);
             assertEquals(phone[0], phone[1], ClaudedroidLocale.current(RuntimeEnvironment.getApplication()));
@@ -141,6 +141,8 @@ public class ClaudedroidLocaleTest {
         assertEquals("es-AR", ClaudedroidLocale.voice(mContext).toLanguageTag());
         ClaudedroidLocale.set(mContext, "zh");
         assertEquals("zh-CN", ClaudedroidLocale.voice(mContext).toLanguageTag());
+        ClaudedroidLocale.set(mContext, "pt");
+        assertEquals("pt-BR", ClaudedroidLocale.voice(mContext).toLanguageTag());
         ClaudedroidLocale.set(mContext, "en");
         assertEquals("en-US", ClaudedroidLocale.voice(mContext).toLanguageTag());
     }

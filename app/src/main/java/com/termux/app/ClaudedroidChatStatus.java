@@ -19,7 +19,6 @@ import com.termux.R;
 
 import org.json.JSONObject;
 
-import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -69,13 +68,21 @@ final class ClaudedroidChatStatus extends ClaudedroidChatPart {
             context.setOnClickListener(v -> showUsage());
             chips.addView(context);
         }
-        String limit = limitText(mChat.getRateLimit());
-        if (limit != null) {
-            TextView chip = statusChip(limit, R.attr.cdError);
+        String near = ClaudedroidPlan.near(mActivity), limits = near != null ? near : ClaudedroidPlan.summary(mActivity);
+        if (limits != null) {
+            TextView chip = statusChip(limits, near != null ? R.attr.cdError : R.attr.cdTextSecondary);
             chip.setOnClickListener(v -> showUsage());
             chips.addView(chip);
         }
-        List<ClaudedroidChat.Task> tasks = mChat.getTasks();
+        ClaudedroidAgents agents = mChat.getAgents();
+        if (agents.count() > 0) {
+            TextView chip = statusChip(getString(R.string.claudedroid_team_chip, agents.ended(), agents.count()), agents.isWorking() ? R.attr.cdText : R.attr.cdTextSecondary);
+            chip.setCompoundDrawablesRelative(small(R.drawable.claudedroid_ic_agents, agents.isWorking() ? 0 : R.attr.cdTextSecondary), null, null, null);
+            chip.setOnClickListener(v -> ClaudedroidAgentsPanel.show(mActivity, mChat));
+            // While they work it is what matters: first, so it does not stay out of a narrow screen.
+            chips.addView(chip, agents.isWorking() ? 0 : chips.getChildCount());
+        }
+        List<ClaudedroidChat.Task> tasks = commands();
         if (!tasks.isEmpty()) {
             TextView chip = statusChip(mActivity.getResources().getQuantityString(R.plurals.claudedroid_tasks_chip, tasks.size(), tasks.size()), R.attr.cdText);
             chip.setCompoundDrawablesRelative(small(R.drawable.claudedroid_ic_timer, 0), null, null, null);
@@ -120,31 +127,6 @@ final class ClaudedroidChatStatus extends ClaudedroidChatPart {
         params.setMarginEnd(dp(6));
         chip.setLayoutParams(params);
         return chip;
-    }
-
-    /** "5-hour limit: 85% · resets 14:30" when the plan is near or at a limit, else null. */
-    @Nullable
-    private String limitText(@Nullable JSONObject info) {
-        if (info == null) return null;
-        String status = info.optString("status");
-        double used = info.optDouble("utilization", -1);
-        if (used >= 0 && used <= 1) used *= 100; // a fraction in some versions
-        if ("allowed".equals(status) && used < 80) return null;
-        String window = "seven_day".equals(info.optString("rateLimitType")) || info.optString("rateLimitType").startsWith("seven_day")
-            ? getString(R.string.claudedroid_limit_week) : getString(R.string.claudedroid_limit_5h);
-        String text = "rejected".equals(status) ? getString(R.string.claudedroid_limit_reached, window)
-            : getString(R.string.claudedroid_limit_near, window, (int) Math.round(Math.max(used, 0)));
-        long resets = info.optLong("resetsAt") * 1000;
-        if (resets > 0 && resets < System.currentTimeMillis()) return null; // it already started over
-        if (resets > 0) text += " · " + getString(R.string.claudedroid_limit_resets, resetTime(resets));
-        return text;
-    }
-
-    /** A reset time: the hour today, or the day and hour. */
-    private String resetTime(long millis) {
-        boolean today = android.text.format.DateUtils.isToday(millis);
-        return today ? DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(millis))
-            : DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(millis));
     }
 
     private View createTodos(List<ClaudedroidTodos.Todo> todos) {
@@ -262,30 +244,35 @@ final class ClaudedroidChatStatus extends ClaudedroidChatPart {
                 java.text.SimpleDateFormat iso = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.ROOT);
                 iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
                 Date date = iso.parse(resets.length() > 19 ? resets.substring(0, 19) : resets);
-                if (date != null) text.append(" · ").append(getString(R.string.claudedroid_limit_resets, resetTime(date.getTime())));
+                if (date != null) text.append(" · ").append(getString(R.string.claudedroid_limit_resets, ClaudedroidPlan.resetTime(date.getTime())));
             } catch (Exception ignored) {}
         }
         text.append('\n');
     }
 
-    /** Background commands and agents: see a command's output, or stop it. */
+    /** What runs in the background, without the agents: those have their own panel. */
+    private List<ClaudedroidChat.Task> commands() {
+        List<ClaudedroidChat.Task> commands = new ArrayList<>();
+        for (ClaudedroidChat.Task task : mChat.getTasks()) if (!mChat.getAgents().has(task.id)) commands.add(task);
+        return commands;
+    }
+
+    /** Background commands: see what one writes, or stop it. */
     private void showTasks() {
-        List<ClaudedroidChat.Task> tasks = mChat.getTasks();
+        List<ClaudedroidChat.Task> tasks = commands();
         if (tasks.isEmpty()) return;
         ClaudedroidSheet sheet = new ClaudedroidSheet(mActivity, getString(R.string.claudedroid_tasks_title));
         for (ClaudedroidChat.Task task : tasks) {
             String name = task.description.isEmpty() ? task.type : task.description;
-            sheet.option(name, getString(task.isShell() ? R.string.claudedroid_tasks_shell : R.string.claudedroid_tasks_agent), false,
-                () -> taskActions(task)).icon(task.isShell() ? R.drawable.claudedroid_ic_code : R.drawable.claudedroid_ic_timer);
+            sheet.option(name, task.isShell() ? getString(R.string.claudedroid_tasks_shell) : null, false, () -> taskActions(task)).icon(R.drawable.claudedroid_ic_code);
         }
         sheet.show();
     }
 
     private void taskActions(ClaudedroidChat.Task task) {
         ClaudedroidSheet sheet = new ClaudedroidSheet(mActivity, task.description);
-        if (task.isShell())
-            sheet.option(getString(R.string.claudedroid_tasks_output), null, false,
-                () -> ClaudedroidTaskOutput.show(mActivity, task.id, task.description)).icon(R.drawable.claudedroid_ic_text);
+        if (task.isShell()) sheet.option(getString(R.string.claudedroid_tasks_output), null, false,
+            () -> ClaudedroidTaskOutput.show(mActivity, task.id, task.description)).icon(R.drawable.claudedroid_ic_text);
         sheet.option(getString(R.string.claudedroid_tasks_stop), null, false, () -> mChat.stopTask(task.id))
             .icon(R.drawable.claudedroid_ic_stop, R.attr.cdError);
         sheet.show();

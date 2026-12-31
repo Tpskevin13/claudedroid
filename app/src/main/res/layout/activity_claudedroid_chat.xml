@@ -333,23 +333,44 @@
         android:paddingEnd="5dp"
         android:paddingBottom="5dp">
 
-        <EditText
-            android:id="@+id/claudedroid_chat_input"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/transparent"
-            android:hint="@string/claudedroid_chat_hint"
-            android:importantForAutofill="no"
-            android:inputType="textMultiLine|textCapSentences"
-            android:maxLines="6"
-            android:minHeight="44dp"
-            android:paddingStart="12dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="6dp"
-            android:textColor="?attr/cdText"
-            android:textColorHint="?attr/cdTextSecondary"
-            android:textSize="16sp" />
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/claudedroid_chat_input"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:hint="@string/claudedroid_chat_hint"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:maxLines="6"
+                android:minHeight="44dp"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="6dp"
+                android:textColor="?attr/cdText"
+                android:textColorHint="?attr/cdTextSecondary"
+                android:textSize="16sp" />
+
+            <!-- Writes the message again, better (ClaudedroidImprove): only while there is one. -->
+            <ImageButton
+                android:id="@+id/claudedroid_chat_improve"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginTop="2dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/claudedroid_improve"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/claudedroid_ic_improve"
+                android:visibility="gone" />
+
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -368,7 +389,7 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/claudedroid_ic_plus" />
 
-            <!-- Permission mode, model and commands (tap: a panel to choose); they scroll if the
+            <!-- Permission mode, model and effort (tap: a panel to choose); they scroll if the
                  model's name is long. -->
             <HorizontalScrollView
                 android:layout_width="0dp"
@@ -393,8 +414,8 @@
                         android:layout_marginStart="2dp"
                         android:background="@drawable/claudedroid_chip_outline_tall"
                         android:gravity="center"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="5dp"
+                        android:paddingStart="9dp"
+                        android:paddingEnd="9dp"
                         android:textColor="?attr/cdAccent"
                         android:textSize="12.5sp" />
 
@@ -406,8 +427,21 @@
                         android:layout_marginStart="5dp"
                         android:background="@drawable/claudedroid_chip_outline_tall"
                         android:gravity="center"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="5dp"
+                        android:paddingStart="9dp"
+                        android:paddingEnd="9dp"
+                        android:textColor="?attr/cdText"
+                        android:textSize="12.5sp" />
+
+                    <TextView
+                        android:id="@+id/claudedroid_chat_effort"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="40dp"
+                        android:layout_marginStart="5dp"
+                        android:background="@drawable/claudedroid_chip_outline_tall"
+                        android:gravity="center"
+                        android:paddingStart="9dp"
+                        android:paddingEnd="9dp"
                         android:textColor="?attr/cdText"
                         android:textSize="12.5sp" />
 

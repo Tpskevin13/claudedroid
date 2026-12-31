@@ -48,6 +48,7 @@
 ## What it does
 
 - **[Chat instead of commands](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat).** Write, dictate, talk [hands-free](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#hands-free), or send photos and files. Up to three chats can work at the same time. The full Linux terminal is one tap away.
+- **[Several agents for big tasks](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#model-effort-and-ultracode).** Each chat has its own model and effort. With Ultracode, Claude shares the work among several agents, and a panel shows what each one does.
 - **[Videos](https://github.com/Tpskevin13/claudedroid/wiki/Videos).** Say what video you want, add your clips and photos, and the phone makes it: titles, music, narration. With a player, and quick edits that do not use Claude.
 - **[You decide](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#permissions).** Claude shows the command or the change and waits for your OK. You can also undo its edits, or choose what it may never do in a project.
 - **[It keeps working](https://github.com/Tpskevin13/claudedroid/wiki/The-Chat#outside-the-app)** with the screen off. Answer from the notification or the home screen widget.
@@ -56,7 +57,7 @@
 - **[Scheduled tasks](https://github.com/Tpskevin13/claudedroid/wiki/Scheduled-Tasks),** at a time, or when you connect the charger, join a Wi-Fi or get a new file.
 - **[Phone control](https://github.com/Tpskevin13/claudedroid/wiki/Phone-Control):** Claude sees the screen, taps and types, or shares a file and sets an alarm. Off by default.
 - **[A copy in your Google Drive](https://github.com/Tpskevin13/claudedroid/wiki/Backups)** of your accounts, chats and projects, to go on with another phone.
-- **And more:** [GitHub and MCP servers](https://github.com/Tpskevin13/claudedroid/wiki/MCP-and-GitHub), [themes, your own colors, usage by day, RAM and CPU limit](https://github.com/Tpskevin13/claudedroid/wiki/Customization), [root and Shizuku](https://github.com/Tpskevin13/claudedroid/wiki/Root-and-Shizuku), in English, Spanish and simplified Chinese.
+- **And more:** [GitHub and MCP servers](https://github.com/Tpskevin13/claudedroid/wiki/MCP-and-GitHub), [themes, your own colors, usage by day, RAM and CPU limit](https://github.com/Tpskevin13/claudedroid/wiki/Customization), [root and Shizuku](https://github.com/Tpskevin13/claudedroid/wiki/Root-and-Shizuku), in English, Spanish, Portuguese and simplified Chinese.
 
 The links above are step-by-step guides. The [wiki](https://tpskevin13.github.io/claudedroid/wiki.html) explains every part of the app on one page.
 
@@ -87,13 +88,13 @@ To update, go to **Settings → About**.
 **Privacy.** The app has no server of its own, no ads and no analytics. What you write and the files Claude reads go to
 Anthropic to get the answer. See the [privacy policy](https://tpskevin13.github.io/claudedroid/privacy.html?en).
 
-**Virus scan.** Every APK is checked before release. Latest, v4.0
-(`claudedroid-v4.0-arm64.apk`, SHA-256 `68de18258f544a5641a69ef793b85afd7ab0ff44b4333ccf417646b3b2098277`):
+**Virus scan.** Every APK is checked before release. Latest, v4.1
+(`claudedroid-v4.1-arm64.apk`, SHA-256 `c7cf8d49c54d8279c6bee91b6724b1ae3a058e48d4a018aba857281d5b08180a`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 0 of the 47 antivirus engines that finished flag it; another 21 ran out of time ([full report](https://www.virustotal.com/gui/file/68de18258f544a5641a69ef793b85afd7ab0ff44b4333ccf417646b3b2098277)).
+- **VirusTotal:** 1 of the 63 antivirus engines that finished flags it, Dr.Web ([full report](https://www.virustotal.com/gui/file/c7cf8d49c54d8279c6bee91b6724b1ae3a058e48d4a018aba857281d5b08180a)).
 
-**If one engine flags it.** In earlier versions Dr.Web named it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
+**Why Dr.Web flags it.** It names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
 (`assets/proot/` in the APK) to run Claude Code in a Linux environment without root. Some antivirus engines list
 proot as a tool that could be misused, because it lets programs act as if they were root inside their own folder;

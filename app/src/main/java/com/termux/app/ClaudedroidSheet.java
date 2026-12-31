@@ -223,6 +223,18 @@ final class ClaudedroidSheet {
         return this;
     }
 
+    /** Something else than options, that whoever adds it draws. */
+    ClaudedroidSheet view(View view) {
+        mList.addView(view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return this;
+    }
+
+    /** The same, above the options. */
+    ClaudedroidSheet first(View view) {
+        mList.addView(view, 0);
+        return this;
+    }
+
     void show() {
         if (mActivity.isFinishing() || mActivity.isDestroyed()) return; // it was being prepared and the screen closed
         mDialog.show();

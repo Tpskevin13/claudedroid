@@ -119,8 +119,10 @@ public class ClaudedroidSettingsActivity extends Activity {
     private void buildClaude() {
         section(0);
         ClaudedroidChat chat = ClaudedroidChat.get(this);
-        View model = row(R.drawable.claudedroid_ic_tune, getString(R.string.claudedroid_claude_model), modelSummary(chat), null);
-        setClick(model, v -> chooseModel(model.findViewWithTag("text")));
+        View model = row(R.drawable.claudedroid_ic_tune, getString(R.string.claudedroid_claude_model), modelName(), null);
+        View effort = row(R.drawable.claudedroid_ic_effort, getString(R.string.claudedroid_claude_effort), effortName(), null);
+        setClick(model, v -> chooseModel(model.findViewWithTag("text"), effort.findViewWithTag("text")));
+        setClick(effort, v -> chooseEffort(effort.findViewWithTag("text")));
         View mode = row(R.drawable.claudedroid_ic_command, getString(R.string.claudedroid_claude_mode),
             modeName(chat.getDefaultMode()), null);
         setClick(mode, v -> chooseDefaultMode(mode.findViewWithTag("text")));
@@ -135,22 +137,14 @@ public class ClaudedroidSettingsActivity extends Activity {
             v -> startActivity(new Intent(this, ClaudedroidPcActivity.class)));
     }
 
-    private String modelSummary(ClaudedroidChat chat) {
-        String effort = ClaudedroidModels.getEffort(this);
-        String name = ClaudedroidModels.getChosenName(this);
-        if (name.isEmpty()) name = getString(R.string.claudedroid_model_default);
-        return name + (effort.isEmpty() || !ClaudedroidModels.getEffortLevels(this).contains(effort) ? "" : " · " + effortName(effort));
+    private String modelName() {
+        String name = ClaudedroidModels.getName(ClaudedroidModels.getDefault(this));
+        return name.isEmpty() ? getString(R.string.claudedroid_model_default) : name;
     }
 
-    private String effortName(String level) {
-        switch (level) {
-            case "low": return getString(R.string.claudedroid_effort_low);
-            case "medium": return getString(R.string.claudedroid_effort_medium);
-            case "high": return getString(R.string.claudedroid_effort_high);
-            case "xhigh": return getString(R.string.claudedroid_effort_xhigh);
-            case "max": return getString(R.string.claudedroid_effort_max);
-            default: return level;
-        }
+    private String effortName() {
+        String effort = ClaudedroidModels.getDefaultEffort(this);
+        return ClaudedroidModelSheets.effortName(this, ClaudedroidModels.getEffortLevels(ClaudedroidModels.getDefault(this)).contains(effort) ? effort : "");
     }
 
     private String modeName(String mode) {
@@ -161,45 +155,24 @@ public class ClaudedroidSettingsActivity extends Activity {
         }
     }
 
-    /** The same models and efforts as the chat's model button. */
-    private void chooseModel(TextView status) {
-        ClaudedroidChat chat = ClaudedroidChat.get(this);
-        String current = ClaudedroidModels.getChosen(this);
-        ClaudedroidSheet sheet = new ClaudedroidSheet(this, getString(R.string.claudedroid_claude_model));
-        boolean more = false;
-        for (ClaudedroidModels.Model model : ClaudedroidModels.list()) {
-            if (model.more && !more) {
-                more = true;
-                sheet.note(getString(R.string.claudedroid_model_more));
-            }
-            String name = "default".equals(model.value) && model.description.isEmpty()
-                ? getString(R.string.claudedroid_model_default) : model.name;
-            sheet.option(name, model.description, model.value.equals(current), () -> {
-                ClaudedroidChat.get(this).setModel(model.value);
-                status.setText(modelSummary(chat));
-            });
-        }
-        java.util.List<String> levels = ClaudedroidModels.getEffortLevels(this);
-        if (!levels.isEmpty()) {
-            String effort = ClaudedroidModels.getEffort(this);
-            sheet.note(getString(R.string.claudedroid_effort_title));
-            sheet.option(getString(R.string.claudedroid_effort_auto), getString(R.string.claudedroid_effort_auto_text), effort.isEmpty(), () -> {
-                ClaudedroidChat.get(this).setEffort("");
-                status.setText(modelSummary(chat));
-            });
-            for (String level : levels)
-                sheet.option(effortName(level), null, level.equals(effort), () -> {
-                    ClaudedroidChat.get(this).setEffort(level);
-                    status.setText(modelSummary(chat));
-                });
-        }
-        if (!ClaudedroidModels.isKnown()) {
-            sheet.note(getString(R.string.claudedroid_model_loading));
-            chat.loadModels();
-        } else {
-            sheet.note(getString(R.string.claudedroid_model_note));
-        }
+    /** The model new chats start with. */
+    private void chooseModel(TextView status, TextView effort) {
+        ClaudedroidSheet sheet = ClaudedroidModelSheets.models(this, ClaudedroidModels.getDefault(this), model -> {
+            ClaudedroidChat.setDefaultModel(this, model);
+            status.setText(modelName());
+            effort.setText(effortName()); // not every model has the same ones
+        });
+        if (ClaudedroidModels.isKnown()) sheet.note(getString(R.string.claudedroid_claude_model_note));
+        else ClaudedroidChat.get(this).loadModels();
         sheet.show();
+    }
+
+    private void chooseEffort(TextView status) {
+        String model = ClaudedroidModels.getDefault(this);
+        ClaudedroidModelSheets.efforts(this, ClaudedroidModels.getEffortLevels(model), ClaudedroidModels.getDefaultEffort(this), effort -> {
+            ClaudedroidChat.setDefaultEffort(this, effort);
+            status.setText(effortName());
+        }).note(getString(R.string.claudedroid_claude_effort_note)).show();
     }
 
     private void chooseDefaultMode(TextView status) {
@@ -741,6 +714,7 @@ public class ClaudedroidSettingsActivity extends Activity {
                 mAccountTitle.setText(R.string.claudedroid_settings_logging_out);
                 cache(this).edit().remove(CACHE_ACCOUNT).apply();
                 ClaudedroidLogin.logout(this, () -> {
+                    ClaudedroidPlan.forget(this);
                     ClaudedroidChat.restart();
                     refreshAccount();
                 });

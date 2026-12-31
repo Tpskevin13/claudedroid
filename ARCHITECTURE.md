@@ -51,12 +51,15 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | `Chats` | The chats kept in files: the open one in `~/.claudedroid/chat.json`, earlier and archived ones in `~/.claudedroid/history` |
 | `ChatItems` | How the messages of a chat are written in its file, and read back |
 | `Todos` | Claude's task list in a chat |
-| `Models` | The models, effort levels and commands Claude Code offers |
+| `Models`, `ModelSheets` | The models, effort levels and commands Claude Code offers, and the panels to choose one. Each chat keeps its own; the ones in Settings are for the new chats |
+| `Agents`, `AgentsPanel` | The agents that work for a chat (the `task_…` messages of Claude Code, also the team of an Ultracode workflow), and the panel that shows them |
+| `Improve` | "Improve my message": the smallest model writes it again, apart from the chat and without tools |
+| `Plan` | How much of the plan's 5-hour and weekly limits is used, as Claude Code tells it with each answer |
 | `ChatActivity` | The chat's screen. Its parts are the next five, which share `ChatPart` |
 | `ChatMessages` | The messages, the permission and question cards, and the menu of each message |
 | `ChatMenu` | The side menu: projects, files, and every chat with its search, also by project and by date |
 | `ChatPanel` | The session panel: folder, Git, instructions, MCP servers, links and phone control |
-| `ChatStatus` | What is above the message box: tasks, queued messages, context, plan limits and background commands |
+| `ChatStatus` | What is above the message box: tasks, queued messages, context, plan limits, agents and background commands |
 | `ChatAttachments`, `ChatCommands` | What goes with the message or into its box: pictures and files, saved messages and slash commands |
 | `ChatShare` | What another app shares, with what to do with it: summarize, translate, explain or save |
 | `ChatExport` | A chat as a Markdown document |
@@ -85,7 +88,7 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | `Issues`, `IssuesActivity` | Pull requests and issues of the project's repository, through `gh` |
 | `WebActivity` | The pages and local servers Claude makes, inside the app. Also the preview of files |
 | `Pdf`, `Csv` | In that preview: the pages of a PDF, and a table saved as text (`.csv`, `.tsv`) |
-| `Rules` | Safe mode: what Claude may never do in a project, as `deny` rules for Claude Code (`--settings`) |
+| `Rules` | Safe mode: what Claude may never do in a project, as `deny` rules for Claude Code (`--settings`, where Ultracode goes too) |
 | `Storage` | The "Claudedroid" folder in the phone's shared storage |
 | `GitHub` | GitHub login for `git` and `gh` |
 
@@ -134,7 +137,7 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | --- | --- |
 | `SettingsActivity` | The settings screen |
 | `Theme`, `Style` | The eight themes, also in the terminal and Claude Code, and the user's own colors (`~/.claudedroid/style.json`) |
-| `Locale` | The language: English, Spanish or simplified Chinese. Its comment says what to touch to add one |
+| `Locale` | The language: English, Spanish, Portuguese or simplified Chinese. Its comment says what to touch to add one |
 | `Usage`, `UsageActivity`, `UsageChart` | Tokens and cost by day and by project, kept in `~/.claudedroid/usage.json`, and the daily limit |
 | `Limits` | How much RAM and CPU Claude Code may use |
 | `Security`, `LockActivity` | Lock with the phone's fingerprint or PIN, and privacy options |
@@ -171,7 +174,7 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | `app/src/main/assets/install-claude.sh` | Installs Claude Code with [claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android). Its log is `~/.claudedroid/install.log`. To use a newer one, change the commit here and `INSTALLER_VERSION` in `ClaudedroidInstaller`: the app offers it to those who have an older one |
 | `app/src/main/assets/video/` | The skill that teaches Claude to make videos, and its program `video.py`, which makes them from a JSON file |
 | `app/src/main/assets/claudedroid.sh` | Opens Claude Code in every terminal session |
-| `app/src/main/res/values*/claudedroid_strings.xml` | The app's texts in English, Spanish (`values-es`) and Chinese (`values-zh`). `ClaudedroidLocaleTest` checks that none is missing, and `ClaudedroidScreensTest` opens the screens in each language and in each theme |
+| `app/src/main/res/values*/claudedroid_strings.xml` | The app's texts in English, Spanish (`values-es`), Portuguese (`values-pt`) and Chinese (`values-zh`). `ClaudedroidLocaleTest` checks that none is missing, and `ClaudedroidScreensTest` opens the screens in each language and in each theme |
 | `app/src/main/res/values/claudedroid_styles.xml` | The themes |
 | `termux-shared/src/main/java/com/termux/shared/termux/shell/ClaudedroidProot.java` | Puts every session inside proot, without `ANDROID_ROOT` (Claude Code crashes with it) |
 | `scripts/make_icons.py` | Makes the PNGs of the icon |

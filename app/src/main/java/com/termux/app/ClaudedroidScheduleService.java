@@ -112,16 +112,7 @@ public final class ClaudedroidScheduleService extends Service {
             command.addAll(ClaudedroidRules.claudeArguments(this, project.id));
             command.add("--permission-mode");
             command.add(ClaudedroidChat.getDefaultMode(this));
-            String model = ClaudedroidModels.getChosen(this);
-            if (!"default".equals(model)) {
-                command.add("--model");
-                command.add(model);
-            }
-            String effort = ClaudedroidModels.getEffort(this);
-            if (!effort.isEmpty() && ClaudedroidModels.getEffortLevels(this).contains(effort)) {
-                command.add("--effort");
-                command.add(effort);
-            }
+            command.addAll(ClaudedroidModels.claudeArguments(ClaudedroidModels.getDefault(this), ClaudedroidModels.getDefaultEffort(this)));
             command.add(prompt.startsWith("-") ? " " + prompt : prompt);
             File directory = project.getDirectory();
             //noinspection ResultOfMethodCallIgnored

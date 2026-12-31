@@ -291,13 +291,23 @@
     <string name="claudedroid_offline_message">Se cortó internet en medio de tu respuesta y ya volvió. Fijate qué quedó hecho y seguí desde ahí.</string>
     <string name="claudedroid_model_more">Más modelos</string>
     <string name="claudedroid_model_loading">Pidiéndole a Claude Code la lista completa de modelos…</string>
-    <string name="claudedroid_model_note">Cambia al instante, también en medio de un chat.</string>
+    <string name="claudedroid_model_note">Solo para este chat. Cambia al instante, también a la mitad.</string>
+    <string name="claudedroid_model_for_new">Usar %1$s también en los chats nuevos</string>
+    <string name="claudedroid_improve">Mejorar mi mensaje</string>
+    <string name="claudedroid_improve_title">Tu mensaje, mejorado</string>
+    <string name="claudedroid_improve_working">Mejorando tu mensaje…</string>
+    <string name="claudedroid_improve_use">Usar este</string>
+    <string name="claudedroid_improve_keep">Dejar el mío</string>
+    <string name="claudedroid_improve_same">Tu mensaje ya está claro.</string>
+    <string name="claudedroid_improve_failed">No se pudo mejorar. Tu mensaje quedó como estaba.</string>
     <!-- v1.2 -->
     <string name="claudedroid_attach_file">Adjuntar un archivo</string>
     <string name="claudedroid_attach_file_text">PDF, texto, código… Claude lo lee</string>
     <string name="claudedroid_attach_file_failed">No se pudo adjuntar ese archivo: puede pesar más de 30 MB, o ser un video que no entra.</string>
     <string name="claudedroid_effort_title">Esfuerzo (cuánto piensa Claude)</string>
+    <string name="claudedroid_effort_note">Solo para este chat. Si Claude está trabajando, cambia cuando termine.</string>
     <string name="claudedroid_effort_auto">Automático</string>
+    <string name="claudedroid_effort_auto_short">Auto</string>
     <string name="claudedroid_effort_auto_text">El predeterminado del modelo</string>
     <string name="claudedroid_effort_low">Bajo</string>
     <string name="claudedroid_effort_medium">Medio</string>
@@ -307,6 +317,9 @@
     <string name="claudedroid_effort_low_text">Más rápido y usa menos tokens</string>
     <string name="claudedroid_effort_high_text">Piensa más para tareas difíciles</string>
     <string name="claudedroid_effort_max_text">Lo que más piensa; más lento y usa más tokens</string>
+    <string name="claudedroid_effort_button">Esfuerzo: %1$s</string>
+    <string name="claudedroid_ultracode">Ultracode</string>
+    <string name="claudedroid_ultracode_text">En las tareas grandes, Claude planea el trabajo y lo reparte entre varios agentes a la vez. Mucho más completo, y gasta tu plan mucho más rápido.</string>
     <string name="claudedroid_commands_title">Comandos rápidos</string>
     <string name="claudedroid_commands_search">Buscar comandos</string>
     <string name="claudedroid_commands_save">Guardar el texto de la caja</string>
@@ -519,9 +532,11 @@
     <string name="claudedroid_tutorial_attach">Adjuntar</string>
     <string name="claudedroid_tutorial_attach_text">Mandá una foto de la cámara o la galería, o cualquier archivo (PDF, código, texto). Acá también están los comandos rápidos.</string>
     <string name="claudedroid_tutorial_mode">Modo</string>
-    <string name="claudedroid_tutorial_mode_text">Preguntar: Claude te pide permiso antes de editar archivos o ejecutar comandos. Aceptar ediciones: edita sin preguntar. Planificar: solo planea y te muestra el plan para aprobarlo.</string>
-    <string name="claudedroid_tutorial_model">Modelo y esfuerzo</string>
-    <string name="claudedroid_tutorial_model_text">Opus es el más capaz y Haiku el más rápido. Más esfuerzo hace que piense más en los problemas difíciles.</string>
+    <string name="claudedroid_tutorial_mode_text">Preguntar: Claude te pide permiso antes de editar archivos o ejecutar comandos. Editar solo: edita sin preguntar. Planear: solo planea y te muestra el plan para aprobarlo.</string>
+    <string name="claudedroid_tutorial_model">Modelo</string>
+    <string name="claudedroid_tutorial_model_text">Opus es el más capaz y Haiku el más rápido. Cada chat tiene el suyo.</string>
+    <string name="claudedroid_tutorial_effort">Esfuerzo</string>
+    <string name="claudedroid_tutorial_effort_text">Más esfuerzo hace que Claude piense más en los problemas difíciles. Acá también está Ultracode: varios agentes a la vez para las tareas grandes.</string>
     <string name="claudedroid_tutorial_mic">Hablar</string>
     <string name="claudedroid_tutorial_mic_text">Dictá en vez de escribir. En Configuración también podés hacer que lea cada respuesta en voz alta.</string>
     <string name="claudedroid_tutorial_menu">Menú</string>
@@ -547,7 +562,7 @@
     <string name="claudedroid_idea_project_next">¿Qué podría mejorar de este proyecto?</string>
     <string name="claudedroid_news_title">Novedades de Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Entendido</string>
-    <string name="claudedroid_news_text">- **Videos:** contá qué video querés, sumá clips y fotos, y tu celular lo hace: títulos, música, narración y nueve estilos. Tocá **+** en el chat.\n- **Reproductor de videos, audios y fotos**, en el chat y en los archivos: velocidad, cuadro al chat, ventana flotante y más.\n- **Edición rápida sin Claude**, sin gastar tokens: recortar, vertical, más liviano, GIF, solo el audio, velocidad y FPS.\n- **Claude puede ver tus videos** y narrar con la voz que elijas, con subtítulos palabra por palabra.\n- **Permitir todo, siempre:** en Configuración → Seguridad, para que Claude no pregunte más. Las preguntas y los planes te siguen esperando.\n- **Menos cortes:** la conexión se mantiene mientras Claude trabaja, y si se corta internet o Android lo cierra, sigue solo.</string>
+    <string name="claudedroid_news_text">- **Modelo y esfuerzo separados, y de cada chat:** dos botones debajo de la caja; cada chat se queda con los suyos.\n- **Ultracode**, en el botón de esfuerzo: en las tareas grandes, Claude planea el trabajo y lo reparte entre varios agentes a la vez. Mucho más completo, y gasta tu plan mucho más rápido.\n- **Panel de agentes:** quién trabaja, en qué, y qué respondió cada uno. Los podés detener.\n- **Los límites de tu plan a la vista:** el de 5 horas y el semanal arriba del chat, con un aviso al 80% y al 95%.\n- **Mejorar mi mensaje:** las chispas al lado de lo que escribís dejan tu pedido más claro antes de mandarlo.\n- **Manos libres ya funciona:** hablás, Claude contesta en voz alta y vuelve a escuchar. Antes no arrancaba.\n- **La app también en portugués**, y muchos arreglos.</string>
     <string name="claudedroid_message_read">Leer en voz alta</string>
     <string name="claudedroid_message_stop_reading">Dejar de leer</string>
     <string name="claudedroid_talkback_you">Vos</string>
@@ -736,7 +751,10 @@
     <string name="claudedroid_limits_none_text">Claude Code usa lo que necesite.</string>
     <string name="claudedroid_limits_note">Se aplica desde el próximo mensaje (o el próximo Remote Control).</string>
     <!-- v2.4: ajustes de Claude y perfil (Configuración > Cuenta) -->
-    <string name="claudedroid_claude_model">Modelo y esfuerzo</string>
+    <string name="claudedroid_claude_model">Modelo de los chats nuevos</string>
+    <string name="claudedroid_claude_model_note">El botón de modelo de un chat lo cambia para ese chat.</string>
+    <string name="claudedroid_claude_effort">Esfuerzo de los chats nuevos</string>
+    <string name="claudedroid_claude_effort_note">El botón de esfuerzo de un chat lo cambia para ese chat. Ahí se prende Ultracode.</string>
     <string name="claudedroid_claude_mode">Modo de los chats nuevos</string>
     <string name="claudedroid_claude_mode_note">El botón de modo del chat lo sigue cambiando para un chat.</string>
     <string name="claudedroid_claude_settings">Ajustes de Claude Code</string>
@@ -834,6 +852,9 @@
     <string name="claudedroid_limit_reached">%1$s alcanzado</string>
     <string name="claudedroid_limit_near">%1$s: %2$d%% usado</string>
     <string name="claudedroid_limit_resets">se reinicia %1$s</string>
+    <string name="claudedroid_plan_hours">5 h %1$d%%</string>
+    <string name="claudedroid_plan_week">semana %1$d%%</string>
+    <string name="claudedroid_plan_title">Te queda poco del plan</string>
     <string name="claudedroid_todos_title">Tareas %1$d/%2$d</string>
     <string name="claudedroid_usage_title">Uso</string>
     <string name="claudedroid_usage_loading">Preguntando a Claude Code…</string>
@@ -866,10 +887,18 @@
     <string name="claudedroid_chat_busy">Esperá a que Claude termine (o detenelo).</string>
     <string name="claudedroid_tasks_title">En segundo plano</string>
     <string name="claudedroid_tasks_shell">Comando</string>
-    <string name="claudedroid_tasks_agent">Agente</string>
     <string name="claudedroid_tasks_output">Ver la salida</string>
     <string name="claudedroid_tasks_no_output">Todavía no escribió nada.</string>
     <string name="claudedroid_tasks_stop">Detener</string>
+    <string name="claudedroid_team_title">Agentes</string>
+    <string name="claudedroid_team_chip">Agentes %1$d/%2$d</string>
+    <string name="claudedroid_team_count">%1$d de %2$d listos</string>
+    <string name="claudedroid_team_tokens">%1$s tokens</string>
+    <string name="claudedroid_team_waiting">Espera su turno</string>
+    <string name="claudedroid_team_task">Lo que le pidieron:</string>
+    <string name="claudedroid_team_result">Lo que respondió:</string>
+    <string name="claudedroid_team_none">No hay agentes trabajando.</string>
+    <string name="claudedroid_team_stop">¿Detener «%1$s»? Lo que ya hizo queda, y Claude sigue sin el resto.</string>
     <string name="claudedroid_tasks_cut">Claude Code se cerró, y con él los comandos que tenía en segundo plano. Mandá un mensaje para seguir.</string>
     <string name="claudedroid_tasks_end">Hay comandos de Claude que siguen corriendo. Si seguís, se detienen.</string>
     <string name="claudedroid_tasks_end_continue">Detenerlos y seguir</string>
@@ -1084,7 +1113,10 @@
     <string name="claudedroid_rewind_failed">No se pudieron restaurar los archivos</string>
     <string name="claudedroid_thinking">Pensamiento</string>
     <string name="claudedroid_chat_allow_always">Permitir siempre</string>
-    <string name="claudedroid_agent_tools">%1$d herramientas</string>
+    <plurals name="claudedroid_agent_tools">
+        <item quantity="one">%d herramienta</item>
+        <item quantity="other">%d herramientas</item>
+    </plurals>
     <string name="claudedroid_preview_title">Ver la web</string>
     <string name="claudedroid_preview_text">La página que hace Claude, dentro de la app</string>
     <string name="claudedroid_preview_server">Servidor en el puerto %1$d</string>

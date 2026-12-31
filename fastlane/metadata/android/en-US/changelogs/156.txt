@@ -1,0 +1,7 @@
+- Model and effort in two buttons, and each chat keeps its own.
+- Ultracode: for big tasks, Claude shares the work among several agents. It uses your plan much faster.
+- Agents panel: what each one does and answered, and a button to stop them.
+- Your plan's 5-hour and weekly limits in sight, with a warning at 80% and 95%.
+- Improve my message: makes what you wrote clearer before you send it.
+- Hands-free works: it did not start.
+- The app also in Portuguese, and many fixes.

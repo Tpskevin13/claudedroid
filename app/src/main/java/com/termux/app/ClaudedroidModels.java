@@ -62,13 +62,13 @@ final class ClaudedroidModels {
     private static final String[][] FALLBACK_MODELS = {
         {"default", "Default"}, {"opus", "Opus"}, {"sonnet", "Sonnet"}, {"haiku", "Haiku"}};
 
-    /** The chosen model ("default", "opus", "claude-opus-5"...), the same for every project. */
-    static String getChosen(Context context) {
+    /** The model new chats start with ("default", "opus", "claude-opus-5"...). */
+    static String getDefault(Context context) {
         String model = prefs(context).getString(KEY_MODEL, "");
         return model.isEmpty() ? "default" : model;
     }
 
-    static void setChosen(Context context, String model) {
+    static void setDefault(Context context, String model) {
         prefs(context).edit().putString(KEY_MODEL, model).apply();
     }
 
@@ -125,9 +125,8 @@ final class ClaudedroidModels {
         return getModelsFile().length() > 0;
     }
 
-    /** The chosen model's name ("Opus 5.5"); "Default" shows the model it stands for. */
-    static String getChosenName(Context context) {
-        String chosen = getChosen(context);
+    /** A model's name ("Opus 5.5"); "Default" shows the model it stands for. */
+    static String getName(String chosen) {
         for (Model model : list())
             if (model.value.equals(chosen)) {
                 if (!"default".equals(chosen)) return model.name;
@@ -138,16 +137,15 @@ final class ClaudedroidModels {
         return chosen.isEmpty() ? chosen : Character.toUpperCase(chosen.charAt(0)) + chosen.substring(1);
     }
 
-    /** The chosen effort ("low"... "max"), or "" for the model's default. */
-    static String getEffort(Context context) {
+    /** The effort new chats start with ("low"... "max"), or "" for the model's own. */
+    static String getDefaultEffort(Context context) {
         return prefs(context).getString(KEY_EFFORT, "");
     }
 
-    /** The effort levels of the chosen model, as Claude Code lists them (empty: it has none). */
-    static List<String> getEffortLevels(Context context) {
+    /** The effort levels of a model, as Claude Code lists them (empty: it has none). */
+    static List<String> getEffortLevels(String chosen) {
         List<String> levels = new ArrayList<>();
         JSONArray array = modelList();
-        String chosen = getChosen(context);
         for (int i = 0; i < array.length(); i++) {
             JSONObject model = array.optJSONObject(i);
             if (model == null || !chosen.equals(model.optString("value")) || !model.optBoolean("supportsEffort")) continue;
@@ -157,8 +155,21 @@ final class ClaudedroidModels {
         return levels;
     }
 
-    static void setEffort(Context context, String effort) {
+    static void setDefaultEffort(Context context, String effort) {
         prefs(context).edit().putString(KEY_EFFORT, effort).apply();
+    }
+
+    /** Whether a model can work with Ultracode: the ones with the "xhigh" effort, as Claude Code decides it. */
+    static boolean hasUltracode(String model) {
+        return getEffortLevels(model).contains("xhigh");
+    }
+
+    /** For "claude": a model, and an effort if that model has it. */
+    static List<String> claudeArguments(String model, String effort) {
+        List<String> arguments = new ArrayList<>();
+        if (!"default".equals(model)) java.util.Collections.addAll(arguments, "--model", model);
+        if (!effort.isEmpty() && getEffortLevels(model).contains(effort)) java.util.Collections.addAll(arguments, "--effort", effort);
+        return arguments;
     }
 
     private static File getCommandsFile() {

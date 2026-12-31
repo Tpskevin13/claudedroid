@@ -240,6 +240,9 @@ final class ClaudedroidChat {
     private OutputStream mStdin;
     private String mSessionId;
     private int mMode;
+    /** Each chat has its own; a new one starts with those of Settings > Claude. */
+    private String mModel = "default", mEffort = "";
+    private boolean mUltracode;
     private boolean mBusy;
     private boolean mInterrupted;
     /** Assistant item receiving streamed text, or null. It joins the chat with its first words. */
@@ -293,8 +296,7 @@ final class ClaudedroidChat {
     private final ClaudedroidTodos mTodos = new ClaudedroidTodos();
     /** Background commands and agents, by task id. */
     private final Map<String, Task> mTasks = new java.util.LinkedHashMap<>();
-    /** The plan's last rate limit information (rate_limit_event), or null. */
-    @Nullable private JSONObject mRateLimit;
+    private final ClaudedroidAgents mAgents = new ClaudedroidAgents();
     /** Context window used, 0-100, or -1 while unknown. */
     private int mContextPercent = -1;
     /** Messages whose echo already gave their uuid. */
@@ -317,7 +319,7 @@ final class ClaudedroidChat {
         ClaudedroidChat chat = new ClaudedroidChat();
         chat.mContext = app;
         chat.mProject = project;
-        chat.mMode = chat.defaultModeIndex();
+        chat.useDefaults();
         return chat;
     }
 
@@ -629,7 +631,7 @@ final class ClaudedroidChat {
         mPinned = false;
         mShortcut = null;
         mForkAt = null;
-        mMode = defaultModeIndex();
+        useDefaults();
         resetStatus();
     }
 
@@ -726,9 +728,30 @@ final class ClaudedroidChat {
         mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_DEFAULT_MODE, mode).apply();
     }
 
-    private int defaultModeIndex() {
-        return java.util.Arrays.asList(MODES).indexOf(getDefaultMode());
+    /** What a new chat starts with. */
+    private void useDefaults() {
+        mMode = java.util.Arrays.asList(MODES).indexOf(getDefaultMode());
+        mModel = ClaudedroidModels.getDefault(mContext);
+        mEffort = ClaudedroidModels.getDefaultEffort(mContext);
+        mUltracode = false;
     }
+
+    /** Settings > Claude: the model of the new chats. The open one is new while it is empty, unless it has its own. */
+    static void setDefaultModel(Context context, String model) {
+        ClaudedroidChat chat = get(context);
+        boolean follows = chat.mItems.isEmpty() && chat.mModel.equals(ClaudedroidModels.getDefault(context));
+        ClaudedroidModels.setDefault(context, model);
+        if (follows) chat.setModel(model);
+    }
+
+    /** The same with their effort. */
+    static void setDefaultEffort(Context context, String effort) {
+        ClaudedroidChat chat = get(context);
+        boolean follows = chat.mItems.isEmpty() && chat.mEffort.equals(ClaudedroidModels.getDefaultEffort(context));
+        ClaudedroidModels.setDefaultEffort(context, effort);
+        if (follows) chat.setEffort(effort);
+    }
+
     String getMode() { return MODES[mMode]; }
 
     /**
@@ -739,31 +762,66 @@ final class ClaudedroidChat {
         if (ClaudedroidInstaller.isInstalled() && mProcess == null && !mBusy && (!ClaudedroidModels.isKnown() || !ClaudedroidModels.hasCommands())) startProcess();
     }
 
+    String getModel() { return mModel; }
+
+    /** The effort levels its model has. */
+    List<String> getEffortLevels() { return ClaudedroidModels.getEffortLevels(mModel); }
+
+    /** "" for the model's own, also when it does not have the one that was chosen. */
+    String getEffort() { return getEffortLevels().contains(mEffort) ? mEffort : ""; }
+
+    boolean hasUltracode() { return ClaudedroidModels.hasUltracode(mModel); }
+
+    /** Whether Claude plans every big task of this chat as a workflow of several agents. */
+    boolean isUltracode() { return mUltracode && hasUltracode(); }
+
+    /** Whether new chats start with another model or effort. */
+    boolean isOwnModel() {
+        return !mModel.equals(ClaudedroidModels.getDefault(mContext)) || !mEffort.equals(ClaudedroidModels.getDefaultEffort(mContext));
+    }
+
+    /** From now on new chats start as this one. */
+    void useModelInNewChats() {
+        ClaudedroidModels.setDefault(mContext, mModel);
+        ClaudedroidModels.setDefaultEffort(mContext, mEffort);
+    }
+
     /** Changes the effort: Claude Code starts again with it (the conversation continues). */
     void setEffort(String effort) {
-        if (effort.equals(ClaudedroidModels.getEffort(mContext))) return;
-        ClaudedroidModels.setEffort(mContext, effort);
-        restart();
+        if (effort.equals(mEffort)) return;
+        mEffort = effort;
+        restartThis();
+        save();
+        settingsChanged();
+    }
+
+    void setUltracode(boolean on) {
+        if (on == mUltracode) return;
+        mUltracode = on;
+        restartThis();
+        save();
         settingsChanged();
     }
 
     /**
-     * Changes the model. While Claude Code runs it is changed right away (set_model); "default"
-     * has no name to send, so Claude Code starts again with the next message instead.
+     * Changes the model. While Claude Code runs it is changed right away (set_model). It also starts
+     * again, once it ends its answer, for "default", that has no name to send, and when the new model
+     * brings another effort or Ultracode, which it only takes at its start.
      */
     void setModel(String model) {
-        if (model.equals(ClaudedroidModels.getChosen(mContext))) return;
-        ClaudedroidModels.setChosen(mContext, model);
+        if (model.equals(mModel)) return;
+        String effort = getEffort();
+        boolean ultracode = isUltracode();
+        mModel = model;
+        save();
         settingsChanged();
-        for (ClaudedroidChat chat : sApart) if (chat != this) chat.restartThis(); // they end their answer with the one they had
         if (mProcess == null) return;
         if (!"default".equals(model)) {
             try {
                 sendControlRequest(new JSONObject().put("model", model), "set_model");
             } catch (JSONException ignored) {}
-        } else {
-            restartThis();
         }
+        if ("default".equals(model) || !effort.equals(getEffort()) || ultracode != isUltracode()) restartThis();
     }
 
     /** The chat screen while it is visible, or null: then replies and permission requests are notified. */
@@ -865,7 +923,7 @@ final class ClaudedroidChat {
     }
 
     List<Task> getTasks() { return new ArrayList<>(mTasks.values()); }
-    @Nullable JSONObject getRateLimit() { return mRateLimit; }
+    ClaudedroidAgents getAgents() { return mAgents; }
     int getContextPercent() { return mContextPercent; }
 
     /** Hides the finished task list. */
@@ -908,6 +966,7 @@ final class ClaudedroidChat {
     private void resetStatus() {
         mTodos.clear();
         mTasks.clear();
+        mAgents.clear();
         mQueue.clear();
         mBackgrounded.clear();
         mContextPercent = -1;
@@ -957,6 +1016,7 @@ final class ClaudedroidChat {
             sendControlRequest(new JSONObject().put("task_id", taskId), "stop_task", (response, error) -> {
                 if (error == null) {
                     mTasks.remove(taskId);
+                    mAgents.stopped(taskId);
                     tasksChanged();
                 }
             });
@@ -1042,6 +1102,7 @@ final class ClaudedroidChat {
         addItem(item);
         mInterrupted = false;
         mApiError = null;
+        if (!mAgents.isWorking()) mAgents.clear(); // the ones of the last answer
         setBusy(true);
         deliver(item);
         save(); // Android may close the app before the answer ends
@@ -1202,6 +1263,7 @@ final class ClaudedroidChat {
             item.progress = null;
             notifyChanged(item);
         }
+        mAgents.keepOnly(mTasks.keySet());
         // With something in the background, what still waits is an agent's: it can be answered later.
         if (!hasTasks()) denyPending();
     }
@@ -1460,16 +1522,7 @@ final class ClaudedroidChat {
         command.add("stdio");
         command.add("--permission-mode");
         command.add(MODES[mMode]);
-        String model = ClaudedroidModels.getChosen(mContext);
-        if (!"default".equals(model)) {
-            command.add("--model");
-            command.add(model);
-        }
-        String effort = ClaudedroidModels.getEffort(mContext);
-        if (!effort.isEmpty() && ClaudedroidModels.getEffortLevels(mContext).contains(effort)) {
-            command.add("--effort");
-            command.add(effort);
-        }
+        command.addAll(ClaudedroidModels.claudeArguments(mModel, mEffort));
         // Attached files are kept there: Claude reads them without asking.
         command.add("--add-dir");
         command.add(ClaudedroidProot.toVirtualPath(ClaudedroidImages.getAttachmentsDirectory().getAbsolutePath()));
@@ -1478,7 +1531,7 @@ final class ClaudedroidChat {
             command.add("--add-dir");
             command.add(ClaudedroidProot.toVirtualPath(ClaudedroidImages.getPrivateDirectory().getAbsolutePath()));
         }
-        command.addAll(ClaudedroidRules.claudeArguments(mContext, mProject.id)); // what it may never do in this project
+        command.addAll(ClaudedroidRules.claudeArguments(mContext, mProject.id, isUltracode())); // and what it may never do in this project
         // Chat panel: the phone's tools (an MCP server inside the app) and the user's MCP servers.
         command.addAll(ClaudedroidMcp.claudeArguments(mContext, id));
         command.addAll(sessionArguments());
@@ -1528,6 +1581,7 @@ final class ClaudedroidChat {
             });
         }
         failReplies();
+        mAgents.keepOnly(Collections.emptySet());
         if (hasTasks()) {
             mTasks.clear();
             tasksChanged();
@@ -1708,8 +1762,12 @@ final class ClaudedroidChat {
                 handleSystem(message);
                 break;
             case "rate_limit_event":
-                mRateLimit = message.optJSONObject("rate_limit_info");
+                for (String warning : ClaudedroidPlan.read(mContext, message.optJSONObject("rate_limit_info"))) {
+                    addItem(new Item(Type.NOTICE, warning));
+                    if (mListener == null) ClaudedroidNotifications.notifyPlan(mContext, warning);
+                }
                 statusChanged();
+                if (this != sInstance) sInstance.statusChanged(); // the limits are the same for all of them
                 break;
             case "stream_event":
                 handleStreamEvent(message);
@@ -1803,6 +1861,7 @@ final class ClaudedroidChat {
     /** "system" messages: the start, and the tasks that run in the background or as subagents. */
     private void handleSystem(JSONObject message) {
         String taskId = message.optString("task_id");
+        if (mAgents.handle(message)) statusChanged();
         switch (message.optString("subtype")) {
             case "init": {
                 String session = message.optString("session_id");
@@ -1860,8 +1919,8 @@ final class ClaudedroidChat {
                 String summary = message.optString("summary");
                 if (summary.isEmpty()) summary = message.optString("last_tool_name", message.optString("description"));
                 int tools = usage == null ? 0 : usage.optInt("tool_uses");
-                agent.progress = summary + (tools > 0 ? " · " + ClaudedroidLocale.getString(mContext,
-                    com.termux.R.string.claudedroid_agent_tools, tools) : "");
+                agent.progress = summary + (tools > 0 ? " · " + ClaudedroidLocale.wrap(mContext).getResources().getQuantityString(
+                    com.termux.R.plurals.claudedroid_agent_tools, tools, tools) : "");
                 notifyChanged(agent);
                 break;
             }
@@ -2496,6 +2555,9 @@ final class ClaudedroidChat {
         return chat
             .put("session_id", mSessionId == null ? "" : mSessionId)
             .put("mode", mMode)
+            .put("model", mModel)
+            .put("effort", mEffort)
+            .put("ultracode", mUltracode)
             .put("title", mTitle != null ? mTitle : title())
             .put("renamed", mTitle != null)
             .put("cost", mChatCost)
@@ -2544,6 +2606,9 @@ final class ClaudedroidChat {
             String sessionId = chat.optString("session_id");
             mSessionId = sessionId.isEmpty() ? null : sessionId;
             mMode = Math.max(0, Math.min(MODES.length - 1, chat.optInt("mode")));
+            mModel = chat.optString("model", mModel); // one from before 4.1 has the same as the new ones
+            mEffort = chat.optString("effort", mEffort);
+            mUltracode = chat.optBoolean("ultracode");
             mChatCost = chat.optDouble("cost", 0);
             mChatTokens = chat.optLong("tokens");
             mDate = chat.optLong("date");
@@ -2792,6 +2857,9 @@ final class ClaudedroidChat {
                 .put("fork_at", fork == null || items.isEmpty() ? null : fork)
                 .put("started_over", fork == null && !items.isEmpty())
                 .put("mode", mMode)
+                .put("model", mModel)
+                .put("effort", mEffort)
+                .put("ultracode", mUltracode)
                 .put("title", title.startsWith(copy) ? title : copy + title)
                 .put("renamed", true)
                 .put("date", System.currentTimeMillis())

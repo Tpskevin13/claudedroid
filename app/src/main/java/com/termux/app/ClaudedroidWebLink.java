@@ -388,7 +388,7 @@ final class ClaudedroidWebLink {
                     return onMain(() -> ClaudedroidWebState.state(context, ClaudedroidChat.get(context), since).toString());
                 }
                 case "/api/options":
-                    return onMain(() -> ClaudedroidWebState.options(context).toString());
+                    return onMain(() -> ClaudedroidWebState.options(ClaudedroidChat.get(context)).toString());
                 case "/api/tool": {
                     long id = number(query.get("id"), -1);
                     return onMain(() -> {
@@ -446,8 +446,9 @@ final class ClaudedroidWebLink {
                     }
                     if (request.has("effort")) {
                         String effort = request.optString("effort");
-                        if (effort.isEmpty() || ClaudedroidModels.getEffortLevels(context).contains(effort)) chat.setEffort(effort);
+                        if (effort.isEmpty() || chat.getEffortLevels().contains(effort)) chat.setEffort(effort);
                     }
+                    if (request.has("ultracode") && chat.hasUltracode()) chat.setUltracode(request.optBoolean("ultracode"));
                     return "{\"ok\":true}";
                 });
             case "/api/open":

@@ -129,7 +129,7 @@ public class ClaudedroidScreensTest {
     }
 
     /** The chat, and the sheets and dialogs that v3.7 adds. */
-    private void chat() {
+    private void chat() throws Exception {
         ClaudedroidTutorial.setDone(mContext, true);
         mContext.getSharedPreferences("claudedroid_news", Context.MODE_PRIVATE).edit().putInt("seen_version", 1).apply(); // just updated
         ActivityController<ClaudedroidChatActivity> screen = open(ClaudedroidChatActivity.class, null, null);
@@ -143,6 +143,7 @@ public class ClaudedroidScreensTest {
         lookAtDialog("tasks");
         ClaudedroidSkills.show((ClaudedroidChatActivity) activity, ClaudedroidProjects.general(mContext));
         lookAtDialog("skills");
+        agents(activity);
         for (String trigger : ClaudedroidTriggers.ALL) {
             ClaudedroidSchedule.Entry entry = new ClaudedroidSchedule.Entry();
             entry.prompt = "Summary";
@@ -154,6 +155,56 @@ public class ClaudedroidScreensTest {
             lookAtDialog("a task by " + trigger);
         }
         close(screen);
+    }
+
+    /** v4.1: the two buttons of the message box, and the panel with a workflow at work and an agent that failed. */
+    private void agents(Activity activity) throws Exception {
+        ClaudedroidModels.save(new org.json.JSONArray("[{value:default,displayName:Default,description:'Opus 5.6 · Best',supportsEffort:true,supportedEffortLevels:[low,medium,high,xhigh,max]}]"));
+        ClaudedroidChat chat = ClaudedroidChat.get(mContext);
+        chat.setUltracode(true);
+        for (String message : new String[]{
+            "{subtype:task_started,task_id:a,task_type:local_agent,description:'Look for bugs'}", "{subtype:task_notification,task_id:a,status:failed}",
+            "{subtype:task_started,task_id:w,task_type:local_workflow,description:'Review'}",
+            "{subtype:task_progress,task_id:w,usage:{total_tokens:9000,tool_uses:3,duration_ms:9000},workflow_progress:["
+                + "{type:workflow_agent,index:1,label:bugs,phaseTitle:Find,state:done,startedAt:1,durationMs:5000,tokens:9000,toolCalls:3,resultPreview:'None'},"
+                + "{type:workflow_agent,index:2,label:texts,phaseTitle:Find,state:progress,startedAt:1,lastToolName:Read},"
+                + "{type:workflow_agent,index:3,label:check,phaseTitle:Check,state:start}]}"})
+            chat.getAgents().handle(new org.json.JSONObject(message));
+        ReflectionHelpers.callInstanceMethod(activity, "updateModel");
+        look(activity.getWindow().getDecorView(), "chat with Ultracode");
+        for (int button : new int[]{R.id.claudedroid_chat_model, R.id.claudedroid_chat_effort}) {
+            activity.findViewById(button).performClick();
+            lookAtDialog("model or effort");
+        }
+        // The bar of Ultracode is turned off and on, and the panel stays open, of the same size.
+        activity.findViewById(R.id.claudedroid_chat_effort).performClick();
+        Dialog dialog = ShadowDialog.getLatestDialog();
+        ClaudedroidUltracodeBar bar = bar((ViewGroup) dialog.getWindow().getDecorView());
+        for (boolean on : new boolean[]{false, true}) {
+            int height = bar.getHeight();
+            bar.performClick();
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
+            assertTrue(dialog.isShowing());
+            assertEquals(on, bar.isOn());
+            assertEquals(on, chat.isUltracode());
+            look(dialog.getWindow().getDecorView(), "effort, Ultracode " + on);
+            if (height > 0) assertEquals(height, bar.getHeight());
+        }
+        dialog.dismiss();
+        ClaudedroidAgentsPanel.show(activity, chat);
+        lookAtDialog("agents");
+        chat.setUltracode(false);
+        chat.getAgents().clear();
+    }
+
+    private static ClaudedroidUltracodeBar bar(ViewGroup group) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof ClaudedroidUltracodeBar) return (ClaudedroidUltracodeBar) child;
+            ClaudedroidUltracodeBar found = child instanceof ViewGroup ? bar((ViewGroup) child) : null;
+            if (found != null) return found;
+        }
+        return null;
     }
 
     /** The rules of a project, and a request with more lines than its card shows: there is a way to read all of it. */

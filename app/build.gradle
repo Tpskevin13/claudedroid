@@ -48,8 +48,8 @@ android {
         minSdkVersion project.properties.minSdkVersion.toInteger()
         targetSdkVersion project.properties.targetSdkVersion.toInteger()
         // Claudedroid: short versions (0.4, 0.5...). versionCode must grow on every release.
-        versionCode 155
-        versionName "4.0"
+        versionCode 156
+        versionName "4.1"
 
         if (appVersionName) versionName = appVersionName
         validateVersionName(versionName)
@@ -62,7 +62,7 @@ android {
 
         // Claudedroid: the app is in English, Spanish and simplified Chinese, so the other languages
         // of the libraries (Material, AndroidX...) are left out of the APK. They name Chinese zh-rCN.
-        resourceConfigurations += ["en", "es", "zh", "zh-rCN"]
+        resourceConfigurations += ["en", "es", "pt", "zh", "zh-rCN"]
 
         applicationId "com.claudedroid" // Claudedroid: own id, so it can live next to Termux
         manifestPlaceholders.TERMUX_PACKAGE_NAME = "com.claudedroid"

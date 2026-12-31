@@ -31,6 +31,7 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
 
     static final int PERMISSION_REQUEST_CODE = 1702;
     static final int SPEECH_REQUEST_CODE = 1703;
+    private static final long PAUSE_MS = 2000;
 
     private final Activity mActivity;
     private final EditText mInput;
@@ -41,10 +42,49 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
     private boolean mListening;
     /** What the message box had before listening; the recognized words are added after it. */
     private String mBaseText = "";
+    private final Pieces mPieces = new Pieces();
     /** Called after the words were recognized (the widget's panel sends them then), or null. */
     @Nullable private Runnable mOnResult;
     /** Told instead of the user when there were no words (hands-free), or null. */
     @Nullable private OnNothing mOnNothing;
+
+    /**
+     * Some phones' recognition (Google's) starts over after each pause: what it says next has only
+     * the words since then, and so does its result. This puts the pieces together.
+     */
+    static final class Pieces {
+        /** The pieces that ended, and the one under way. */
+        private String mEnded = "", mNow = "";
+
+        void clear() {
+            mEnded = mNow = "";
+        }
+
+        /** @return all that was said, with these words that just arrived */
+        String add(String words) {
+            words = words.trim();
+            if (words.isEmpty()) return all();
+            if (!mEnded.isEmpty() && fold(words).startsWith(fold(mEnded))) mEnded = ""; // it has them all this time
+            else if (isAnother(words)) mEnded = all();
+            mNow = words;
+            return all();
+        }
+
+        private String all() {
+            return mEnded.isEmpty() ? mNow : mEnded + " " + mNow;
+        }
+
+        /** While a piece goes on it grows, or some of its words change; another one begins short, and with other words. */
+        private boolean isAnother(String words) {
+            if (mNow.isEmpty()) return false;
+            String[] before = fold(mNow).split(" "), after = fold(words).split(" ");
+            return after.length < before.length && !after[0].equals(before[0]) || after.length < before.length - 2;
+        }
+
+        private static String fold(String words) {
+            return ClaudedroidText.fold(words).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        }
+    }
 
     interface OnNothing {
         /** @param silence nothing was said or understood; otherwise it cannot listen, and the message says why */
@@ -115,6 +155,7 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
 
         String text = mInput.getText().toString();
         mBaseText = text.isEmpty() || text.endsWith(" ") ? text : text + " ";
+        mPieces.clear();
 
         if (!isAvailable(mActivity)) {
             try {
@@ -135,6 +176,9 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
         return new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            // Time to think between two sentences (a phone's service may not heed it).
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, PAUSE_MS)
+            .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, PAUSE_MS)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, ClaudedroidLocale.voice(mActivity).toLanguageTag());
     }
 
@@ -192,15 +236,16 @@ final class ClaudedroidVoiceInput implements RecognitionListener {
     @Override
     public void onPartialResults(Bundle partialResults) {
         ArrayList<String> words = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-        if (words != null && !words.isEmpty() && !words.get(0).isEmpty()) showText(words.get(0));
+        if (words != null && !words.isEmpty() && !words.get(0).isEmpty()) showText(mPieces.add(words.get(0)));
     }
 
     @Override
     public void onResults(Bundle results) {
         ArrayList<String> words = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-        if (words != null && !words.isEmpty()) showText(words.get(0));
+        String all = mPieces.add(words == null || words.isEmpty() ? "" : words.get(0));
+        if (!all.isEmpty()) showText(all);
         cancel();
-        boolean heard = words != null && !words.isEmpty() && !words.get(0).trim().isEmpty();
+        boolean heard = !all.isEmpty();
         if (heard && mOnResult != null) mOnResult.run();
         else if (!heard && mOnNothing != null) mOnNothing.onNothing(true, R.string.claudedroid_voice_no_match);
     }

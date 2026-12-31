@@ -19,4 +19,4 @@ Claudedroid is a fork of Termux that opens straight into <b>Claude Code</b>, Ant
 <li>It has its own app id (com.claudedroid), so it can live next to Termux.</li>
 </ul>
 
-The app is in English, Spanish and simplified Chinese.
+The app is in English, Spanish, Portuguese and simplified Chinese.

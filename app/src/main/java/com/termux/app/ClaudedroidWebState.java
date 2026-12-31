@@ -58,9 +58,10 @@ final class ClaudedroidWebState {
             .put("title", chat.getTitle())
             .put("project", new JSONObject().put("id", project.id).put("name", project.name).put("general", project.isGeneral()))
             .put("mode", chat.getMode())
-            .put("model", ClaudedroidModels.getChosen(context))
-            .put("modelName", ClaudedroidModels.getChosenName(context))
-            .put("effort", ClaudedroidModels.getEffort(context))
+            .put("model", chat.getModel())
+            .put("modelName", ClaudedroidModels.getName(chat.getModel()))
+            .put("effort", chat.getEffort())
+            .put("ultracode", chat.isUltracode())
             .put("ids", ids)
             .put("items", changed);
     }
@@ -115,14 +116,15 @@ final class ClaudedroidWebState {
     }
 
     /** The models, effort levels and modes the web page can choose from. */
-    static JSONObject options(Context context) throws JSONException {
+    static JSONObject options(ClaudedroidChat chat) throws JSONException {
         JSONArray models = new JSONArray();
         for (ClaudedroidModels.Model model : ClaudedroidModels.list())
             models.put(new JSONObject().put("value", model.value).put("name", model.name)
                 .put("description", model.description).put("more", model.more));
         return new JSONObject()
             .put("models", models)
-            .put("efforts", new JSONArray(ClaudedroidModels.getEffortLevels(context)))
+            .put("efforts", new JSONArray(chat.getEffortLevels()))
+            .put("ultracode", chat.hasUltracode())
             .put("modes", new JSONArray(java.util.Arrays.asList(ClaudedroidChat.MODES)));
     }
 

@@ -49,19 +49,22 @@ proot 及其两个库来自 Termux 官方软件包。它们不保存在本仓库
 | `Chats` | 保存在文件中的对话：打开的在 `~/.claudedroid/chat.json`，以前的和已归档的在 `~/.claudedroid/history` |
 | `ChatItems` | 对话消息如何写入文件，以及如何读回 |
 | `Todos` | Claude 在对话中的任务列表 |
-| `Models` | Claude Code 提供的模型、思考强度级别和命令 |
+| `Models`、`ModelSheets` | Claude Code 提供的模型、思考强度级别和命令，以及用来选择的面板。每个对话保存自己的选择；“设置”中的选择用于新对话 |
+| `Agents`、`AgentsPanel` | 为某个对话工作的智能体（Claude Code 的 `task_…` 消息，也包括 Ultracode 工作流的团队），以及显示它们的面板 |
+| `Improve` | “改进我的消息”：由最小的模型重写，与对话分开进行，不使用工具 |
+| `Plan` | 套餐的 5 小时限额和每周限额用了多少，由 Claude Code 随每次回答告知 |
 | `ChatActivity` | 聊天界面。它由接下来的五个部分组成，它们共用 `ChatPart` |
 | `ChatMessages` | 消息、权限和提问卡片，以及每条消息的菜单 |
 | `ChatMenu` | 侧边菜单：项目、文件，以及所有对话及其搜索，也可按项目和日期查找 |
 | `ChatPanel` | 会话面板：文件夹、Git、指令、MCP 服务器、链接和手机控制 |
-| `ChatStatus` | 输入框上方的内容：任务、排队的消息、上下文、订阅限额和后台命令 |
+| `ChatStatus` | 输入框上方的内容：任务、排队的消息、上下文、订阅限额、智能体和后台命令 |
 | `ChatAttachments`, `ChatCommands` | 随消息发送或填入输入框的内容：图片和文件、已保存的消息和斜杠命令 |
 | `ChatShare` | 其他应用分享来的内容，以及如何处理：总结、翻译、解释或保存 |
 | `ChatExport` | 把对话导出为 Markdown 文档 |
 | `ToolText`, `ToolDetail`, `TaskOutput` | 用几个字说明工具要做什么、它做了什么（编辑显示为 diff，命令附带输出），以及正在运行的命令的实时输出 |
 | `ChatSearch` | 在打开的对话中搜索文字 |
 | `Changes` | Claude 在对话中创建或编辑的文件，依据其工具报告的内容 |
-| `Skills` | Claude Code 的技能和代理：它们的文件，以及查看、创建和删除它们的界面 |
+| `Skills` | Claude Code 的技能和智能体：它们的文件，以及查看、创建和删除它们的界面 |
 | `Snippets` | 已保存的消息，带有可填写的空白 |
 | `FileLinks` | 消息中点按即可打开的文件名 |
 | `Images` | 来自相机、相册或其他应用的图片，缩小后保存到 `~/.claudedroid/attachments` |
@@ -83,7 +86,7 @@ proot 及其两个库来自 Termux 官方软件包。它们不保存在本仓库
 | `Issues`, `IssuesActivity` | 项目仓库的拉取请求和议题，通过 `gh` 实现 |
 | `WebActivity` | 在应用内显示 Claude 制作的网页和本地服务器，也用于预览文件 |
 | `Pdf`, `Csv` | 用于上述预览：PDF 的页面，以及以文本保存的表格（`.csv`、`.tsv`） |
-| `Rules` | 安全模式：Claude 在某个项目中绝不能做的事，作为 Claude Code 的 `deny` 规则（`--settings`） |
+| `Rules` | 安全模式：Claude 在某个项目中绝不能做的事，作为 Claude Code 的 `deny` 规则（`--settings`，Ultracode 也写在其中） |
 | `Storage` | 手机共享存储中的“Claudedroid”文件夹 |
 | `GitHub` | 供 `git` 和 `gh` 使用的 GitHub 登录 |
 
@@ -132,7 +135,7 @@ proot 及其两个库来自 Termux 官方软件包。它们不保存在本仓库
 | --- | --- |
 | `SettingsActivity` | 设置界面 |
 | `Theme`, `Style` | 八个主题（也用于终端和 Claude Code），以及用户自定义的配色（`~/.claudedroid/style.json`） |
-| `Locale` | 语言：英文、西班牙文或简体中文。其注释说明了添加语言需要修改哪些地方 |
+| `Locale` | 语言：英文、西班牙文、葡萄牙文或简体中文。其注释说明了添加语言需要修改哪些地方 |
 | `Usage`, `UsageActivity`, `UsageChart` | 按天和按项目统计的 token 和费用，保存在 `~/.claudedroid/usage.json`，以及每日限额 |
 | `Limits` | Claude Code 可以使用多少内存和 CPU |
 | `Security`, `LockActivity` | 用手机的指纹或 PIN 码锁定，以及隐私选项 |
@@ -169,7 +172,7 @@ proot 及其两个库来自 Termux 官方软件包。它们不保存在本仓库
 | `app/src/main/assets/install-claude.sh` | 用 [claude-code-android](https://github.com/ferrumclaudepilgrim/claude-code-android) 安装 Claude Code。日志在 `~/.claudedroid/install.log`。要使用更新的版本，请修改此处的 commit 和 `ClaudedroidInstaller` 中的 `INSTALLER_VERSION`：应用会向使用旧版本的用户提供更新 |
 | `app/src/main/assets/video/` | 教 Claude 制作视频的技能，以及它的程序 `video.py`，它根据 JSON 文件制作视频 |
 | `app/src/main/assets/claudedroid.sh` | 在每个终端会话中打开 Claude Code |
-| `app/src/main/res/values*/claudedroid_strings.xml` | 应用的英文、西班牙文（`values-es`）和中文（`values-zh`）文字。`ClaudedroidLocaleTest` 检查是否有遗漏，`ClaudedroidScreensTest` 用每种语言和每个主题打开各个界面 |
+| `app/src/main/res/values*/claudedroid_strings.xml` | 应用的英文、西班牙文（`values-es`）、葡萄牙文（`values-pt`）和中文（`values-zh`）文字。`ClaudedroidLocaleTest` 检查是否有遗漏，`ClaudedroidScreensTest` 用每种语言和每个主题打开各个界面 |
 | `app/src/main/res/values/claudedroid_styles.xml` | 主题 |
 | `termux-shared/src/main/java/com/termux/shared/termux/shell/ClaudedroidProot.java` | 让每个会话在 proot 中运行，并去掉 `ANDROID_ROOT`（有它时 Claude Code 会崩溃） |
 | `scripts/make_icons.py` | 生成图标的 PNG 文件 |
