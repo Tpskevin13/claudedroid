@@ -1,3 +1,5 @@
+**English** · [Español](translations/es/ARCHITECTURE.md) · [中文](translations/zh/ARCHITECTURE.md)
+
 # How Claudedroid works
 
 Claudedroid is a fork of [Termux](https://github.com/termux/termux-app). What it adds is in
@@ -187,3 +189,8 @@ release on GitHub.
 `wiki.html` explains every part of the app on one page, and links to the step-by-step guides of the
 [GitHub wiki](https://github.com/Tpskevin13/claudedroid/wiki).
 `art/card.html` makes the picture shown when a link to the site is shared.
+
+## Translations
+
+`translations/` has this document, the README, CONTRIBUTING and SECURITY in Spanish (`es/`) and Chinese (`zh/`). The English
+originals are in the root folder, and a change in one goes in its translations too.

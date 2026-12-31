@@ -10,6 +10,11 @@
 </p>
 
 <p align="center">
+  <strong>English</strong> · <a href="translations/es/README.md">Español</a> · <a href="translations/zh/README.md">中文</a>
+</p>
+
+<p align="center">
+  Website:
   <a href="https://tpskevin13.github.io/claudedroid/?en"><img src="docs/assets/flag-gb.svg" alt="" width="24" height="16"> English</a>
   &nbsp;·&nbsp;
   <a href="https://tpskevin13.github.io/claudedroid/es/"><img src="docs/assets/flag-es.svg" alt="" width="24" height="16"> Español</a>

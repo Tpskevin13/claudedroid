@@ -1,3 +1,5 @@
+**English** · [Español](translations/es/CONTRIBUTING.md) · [中文](translations/zh/CONTRIBUTING.md)
+
 # Contributing to Claudedroid
 
 Thanks for helping. You do not need to write code: a clear bug report or a better translation helps just as much.
@@ -66,6 +68,8 @@ each pull request.
 - **Add one:** the comment at the top of `ClaudedroidLocale.java` lists every place to change.
 - **The website** is in `docs/` (English), `docs/es/` (Spanish) and `docs/zh/` (Chinese). The names of the buttons have to
   be the same as in the app.
+- **These documents** are in the root folder (English), `translations/es/` and `translations/zh/`. The English one is the
+  original: if you change one, change its translations too, or say in the pull request that they are missing.
 
 ## Send a pull request
 

@@ -1,3 +1,5 @@
+**English** · [Español](translations/es/SECURITY.md) · [中文](translations/zh/SECURITY.md)
+
 # Security policy
 
 ## Report a vulnerability
