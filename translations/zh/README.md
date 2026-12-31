@@ -24,6 +24,14 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Tpskevin13/claudedroid/releases/latest"><img src="https://img.shields.io/github/v/release/Tpskevin13/claudedroid?color=D97757&label=%E7%89%88%E6%9C%AC" alt="最新版本"></a>
+  <a href="https://github.com/Tpskevin13/claudedroid/releases"><img src="https://img.shields.io/github/downloads/Tpskevin13/claudedroid/total?color=D97757&label=%E4%B8%8B%E8%BD%BD%E9%87%8F" alt="下载量"></a>
+  <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white" alt="Android 8+">
+  <a href="../../LICENSE.md"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-GPLv3-blue" alt="GPLv3 许可证"></a>
+  <a href="https://github.com/Tpskevin13/claudedroid/stargazers"><img src="https://img.shields.io/github/stars/Tpskevin13/claudedroid?style=flat&color=yellow&label=%E6%98%9F%E6%A0%87" alt="星标数"></a>
+</p>
+
+<p align="center">
   <img src="../../fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Claude 编写脚本、请求权限并运行" width="23%">
   <img src="../../fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="删除文件之前 Claude 会询问：始终允许、拒绝或允许" width="23%">
   <img src="../../fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="应用的主题" width="23%">

@@ -24,11 +24,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Tpskevin13/claudedroid/releases/latest"><img src="https://img.shields.io/github/v/release/Tpskevin13/claudedroid?color=D97757&label=release" alt="Última versão"></a>
-  <a href="https://github.com/Tpskevin13/claudedroid/releases"><img src="https://img.shields.io/github/downloads/Tpskevin13/claudedroid/total?color=D97757" alt="Downloads"></a>
+  <a href="https://github.com/Tpskevin13/claudedroid/releases/latest"><img src="https://img.shields.io/github/v/release/Tpskevin13/claudedroid?color=D97757&label=vers%C3%A3o" alt="Última versão"></a>
+  <a href="https://github.com/Tpskevin13/claudedroid/releases"><img src="https://img.shields.io/github/downloads/Tpskevin13/claudedroid/total?color=D97757&label=downloads" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white" alt="Android 8+">
-  <a href="../../LICENSE.md"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="Licença GPLv3"></a>
-  <a href="https://github.com/Tpskevin13/claudedroid/stargazers"><img src="https://img.shields.io/github/stars/Tpskevin13/claudedroid?style=flat&color=yellow" alt="Estrelas"></a>
+  <a href="../../LICENSE.md"><img src="https://img.shields.io/badge/licen%C3%A7a-GPLv3-blue" alt="Licença GPLv3"></a>
+  <a href="https://github.com/Tpskevin13/claudedroid/stargazers"><img src="https://img.shields.io/github/stars/Tpskevin13/claudedroid?style=flat&color=yellow&label=estrelas" alt="Estrelas"></a>
 </p>
 
 <p align="center">

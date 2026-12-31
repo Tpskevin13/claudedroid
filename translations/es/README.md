@@ -24,6 +24,14 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Tpskevin13/claudedroid/releases/latest"><img src="https://img.shields.io/github/v/release/Tpskevin13/claudedroid?color=D97757&label=versi%C3%B3n" alt="Última versión"></a>
+  <a href="https://github.com/Tpskevin13/claudedroid/releases"><img src="https://img.shields.io/github/downloads/Tpskevin13/claudedroid/total?color=D97757&label=descargas" alt="Descargas"></a>
+  <img src="https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white" alt="Android 8+">
+  <a href="../../LICENSE.md"><img src="https://img.shields.io/badge/licencia-GPLv3-blue" alt="Licencia GPLv3"></a>
+  <a href="https://github.com/Tpskevin13/claudedroid/stargazers"><img src="https://img.shields.io/github/stars/Tpskevin13/claudedroid?style=flat&color=yellow&label=estrellas" alt="Estrellas"></a>
+</p>
+
+<p align="center">
   <img src="../../fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Claude escribe un script, pide permiso y lo ejecuta" width="23%">
   <img src="../../fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Claude pregunta antes de borrar un archivo: Permitir siempre, Rechazar o Permitir" width="23%">
   <img src="../../fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Los temas de la app" width="23%">
