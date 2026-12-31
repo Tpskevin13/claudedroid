@@ -64,7 +64,8 @@ sudo install -d -o "$(id -un)" /data/data/com.claudedroid
 - **改进某种语言**：编辑它的 `claudedroid_strings.xml`，然后提交拉取请求。
 - **添加新语言**：`ClaudedroidLocale.java` 开头的注释列出了所有需要修改的地方。
 - **网站**位于 `docs/`（英文）、`docs/es/`（西班牙文）、`docs/pt/`（葡萄牙文）和 `docs/zh/`（中文）。按钮名称必须与应用中的一致。
-- **这些文档**位于根目录（英文）、`translations/es/` 和 `translations/zh/`。以英文原文为准：修改其中一份时，
+- **这些文档**位于根目录（英文）、`translations/es/` 和 `translations/zh/`。README 还有葡萄牙文、
+  法文、德文和日文版（`pt/`、`fr/`、`de/`、`ja/`）。以英文原文为准：修改其中一份时，
   也请修改它的译文，或在拉取请求中说明译文尚未更新。
 
 ## 提交拉取请求

@@ -68,8 +68,9 @@ cada pull request.
 - **Agregar uno:** el comentario al principio de `ClaudedroidLocale.java` enumera todos los lugares que hay que cambiar.
 - **La página web** está en `docs/` (inglés), `docs/es/` (español), `docs/pt/` (portugués) y `docs/zh/` (chino). Los nombres de
   los botones tienen que ser los mismos que en la app.
-- **Estos documentos** están en la raíz (inglés), `translations/es/` y `translations/zh/`. Vale el original en inglés: si
-  cambiás uno, cambiá también sus traducciones, o decí en el pull request que falta hacerlo.
+- **Estos documentos** están en la raíz (inglés), `translations/es/` y `translations/zh/`. El README está también en
+  portugués, francés, alemán y japonés (`pt/`, `fr/`, `de/`, `ja/`). Vale el original en inglés:
+  si cambiás uno, cambiá también sus traducciones, o decí en el pull request que falta hacerlo.
 
 ## Mandar un pull request
 

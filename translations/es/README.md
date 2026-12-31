@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="../../README.md">English</a> · <strong>Español</strong> · <a href="../zh/README.md">中文</a>
+  <a href="../../README.md">English</a> · <strong>Español</strong> · <a href="../pt/README.md">Português</a> · <a href="../zh/README.md">中文</a> · <a href="../fr/README.md">Français</a> · <a href="../de/README.md">Deutsch</a> · <a href="../ja/README.md">日本語</a>
 </p>
 
 <p align="center">
@@ -78,7 +78,7 @@ Anthropic para obtener la respuesta. Mirá la [política de privacidad](https://
 **Análisis de virus.** Cada APK se revisa antes de publicarlo, con Windows Defender y VirusTotal. El resultado y el SHA-256 de la
 última versión están en el [README en inglés](../../README.md#security).
 
-**Si un antivirus lo marca.** En versiones anteriores Dr.Web lo llamó `Tool.Linux.Proot.1`, una etiqueta de "herramienta" (hacktool), no de virus ni malware.
+**Por qué lo marca Dr.Web.** Lo llama `Tool.Linux.Proot.1`, una etiqueta de "herramienta" (hacktool), no de virus ni malware.
 Es [proot](https://github.com/termux/proot), el programa de código abierto de Termux que Claudedroid incluye
 (`assets/proot/` en el APK) para ejecutar Claude Code en un entorno Linux sin root. Algunos antivirus lo listan
 como una herramienta que se podría usar mal, porque permite que los programas actúen como si fueran root dentro de su propia carpeta;

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="../../README.md">English</a> · <a href="../es/README.md">Español</a> · <strong>中文</strong>
+  <a href="../../README.md">English</a> · <a href="../es/README.md">Español</a> · <a href="../pt/README.md">Português</a> · <strong>中文</strong> · <a href="../fr/README.md">Français</a> · <a href="../de/README.md">Deutsch</a> · <a href="../ja/README.md">日本語</a>
 </p>
 
 <p align="center">
@@ -79,7 +79,7 @@
 **病毒扫描。** 每个 APK 发布前都会用 Windows Defender 和 VirusTotal 检查。最新版本的结果和 SHA-256
 见[英文 README](../../README.md#security)。
 
-**如果某款杀毒引擎报警。** 在以前的版本中，Dr.Web 将其命名为 `Tool.Linux.Proot.1`，这是“工具”（hacktool）类标签，不是病毒或恶意软件。
+**为什么 Dr.Web 会报警。** Dr.Web 将其命名为 `Tool.Linux.Proot.1`，这是“工具”（hacktool）类标签，不是病毒或恶意软件。
 它指的是 [proot](https://github.com/termux/proot)，来自 Termux 的开源程序；Claudedroid 自带它（APK 中的 `assets/proot/`），
 用来在 Linux 环境中运行 Claude Code，无需 root。有些杀毒引擎把 proot 列为可能被滥用的工具，因为它让程序在自己的文件夹内
 表现得像拥有 root 一样；它不会提供真正的 root 权限，不会修改手机系统，也无法访问其他应用的数据。
