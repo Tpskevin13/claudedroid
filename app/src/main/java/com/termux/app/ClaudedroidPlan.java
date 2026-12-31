@@ -9,7 +9,6 @@ import com.termux.R;
 
 import org.json.JSONObject;
 
-import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -69,6 +68,25 @@ final class ClaudedroidPlan {
         return warnings;
     }
 
+    /** The "rate_limits" of Claude Code's "get_usage", asked when the user opens the details: more recent than the last answer. */
+    static void readUsage(Context context, @Nullable JSONObject limits) {
+        for (String window : new String[]{HOURS, WEEK}) {
+            JSONObject one = limits == null ? null : limits.optJSONObject(window);
+            long resets = one == null || one.isNull("utilization") ? 0 : resetsAt(one);
+            if (resets > 0) save(context, window, (int) Math.max(0, Math.min(100, Math.round(one.optDouble("utilization")))), resets);
+        }
+    }
+
+    /** When a limit of "get_usage" renews ("2027-01-02T14:00:00.5+00:00"), or 0. */
+    static long resetsAt(JSONObject window) {
+        String resets = window.optString("resets_at");
+        if (resets.length() < 19) return 0;
+        java.text.SimpleDateFormat iso = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.ROOT);
+        iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        Date date = iso.parse(resets.substring(0, 19), new java.text.ParsePosition(0));
+        return date == null ? 0 : date.getTime();
+    }
+
     /** Whether it has just gone over one of the two marks. */
     private static boolean save(Context context, String window, int percent, long resets) {
         SharedPreferences prefs = prefs(context);
@@ -86,29 +104,28 @@ final class ClaudedroidPlan {
         return used(context, nearest) >= NEAR ? text(context, nearest) : null;
     }
 
-    /** "5 h 17% · week 28%", or null when nothing is known. */
+    /** "55% of your plan left": of the limit that has less left. With none left, when it is back. Null when nothing is known. */
     @Nullable
     static String summary(Context context) {
-        int hours = used(context, HOURS), week = used(context, WEEK);
-        StringBuilder text = new StringBuilder();
-        if (hours >= 0) text.append(ClaudedroidLocale.getString(context, R.string.claudedroid_plan_hours, hours));
-        if (week >= 0) text.append(text.length() > 0 ? " · " : "").append(ClaudedroidLocale.getString(context, R.string.claudedroid_plan_week, week));
-        return text.length() > 0 ? text.toString() : null;
+        String window = used(context, WEEK) > used(context, HOURS) ? WEEK : HOURS;
+        int used = used(context, window);
+        if (used < 0) return null;
+        return used >= 100 ? ClaudedroidLocale.getString(context, R.string.claudedroid_plan_used_up, resetTime(context, prefs(context).getLong(window + "_resets", 0)))
+            : ClaudedroidLocale.getString(context, R.string.claudedroid_plan_left, 100 - used);
     }
 
-    /** "5-hour limit: 85% used · resets 14:30". */
+    /** "5-hour limit: 15% left · Renews: 14:30". */
     private static String text(Context context, String window) {
         String name = ClaudedroidLocale.getString(context, WEEK.equals(window) ? R.string.claudedroid_limit_week : R.string.claudedroid_limit_5h);
         int used = used(context, window);
         return (used >= 100 ? ClaudedroidLocale.getString(context, R.string.claudedroid_limit_reached, name)
-            : ClaudedroidLocale.getString(context, R.string.claudedroid_limit_near, name, used))
-            + " · " + ClaudedroidLocale.getString(context, R.string.claudedroid_limit_resets, resetTime(prefs(context).getLong(window + "_resets", 0)));
+            : ClaudedroidLocale.getString(context, R.string.claudedroid_limit_near, name, 100 - used))
+            + " · " + ClaudedroidLocale.getString(context, R.string.claudedroid_limit_resets, resetTime(context, prefs(context).getLong(window + "_resets", 0)));
     }
 
-    /** A reset time: the hour today, or the day and hour. */
-    static String resetTime(long millis) {
-        boolean today = android.text.format.DateUtils.isToday(millis);
-        return today ? DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(millis))
-            : DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(millis));
+    /** A reset time: the hour today, "Saturday 11:00" this week, or the date and hour. */
+    static String resetTime(Context context, long millis) {
+        boolean today = android.text.format.DateUtils.isToday(millis), thisWeek = millis - System.currentTimeMillis() < 6 * android.text.format.DateUtils.DAY_IN_MILLIS;
+        return ClaudedroidLocale.dateTime(context, today ? "" : thisWeek ? "EEEE" : "dMMM", millis);
     }
 }

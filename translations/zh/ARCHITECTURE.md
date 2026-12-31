@@ -47,6 +47,7 @@ proot 及其两个库来自 Termux 官方软件包。它们不保存在本仓库
 | --- | --- |
 | `Chat` | 与 Claude Code 的对话。包括屏幕上的一个，以及最多两个自行继续的对话，各有自己的进程 |
 | `Chats` | 保存在文件中的对话：打开的在 `~/.claudedroid/chat.json`，以前的和已归档的在 `~/.claudedroid/history` |
+| `Ready`, `InstallProblem` | 这部手机能否安装 Claude Code，以及安装失败的原因（用通俗的话说明） |
 | `ChatItems` | 对话消息如何写入文件，以及如何读回 |
 | `Todos` | Claude 在对话中的任务列表 |
 | `Models`、`ModelSheets` | Claude Code 提供的模型、思考强度级别和命令，以及用来选择的面板。每个对话保存自己的选择；“设置”中的选择用于新对话 |

@@ -36,7 +36,7 @@ final class ClaudedroidNews {
         // Written for each version in claudedroid_strings.xml, in the app's language: no network needed.
         new AlertDialog.Builder(activity)
             .setTitle(activity.getString(R.string.claudedroid_news_title, BuildConfig.VERSION_NAME))
-            .setMessage(io.noties.markwon.Markwon.create(activity).toMarkdown(activity.getString(R.string.claudedroid_news_text)))
+            .setMessage(io.noties.markwon.Markwon.create(activity).toMarkdown(activity.getString(R.string.claudedroid_news_text).replace("\n- ", "\n\n- ")))
             .setPositiveButton(R.string.claudedroid_news_ok, null)
             .show();
     }

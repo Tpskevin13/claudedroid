@@ -93,6 +93,8 @@ final class ClaudedroidChat {
          * (rewind_files). USER and ASSISTANT: where a copy of the chat ends.
          */
         String uuid;
+        /** USER and ASSISTANT: when the user marked it with a star, or 0. It also tells it from the others. */
+        long starred;
         /** PERMISSION: the rules Claude Code offers for "Always allow", or null. */
         JSONArray suggestions;
         /** TOOL: the command's id while it runs, to read what it writes. */
@@ -1001,7 +1003,13 @@ final class ClaudedroidChat {
                 }
                 context.on(response, error);
             });
-            sendControlRequest(new JSONObject().put("skip_behaviors", true), "get_usage", plan);
+            sendControlRequest(new JSONObject().put("skip_behaviors", true), "get_usage", (response, error) -> {
+                if (response != null) {
+                    ClaudedroidPlan.readUsage(mContext, response.optJSONObject("rate_limits"));
+                    statusChanged();
+                }
+                plan.on(response, error);
+            });
         } catch (JSONException ignored) {}
     }
 
@@ -2691,12 +2699,41 @@ final class ClaudedroidChat {
         List<ClaudedroidChats.Saved> chats = archived ? ClaudedroidChats.readAll(projectId, ClaudedroidProjects.getArchiveDirectory(projectId)) : ClaudedroidChats.getHistory(projectId);
         ClaudedroidChats.Saved open = !projectId.equals(mProject.id) ? ClaudedroidChats.getOpen(projectId) : mItems.isEmpty() ? null
             : new ClaudedroidChats.Saved(projectId, getChatFile(), getTitle(), mDate, mOrder > 0 ? mOrder : mDate, mArchived, mPinned, openChatOriginal(), false);
-        if (open != null && projectId.equals(mProject.id)) open.shortcut = mShortcut;
+        if (open != null && projectId.equals(mProject.id)) {
+            open.shortcut = mShortcut;
+            for (Item item : mItems) open.addStar(item.starred, item.text.toString(), item.type == Type.USER);
+        }
         if (open != null && open.archived == archived) {
             chats.add(open);
             Collections.sort(chats, ClaudedroidChats.BY_ORDER);
         }
         return chats;
+    }
+
+    /** The messages with a star, of every chat (also the archived ones), the last one marked first. */
+    List<ClaudedroidChats.Star> getStarred() {
+        List<ClaudedroidChats.Star> stars = new ArrayList<>();
+        for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(mContext))
+            for (boolean archived : new boolean[]{false, true})
+                for (ClaudedroidChats.Saved chat : getChats(project.id, archived)) stars.addAll(chat.stars);
+        Collections.sort(stars, (a, b) -> Long.compare(b.at, a.at));
+        return stars;
+    }
+
+    void setStarred(Item item, boolean starred) {
+        long at = 0;
+        if (starred) {
+            at = System.currentTimeMillis();
+            for (Item other : mItems) at = Math.max(at, other.starred + 1); // no two of a chat are the same
+        }
+        item.starred = at;
+        save();
+    }
+
+    /** The message of this chat with that star, or null when it does not have it any more. */
+    @Nullable Item findStarred(long at) {
+        for (Item item : mItems) if (item.starred == at) return item;
+        return null;
     }
 
     /** How many archived chats there are, in all the projects. */
@@ -2870,6 +2907,7 @@ final class ClaudedroidChat {
         leavePlace(null);
         ClaudedroidChat next = emptyIn(mProject);
         next.loadJson(json);
+        for (Item item : next.mItems) item.starred = 0; // the originals have them: each one is listed once
         next.save();
         next.chatReplaced();
         return true;

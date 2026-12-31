@@ -349,10 +349,8 @@ final class ClaudedroidChatPanel extends ClaudedroidChatPart {
             .show();
     }
 
-    /** "~/projects/app", or "~ · personal folder" for General. */
     private String folderText(ClaudedroidProjects.Project project) {
-        String path = ClaudedroidToolText.shortenPath(project.path);
-        return "~".equals(path) ? "~ · " + getString(R.string.claudedroid_panel_home) : path;
+        return ClaudedroidProjects.folderText(mActivity, project);
     }
 
     /** A row of the panel: icon, title, text and something at the end (a switch, a button). */
@@ -398,7 +396,7 @@ final class ClaudedroidChatPanel extends ClaudedroidChatPart {
             int orange = ClaudedroidTheme.accent(mActivity);
             int[][] states = {{android.R.attr.state_checked}, {}};
             swtch.setThumbTintList(new android.content.res.ColorStateList(states, new int[]{orange, ClaudedroidTheme.color(mActivity, R.attr.cdTextSecondary)}));
-            swtch.setTrackTintList(new android.content.res.ColorStateList(states, new int[]{orange, ClaudedroidTheme.color(mActivity, R.attr.cdTrack)}));
+            swtch.setTrackTintList(new android.content.res.ColorStateList(states, new int[]{orange, ClaudedroidTheme.color(mActivity, R.attr.cdTextSecondary)})); // the track is drawn see-through
         }
         return swtch;
     }

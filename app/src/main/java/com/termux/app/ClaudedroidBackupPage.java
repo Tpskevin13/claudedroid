@@ -32,7 +32,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.security.GeneralSecurityException;
-import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -329,8 +328,7 @@ final class ClaudedroidBackupPage {
             Toast.makeText(mActivity, R.string.claudedroid_restore_not_backup, Toast.LENGTH_LONG).show();
             return;
         }
-        String date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-            .format(new Date(found.date));
+        String date = ClaudedroidLocale.dateTime(mActivity, "dMMMy", found.date);
         new AlertDialog.Builder(mActivity)
             .setTitle(R.string.claudedroid_restore_title)
             .setMessage(mActivity.getString(R.string.claudedroid_restore_confirm, date, found.version,

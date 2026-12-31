@@ -577,4 +577,54 @@ public class ClaudedroidChatTest {
         assertTrue(back.list().get(0).done());
         assertTrue(!back.apply("TodoWrite", "", new JSONObject()) && !back.apply("Bash", "", new JSONObject()));
     }
+
+    /** v4.2: messages with a star, found from any chat. */
+    @Test
+    public void starredMessagesAreFoundInEveryChat() throws Exception {
+        turn("uno", "dos");
+        turn("tres", "cuatro");
+        ClaudedroidChat.Item question = mChat.getItems().get(0), answer = last();
+        mChat.setStarred(answer, true);
+        mChat.setStarred(question, true);
+        assertTrue(question.starred > answer.starred); // also in the same millisecond
+
+        List<ClaudedroidChats.Star> stars = mChat.getStarred();
+        assertEquals(2, stars.size());
+        assertEquals("uno", stars.get(0).text); // the last one marked goes first
+        assertTrue(stars.get(0).mine);
+        assertEquals("cuatro", stars.get(1).text);
+        assertFalse(stars.get(1).mine);
+
+        startApp(); // they are saved with the chat
+        assertEquals(2, mChat.getStarred().size());
+        long at = mChat.getStarred().get(1).at;
+        assertEquals("cuatro", mChat.findStarred(at).text.toString());
+
+        mChat.newChat(ClaudedroidProjects.GENERAL);
+        mChat = ClaudedroidChat.get(mContext);
+        assertTrue(mChat.getItems().isEmpty());
+        stars = mChat.getStarred(); // from a chat that is not on screen
+        assertEquals(2, stars.size());
+        assertNull(mChat.openChat(stars.get(1).chat));
+        mChat = ClaudedroidChat.get(mContext);
+        assertEquals("cuatro", mChat.findStarred(at).text.toString());
+
+        assertTrue(mChat.duplicate(last())); // a copy does not list them twice
+        mChat = ClaudedroidChat.get(mContext);
+        assertEquals(2, mChat.getStarred().size());
+        assertNull(mChat.findStarred(at));
+    }
+
+    @Test
+    public void aStarKeepsAnOldMessage() throws Exception {
+        List<ClaudedroidChat.Item> items = new ArrayList<>();
+        for (int i = 0; i < 1010; i++) items.add(new ClaudedroidChat.Item(ClaudedroidChat.Type.ASSISTANT, "n" + i));
+        items.get(2).starred = 5;
+        List<ClaudedroidChat.Item> read = ClaudedroidChatItems.read(ClaudedroidChatItems.toJson(items));
+        assertEquals(1001, read.size());
+        assertEquals("n2", read.get(0).text.toString());
+        assertEquals(5, read.get(0).starred);
+        assertEquals("n10", read.get(1).text.toString());
+        assertEquals(0, read.get(1).starred);
+    }
 }

@@ -49,6 +49,7 @@ Names go without their `Claudedroid` prefix: `Chat` is `ClaudedroidChat.java`.
 | --- | --- |
 | `Chat` | The conversation with Claude Code. The one on screen, and up to two more that go on by themselves, each with its own process |
 | `Chats` | The chats kept in files: the open one in `~/.claudedroid/chat.json`, earlier and archived ones in `~/.claudedroid/history` |
+| `Ready`, `InstallProblem` | Whether Claude Code can be installed on this phone, and why an installation failed, in plain words |
 | `ChatItems` | How the messages of a chat are written in its file, and read back |
 | `Todos` | Claude's task list in a chat |
 | `Models`, `ModelSheets` | The models, effort levels and commands Claude Code offers, and the panels to choose one. Each chat keeps its own; the ones in Settings are for the new chats |

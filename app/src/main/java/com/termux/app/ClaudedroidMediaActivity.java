@@ -864,7 +864,7 @@ public final class ClaudedroidMediaActivity extends Activity implements TextureV
             if (info != null && info.width > 0) text.append(info.width).append(" × ").append(info.height).append(info.fps > 0 ? ", " + info.fps + " FPS" : "").append('\n');
             if (info != null && info.duration > 0) text.append(ClaudedroidMedia.time(info.duration)).append('\n');
             text.append(Formatter.formatShortFileSize(this, file.length())).append('\n')
-                .append(java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(file.lastModified()))).append("\n\n")
+                .append(ClaudedroidLocale.dateTime(this, "dMMMy", file.lastModified())).append("\n\n")
                 .append(ClaudedroidToolText.shortenPath(file.getAbsolutePath()));
             new AlertDialog.Builder(this).setTitle(file.getName()).setMessage(text).setPositiveButton(R.string.claudedroid_close, null)
                 .setNeutralButton(R.string.claudedroid_media_copy_path, (d, w) -> ClaudedroidViews.copy(this, "Claudedroid", file.getAbsolutePath())).show();

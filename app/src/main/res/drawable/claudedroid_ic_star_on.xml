@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid: a message marked with a star. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/claudedroid_orange" android:strokeColor="@color/claudedroid_orange" android:strokeWidth="1.8"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M12.00,3.80 L14.47,9.20 L20.37,9.88 L15.99,13.90 L17.17,19.72 L12.00,16.80 L6.83,19.72 L8.01,13.90 L3.63,9.88 L9.53,9.20 Z" />
+</vector>

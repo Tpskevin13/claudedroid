@@ -28,6 +28,23 @@ final class ClaudedroidChats {
 
     private ClaudedroidChats() {}
 
+    /** A message marked with a star. */
+    static final class Star {
+        final Saved chat;
+        /** When it was marked: it tells the message in its chat. */
+        final long at;
+        final String text;
+        /** Written by the user, and not by Claude. */
+        final boolean mine;
+
+        Star(Saved chat, long at, String text, boolean mine) {
+            this.chat = chat;
+            this.at = at;
+            this.text = text;
+            this.mine = mine;
+        }
+    }
+
     /** A chat as the lists show it: a project's open one, an earlier one or an archived one. */
     static final class Saved {
         final String projectId;
@@ -45,6 +62,8 @@ final class ClaudedroidChats {
         final boolean empty;
         /** What an icon on the home screen calls it, when it has one: its file changes its name. */
         @Nullable String shortcut;
+        /** Its messages with a star. */
+        final List<Star> stars = new ArrayList<>();
         /** The text as it is searched, from the first search on. */
         private String mFolded;
 
@@ -58,6 +77,10 @@ final class ClaudedroidChats {
             this.pinned = pinned && !archived;
             this.original = original;
             this.empty = empty;
+        }
+
+        void addStar(long at, String text, boolean mine) {
+            if (at > 0) stars.add(new Star(this, at, text, mine));
         }
 
         /** Whether it has these words. @param find through {@link ClaudedroidText#fold} */
@@ -138,6 +161,10 @@ final class ClaudedroidChats {
             file.getParentFile().equals(ClaudedroidProjects.getArchiveDirectory(projectId)) || chat.optBoolean("archived"),
             chat.optBoolean("pinned"), text.toString(), items == null || items.length() == 0);
         saved.shortcut = chat.has("shortcut") ? chat.optString("shortcut") : null;
+        for (int i = 0; items != null && i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item != null) saved.addStar(item.optLong("starred"), item.optString("text"), "USER".equals(item.optString("type")));
+        }
         sRead.put(file.getPath(), new Read(modified, length, saved));
         return saved;
     }
@@ -153,6 +180,7 @@ final class ClaudedroidChats {
         new Thread(() -> {
             for (ClaudedroidProjects.Project project : ClaudedroidProjects.list(app)) {
                 getHistory(project.id);
+                readAll(project.id, ClaudedroidProjects.getArchiveDirectory(project.id)); // for the messages with a star
                 getOpen(project.id);
             }
         }, "claudedroid-chats").start();

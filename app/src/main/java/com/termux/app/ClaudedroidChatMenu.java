@@ -296,15 +296,6 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
     }
 
     private void fillDrawerActions() {
-        LinearLayout archived = (LinearLayout) drawerRow(R.drawable.claudedroid_ic_archive, getString(R.string.claudedroid_archived), null,
-            () -> showArchivedChats(true));
-        int count = mChat.countArchived();
-        if (count > 0) {
-            TextView number = newText(14, R.attr.cdTextSecondary);
-            number.setText(String.valueOf(count));
-            archived.addView(number, wrap());
-        }
-        mDrawerTop.addView(archived);
         mDrawerTop.addView(drawerRow(R.drawable.claudedroid_ic_new_chat, getString(R.string.claudedroid_chat_new), null, () -> {
             close();
             mActivity.confirmNewChat();
@@ -321,11 +312,52 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
             close();
             ClaudedroidWebActivity.choose(mActivity, mChat.getProject().getDirectory());
         }));
+        List<ClaudedroidChats.Star> stars = mChat.getStarred();
+        if (!stars.isEmpty()) {
+            LinearLayout starred = (LinearLayout) drawerRow(R.drawable.claudedroid_ic_star, getString(R.string.claudedroid_starred), null, () -> {
+                close();
+                showStarred();
+            });
+            addCount(starred, stars.size());
+            mDrawerTop.addView(starred);
+        }
         if (!mChat.getItems().isEmpty())
-            mDrawerTop.addView(drawerRow(R.drawable.claudedroid_ic_share, getString(R.string.claudedroid_history_export), null, () -> {
+            mDrawerTop.addView(drawerRow(R.drawable.claudedroid_ic_share, getString(R.string.claudedroid_export_current), null, () -> {
                 close();
                 mActivity.shareChat(mChat.exportCurrent(), mChat.getTitle());
             }));
+        LinearLayout archived = (LinearLayout) drawerRow(R.drawable.claudedroid_ic_archive, getString(R.string.claudedroid_archived), null,
+            () -> showArchivedChats(true));
+        int count = mChat.countArchived();
+        if (count > 0) addCount(archived, count);
+        mDrawerTop.addView(archived);
+    }
+
+    private void addCount(LinearLayout row, int count) {
+        TextView number = newText(14, R.attr.cdTextSecondary);
+        number.setText(String.valueOf(count));
+        row.addView(number, wrap());
+    }
+
+    /** The messages with a star, of every chat: a tap opens the chat at it. */
+    private void showStarred() {
+        List<ClaudedroidChats.Star> stars = mChat.getStarred();
+        ClaudedroidSheet sheet = new ClaudedroidSheet(mActivity, getString(R.string.claudedroid_starred));
+        if (stars.size() > 6) sheet.search(getString(R.string.claudedroid_starred_search));
+        for (ClaudedroidChats.Star star : stars) {
+            String text = ClaudedroidText.plain(star.text).trim().replaceAll("\\s+", " ");
+            String title = star.chat.title.isEmpty() ? getString(R.string.claudedroid_history_untitled) : star.chat.title;
+            sheet.option(text.length() > 140 ? text.substring(0, text.offsetByCodePoints(0, text.codePointCount(0, 140))) + "…" : text,
+                (star.mine ? getString(R.string.claudedroid_talkback_you) : "Claude") + " · " + title, false, () -> openStarred(star))
+                .searchText(text + " " + title);
+        }
+        sheet.show();
+    }
+
+    private void openStarred(ClaudedroidChats.Star star) {
+        if (!openChat(star.chat, "")) return;
+        ClaudedroidChat.Item item = ClaudedroidChat.get(mActivity).findStarred(star.at);
+        if (item != null) mActivity.mMessages.reveal(item);
     }
 
     private void fillDrawerBottom() {
@@ -634,18 +666,22 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
             .show();
     }
 
-    /** Opens a chat of any project. From a search, at the first message with the searched words. */
-    /** @param words looked for in the list: the chat opens where it has them. */
-    private void openChat(ClaudedroidChats.Saved chat, String words) {
+    /**
+     * Opens a chat of any project. False when it cannot be done (a message says why).
+     *
+     * @param words looked for in the list: the chat opens where it has them.
+     */
+    private boolean openChat(ClaudedroidChats.Saved chat, String words) {
         close();
         if (!mChat.isOpen(chat)) {
-            if (ClaudedroidChatActivity.waitsForCopy(mActivity)) return;
+            if (ClaudedroidChatActivity.waitsForCopy(mActivity)) return false;
             if (mChat.openChat(chat) != null) {
                 Toast.makeText(mActivity, R.string.claudedroid_history_unreadable, Toast.LENGTH_LONG).show();
-                return;
+                return false;
             }
         }
         if (!words.isEmpty()) mActivity.mSearch.open(words);
+        return true;
     }
 
     /**

@@ -78,8 +78,20 @@ final class ClaudedroidLocale {
 
     /** A date in the app's language, with the parts of a skeleton ("EEEEMMMMd") in the order of that language. */
     static String date(Context context, String skeleton, long time) {
-        Locale locale = wrap(context).getResources().getConfiguration().locale;
+        Locale locale = locale(context);
         return new java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(new java.util.Date(time));
+    }
+
+    /** The same with the hour ("Saturday 11:00"), or only the hour with an empty skeleton. */
+    static String dateTime(Context context, String skeleton, long time) {
+        String hour = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, locale(context)).format(new java.util.Date(time));
+        return skeleton.isEmpty() ? hour : date(context, skeleton, time) + " " + hour;
+    }
+
+    /** The app's language; with the country's customs when the phone speaks the same. */
+    private static Locale locale(Context context) {
+        Locale locale = wrap(context).getResources().getConfiguration().locale, phone = Locale.getDefault();
+        return locale.getLanguage().equals(phone.getLanguage()) ? phone : locale;
     }
 
     static String getString(Context context, int resId, Object... args) {

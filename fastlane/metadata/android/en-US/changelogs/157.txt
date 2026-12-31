@@ -1,0 +1,7 @@
+- Clearer texts in the whole app: hundreds rewritten, and buttons that say what they do.
+- Starred messages: mark a message and find it in the side menu, from any chat.
+- How much of your plan is left, in words.
+- Your phone is checked before installing Claude Code.
+- If the installation fails, the app says why and how to solve it.
+- A guide to log in: which account you need, step by step.
+- Four permissions fewer.

@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Claudedroid: install screen (ClaudedroidInstallActivity) -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="32dp">
@@ -78,30 +83,48 @@
         android:visibility="gone">
 
         <TextView
+            android:id="@+id/claudedroid_error_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="@string/claudedroid_install_error"
             android:textColor="?attr/cdText"
-            android:textSize="16sp" />
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/claudedroid_error_detail"
+            android:id="@+id/claudedroid_error_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:gravity="center"
+            android:lineSpacingExtra="3dp"
             android:textColor="?attr/cdTextSecondary"
-            android:textSize="12sp" />
+            android:textSize="15sp" />
 
         <Button
             android:id="@+id/claudedroid_retry"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:backgroundTint="?attr/cdAccent"
+            android:background="@drawable/claudedroid_button_primary"
+            android:stateListAnimator="@null"
+            android:textStyle="bold"
+            android:paddingStart="28dp"
+            android:paddingEnd="28dp"
             android:text="@string/claudedroid_retry"
-            android:textColor="?attr/cdOnAccent" />
+            android:textAllCaps="false"
+            android:textColor="?attr/cdOnAccent"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/claudedroid_error_settings"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/claudedroid_problem_settings"
+            android:textAllCaps="false"
+            android:textColor="?attr/cdAccent" />
 
         <Button
             android:id="@+id/claudedroid_install_skip"
@@ -112,5 +135,38 @@
             android:text="@string/claudedroid_install_skip"
             android:textAllCaps="false"
             android:textColor="?attr/cdTextSecondary" />
+
+        <Button
+            android:id="@+id/claudedroid_error_more"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/claudedroid_problem_more"
+            android:textAllCaps="false"
+            android:textColor="?attr/cdTextSecondary" />
+
+        <TextView
+            android:id="@+id/claudedroid_error_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:fontFamily="monospace"
+            android:textColor="?attr/cdTextSecondary"
+            android:textIsSelectable="true"
+            android:textSize="11sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/claudedroid_error_report"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/claudedroid_problem_report"
+            android:textAllCaps="false"
+            android:textColor="?attr/cdTextSecondary" />
     </LinearLayout>
 </LinearLayout>
+
+</ScrollView>

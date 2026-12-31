@@ -69,6 +69,12 @@ final class ClaudedroidProjects {
         return new Project(GENERAL, ClaudedroidLocale.getString(context, R.string.claudedroid_project_general), "~");
     }
 
+    /** "~/projects/app", or "Main folder" for the home folder. */
+    static String folderText(Context context, Project project) {
+        String path = ClaudedroidToolText.shortenPath(project.path);
+        return "~".equals(path) ? context.getString(R.string.claudedroid_panel_home) : path;
+    }
+
     /** General first, then the user's projects. */
     static List<Project> list(Context context) {
         List<Project> projects = new ArrayList<>();
@@ -276,7 +282,7 @@ final class ClaudedroidProjects {
         String currentId = current(activity).id;
         ClaudedroidSheet sheet = new ClaudedroidSheet(activity, activity.getString(R.string.claudedroid_project_title));
         for (Project project : projects)
-            sheet.option(project.name, project.isGeneral() ? "~" : project.path, project.id.equals(currentId),
+            sheet.option(project.name, folderText(activity, project), project.id.equals(currentId),
                 () -> onChosen.onChosen(project));
         sheet.action(activity.getString(R.string.claudedroid_files_title),
             () -> ClaudedroidFiles.show(activity, current(activity).getDirectory())).icon(R.drawable.claudedroid_ic_folder);
@@ -284,7 +290,7 @@ final class ClaudedroidProjects {
         sheet.action(activity.getString(R.string.claudedroid_project_add_folder), () -> askFolder(activity, onChosen)).icon(R.drawable.claudedroid_ic_folder);
         if (ClaudedroidShortcuts.isAvailable(activity))
             sheet.action(activity.getString(R.string.claudedroid_shortcut_project, current(activity).name),
-                () -> ClaudedroidShortcuts.add(activity, current(activity))).icon(R.drawable.claudedroid_ic_tile);
+                () -> ClaudedroidShortcuts.add(activity, current(activity))).icon(R.drawable.claudedroid_ic_screen);
         if (projects.size() > 1)
             sheet.action(activity.getString(R.string.claudedroid_project_remove),
                 () -> showRemove(activity, projects.subList(1, projects.size()))).icon(R.drawable.claudedroid_ic_delete);

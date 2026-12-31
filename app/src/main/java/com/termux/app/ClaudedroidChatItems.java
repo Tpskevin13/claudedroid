@@ -22,7 +22,7 @@ final class ClaudedroidChatItems {
 
     private ClaudedroidChatItems() {}
 
-    /** The last messages (permission cards are left out: they end with the answer). */
+    /** The last messages, and the earlier ones with a star (permission cards are left out: they end with the answer). */
     static JSONArray toJson(List<Item> list) throws JSONException {
         JSONArray items = new JSONArray();
         int first = Math.max(0, list.size() - MAX_ITEMS);
@@ -31,7 +31,7 @@ final class ClaudedroidChatItems {
         for (int i = 0; i < list.size(); i++) {
             Item item = list.get(i);
             boolean detail = item.type != Type.TOOL || tools-- <= MAX_TOOLS;
-            if (i >= first && item.type != Type.PERMISSION) items.put(toJson(item, detail));
+            if ((i >= first || item.starred > 0) && item.type != Type.PERMISSION) items.put(toJson(item, detail));
         }
         return items;
     }
@@ -57,6 +57,7 @@ final class ClaudedroidChatItems {
             saved.put("changes", changes);
         }
         if (item.uuid != null) saved.put("uuid", item.uuid);
+        if (item.starred > 0) saved.put("starred", item.starred);
         return saved;
     }
 
@@ -86,6 +87,7 @@ final class ClaudedroidChatItems {
         for (int i = 0; changes != null && i < changes.length(); i++)
             if (changes.optJSONObject(i) != null) item.changes.add(ClaudedroidChanges.Change.of(changes.optJSONObject(i)));
         item.uuid = saved.has("uuid") ? saved.optString("uuid") : null;
+        item.starred = saved.optLong("starred");
         return item;
     }
 

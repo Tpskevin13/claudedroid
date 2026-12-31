@@ -74,6 +74,10 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     private boolean mResumed;
     /** Code box of the browser login, while it is shown. */
     @Nullable private EditText mCodeInput;
+    /** The lines of what the phone has, in the step that installs. */
+    @Nullable private LinearLayout mReady;
+    /** The guide is in the place of the ways to log in. */
+    private boolean mGuide;
     /** Last clipboard text tried as a code, so it is not sent twice. */
     @Nullable private String mLastClipboardCode;
 
@@ -164,6 +168,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mResumed = true;
         ClaudedroidNotifications.cancelLogin(this);
         if (isFirstSteps()) ClaudedroidInstaller.get().setListener(this);
+        if (mStep == STEP_INSTALL && mReady != null) fillReady();
     }
 
     @Override
@@ -208,7 +213,8 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     @Override
     public void onBackPressed() {
         if (mInstallingTools) return; // wait for apt to finish
-        if (!mSingle && mStep == STEP_TOOLS) showStep(STEP_LOGIN);
+        if (mGuide && mStep == STEP_LOGIN) showLoginOptions();
+        else if (!mSingle && mStep == STEP_TOOLS) showStep(STEP_LOGIN);
         else if (!mSingle && (mStep == STEP_THEME || mStep == STEP_INSTALL)) showStep(STEP_LANGUAGE);
         else super.onBackPressed();
     }
@@ -222,6 +228,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mProgress.setVisibility(View.GONE);
         setStatus(null);
         mSecondary.setVisibility(View.GONE);
+        mPrimary.setVisibility(View.VISIBLE);
         mPrimary.setEnabled(true);
         int number = 1;
         while (number < STEP_ORDER.length && STEP_ORDER[number - 1] != step) number++;
@@ -277,14 +284,39 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
      * Claude Code is downloaded from the internet and is not free software: it is installed only
      * if the user chooses it here. "Not now" is as easy as installing: the setup goes on without it.
      */
+    /** What the phone has and what it lacks for Claude Code. Again when the user comes back from solving something. */
+    private void fillReady() {
+        java.util.List<ClaudedroidReady.Line> lines = ClaudedroidReady.check(this);
+        mReady.removeAllViews();
+        for (ClaudedroidReady.Line line : lines) {
+            boolean ok = line.state == ClaudedroidReady.State.OK;
+            TextView view = text(14, ClaudedroidTheme.color(this, ok ? R.attr.cdTextSecondary : R.attr.cdText));
+            view.setText(line.text);
+            view.setGravity(Gravity.CENTER_VERTICAL);
+            view.setPadding(0, dp(8), 0, dp(line.settings == null ? 0 : 8));
+            view.setCompoundDrawablePadding(dp(10));
+            view.setCompoundDrawablesRelative(ClaudedroidViews.small(this, ok ? R.drawable.claudedroid_ic_check
+                : line.state == ClaudedroidReady.State.WARNING ? R.drawable.claudedroid_ic_info : R.drawable.claudedroid_ic_close, 0), null,
+                line.settings == null ? null : ClaudedroidViews.small(this, R.drawable.claudedroid_ic_settings, R.attr.cdTextSecondary), null);
+            if (line.settings != null) view.setOnClickListener(v -> ClaudedroidReady.open(this, line.settings));
+            mReady.addView(view, matchWidth());
+        }
+        mPrimary.setText(ClaudedroidReady.canInstall(lines) ? R.string.claudedroid_setup_install_yes : R.string.claudedroid_ready_anyway);
+    }
+
     private void showInstall() {
         mTitle.setText(R.string.claudedroid_setup_install_title);
         mSubtitle.setText(R.string.claudedroid_setup_install_subtitle);
+        LinearLayout ready = (LinearLayout) card(getString(R.string.claudedroid_ready_title), null, null);
+        mReady = new LinearLayout(this);
+        mReady.setOrientation(LinearLayout.VERTICAL);
+        ready.addView(mReady, matchWidth());
+        mContent.addView(ready);
         mContent.addView(card(getString(R.string.claudedroid_setup_install_what),
             getString(R.string.claudedroid_setup_install_what_text), null));
         mContent.addView(card(getString(R.string.claudedroid_setup_install_nonfree),
             getString(R.string.claudedroid_setup_install_nonfree_text), null));
-        mPrimary.setText(R.string.claudedroid_setup_install_yes);
+        fillReady();
         mPrimary.setOnClickListener(v -> {
             ClaudedroidInstaller.setAccepted(this);
             if (!ClaudedroidInstaller.isInstalled() && !ClaudedroidInstaller.get().isRunning())
@@ -446,6 +478,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mContent.addView(message(getString(R.string.claudedroid_setup_login_checking)));
         mProgress.setVisibility(View.VISIBLE);
         mPrimary.setEnabled(false);
+        mPrimary.setVisibility(View.INVISIBLE); // nothing to go on with yet
         mPrimary.setText(R.string.claudedroid_setup_continue);
         mSecondary.setVisibility(View.VISIBLE); // without a connection this can take a while
         mSecondary.setText(R.string.claudedroid_setup_later);
@@ -469,8 +502,9 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     private void showLoggedIn() {
         mContent.removeAllViews();
         mProgress.setVisibility(View.GONE);
-        mContent.addView(card(getString(R.string.claudedroid_setup_logged_in),
-            getString(R.string.claudedroid_setup_logged_in_text), null));
+        mTitle.setText(R.string.claudedroid_setup_logged_in);
+        mSubtitle.setText(R.string.claudedroid_setup_logged_in_text);
+        mPrimary.setVisibility(View.VISIBLE);
         mPrimary.setEnabled(true);
         mPrimary.setText(mSingle ? R.string.claudedroid_setup_done : R.string.claudedroid_setup_continue);
         mPrimary.setOnClickListener(v -> afterLogin());
@@ -480,6 +514,9 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
     }
 
     private void showLoginOptions() {
+        mGuide = false;
+        mTitle.setText(R.string.claudedroid_setup_login_title);
+        mSubtitle.setText(R.string.claudedroid_setup_login_subtitle);
         mLogin.cancel();
         mCodeInput = null;
         mContent.removeAllViews();
@@ -488,6 +525,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         if (!ClaudedroidInstaller.isInstalled())
             mContent.addView(card(getString(R.string.claudedroid_not_installed),
                 getString(R.string.claudedroid_not_installed_login), v -> ClaudedroidInstaller.askInstall(this)));
+        mContent.addView(card(getString(R.string.claudedroid_guide_title), getString(R.string.claudedroid_guide_card), v -> showLoginGuide()));
         mContent.addView(card(getString(R.string.claudedroid_login_subscription),
             getString(R.string.claudedroid_login_subscription_text),
             v -> startBrowserLogin(ClaudedroidLogin.SUBSCRIPTION)));
@@ -508,10 +546,52 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
                     .putExtra(ClaudedroidSettingsActivity.EXTRA_SETUP, true), REQUEST_DRIVE)), 0);
 
         mPrimary.setEnabled(false);
+        mPrimary.setVisibility(View.INVISIBLE); // nothing to go on with yet
         mPrimary.setText(R.string.claudedroid_setup_continue);
         mSecondary.setVisibility(View.VISIBLE);
         mSecondary.setText(R.string.claudedroid_setup_later);
         mSecondary.setOnClickListener(v -> afterLogin());
+    }
+
+    /** Which account is needed and how to get it, for who does not know which option to choose. */
+    private void showLoginGuide() {
+        mGuide = true;
+        mTitle.setText(R.string.claudedroid_guide_title);
+        mSubtitle.setText(R.string.claudedroid_guide_subtitle);
+        mPrimary.setVisibility(View.VISIBLE);
+        mContent.removeAllViews();
+        setStatus(null);
+        mContent.addView(card(getString(R.string.claudedroid_guide_free_title), getString(R.string.claudedroid_guide_free), null));
+        mContent.addView(card(getString(R.string.claudedroid_guide_plan), getString(R.string.claudedroid_guide_plan_text),
+            v -> openUrl("https://claude.com/pricing")));
+        mContent.addView(card(getString(R.string.claudedroid_guide_console), getString(R.string.claudedroid_guide_console_text),
+            v -> openUrl("https://platform.claude.com/settings/billing")));
+        TextView how = message(getString(R.string.claudedroid_guide_how));
+        how.setTypeface(Typeface.DEFAULT_BOLD);
+        mContent.addView(how);
+        addSteps(R.string.claudedroid_guide_step_choose, R.string.claudedroid_guide_step_open, R.string.claudedroid_guide_step_account,
+            R.string.claudedroid_guide_step_authorize, R.string.claudedroid_guide_step_back);
+        mPrimary.setEnabled(true);
+        mPrimary.setText(R.string.claudedroid_guide_choose);
+        mPrimary.setOnClickListener(v -> showLoginOptions());
+        mSecondary.setVisibility(View.GONE);
+    }
+
+    /** Numbered, one under the other. */
+    private void addSteps(int... steps) {
+        for (int i = 0; i < steps.length; i++) {
+            LinearLayout row = new LinearLayout(this);
+            TextView number = text(15, ClaudedroidTheme.accent(this));
+            number.setText(getString(R.string.claudedroid_guide_number, i + 1));
+            number.setTypeface(Typeface.DEFAULT_BOLD);
+            row.addView(number, new LinearLayout.LayoutParams(dp(28), ViewGroup.LayoutParams.WRAP_CONTENT));
+            TextView step = text(15, ClaudedroidTheme.color(this, R.attr.cdText));
+            step.setText(steps[i]);
+            row.addView(step, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            LinearLayout.LayoutParams params = matchWidth();
+            params.bottomMargin = dp(12);
+            mContent.addView(row, params);
+        }
     }
 
     private void startBrowserLogin(String method) {
@@ -521,7 +601,8 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         }
         mContent.removeAllViews();
         mProgress.setVisibility(View.VISIBLE);
-        mContent.addView(message(getString(R.string.claudedroid_login_opening)));
+        addSteps(R.string.claudedroid_guide_step_open, R.string.claudedroid_guide_step_account,
+            R.string.claudedroid_guide_step_authorize, R.string.claudedroid_guide_step_back);
 
         final String[] url = {null};
         Button reopen = outlineButton(R.string.claudedroid_login_open_again);
@@ -541,6 +622,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         mContent.addView(send);
 
         mPrimary.setEnabled(false);
+        mPrimary.setVisibility(View.INVISIBLE); // nothing to go on with yet
         mSecondary.setVisibility(View.VISIBLE);
         mSecondary.setText(R.string.claudedroid_chat_cancel);
         mSecondary.setOnClickListener(v -> showLoginOptions());
@@ -562,7 +644,8 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
                     showLoggedIn();
                 } else {
                     showLoginOptions();
-                    setStatus(getString(R.string.claudedroid_login_failed) + (detail.isEmpty() ? "" : "\n" + detail));
+                    setStatus(getString(R.string.claudedroid_login_failed) + (detail.isEmpty() ? "" : "\n" + detail)
+                        + (ClaudedroidLogin.SUBSCRIPTION.equals(method) ? "\n" + getString(R.string.claudedroid_guide_free) : ""));
                 }
             }
         });
@@ -575,6 +658,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         EditText key = input(R.string.claudedroid_login_api_key_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         mContent.addView(key);
 
+        mPrimary.setVisibility(View.VISIBLE);
         mPrimary.setEnabled(true);
         mPrimary.setText(R.string.claudedroid_login_save);
         mPrimary.setOnClickListener(v -> {
@@ -740,7 +824,7 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
         TextView titleView = text(16, ClaudedroidTheme.color(this, R.attr.cdText));
         titleView.setText(title);
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
-        card.addView(titleView);
+        card.addView(titleView, matchWidth());
         if (description != null) {
             TextView descriptionView = text(13, ClaudedroidTheme.color(this, R.attr.cdTextSecondary));
             descriptionView.setText(description);
@@ -749,6 +833,9 @@ public class ClaudedroidSetupActivity extends Activity implements ClaudedroidIns
 
         if (listener != null) {
             card.setOnClickListener(listener);
+            titleView.setCompoundDrawablePadding(dp(8));
+            titleView.setCompoundDrawablesRelative(null, null,
+                ClaudedroidViews.small(this, R.drawable.claudedroid_ic_chevron_right, R.attr.cdTextSecondary), null);
         }
         return card;
     }

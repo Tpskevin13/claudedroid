@@ -68,9 +68,9 @@ final class ClaudedroidChatStatus extends ClaudedroidChatPart {
             context.setOnClickListener(v -> showUsage());
             chips.addView(context);
         }
-        String near = ClaudedroidPlan.near(mActivity), limits = near != null ? near : ClaudedroidPlan.summary(mActivity);
+        String limits = ClaudedroidPlan.summary(mActivity);
         if (limits != null) {
-            TextView chip = statusChip(limits, near != null ? R.attr.cdError : R.attr.cdTextSecondary);
+            TextView chip = statusChip(limits, ClaudedroidPlan.near(mActivity) != null ? R.attr.cdError : R.attr.cdTextSecondary);
             chip.setOnClickListener(v -> showUsage());
             chips.addView(chip);
         }
@@ -231,23 +231,16 @@ final class ClaudedroidChatStatus extends ClaudedroidChatPart {
             StringBuilder text = new StringBuilder();
             appendLimit(text, limits.optJSONObject("five_hour"), getString(R.string.claudedroid_limit_5h));
             appendLimit(text, limits.optJSONObject("seven_day"), getString(R.string.claudedroid_limit_week));
-            plan.setText(text.length() > 0 ? text.toString().trim() : getString(R.string.claudedroid_usage_no_plan));
+            plan.setText(text.length() > 0 ? text.toString().trim() + "\n\n" + getString(R.string.claudedroid_plan_explain) : getString(R.string.claudedroid_usage_no_plan));
         });
     }
 
     private void appendLimit(StringBuilder text, @Nullable JSONObject window, String name) {
         if (window == null || window.isNull("utilization")) return;
-        text.append(getString(R.string.claudedroid_usage_limit, name, (int) Math.round(window.optDouble("utilization"))));
-        String resets = window.optString("resets_at");
-        if (!resets.isEmpty() && !"null".equals(resets)) {
-            try {
-                java.text.SimpleDateFormat iso = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.ROOT);
-                iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
-                Date date = iso.parse(resets.length() > 19 ? resets.substring(0, 19) : resets);
-                if (date != null) text.append(" · ").append(getString(R.string.claudedroid_limit_resets, ClaudedroidPlan.resetTime(date.getTime())));
-            } catch (Exception ignored) {}
-        }
-        text.append('\n');
+        text.append(getString(R.string.claudedroid_usage_limit, name, Math.max(0, 100 - (int) Math.round(window.optDouble("utilization")))));
+        long resets = ClaudedroidPlan.resetsAt(window);
+        if (resets > 0) text.append('\n').append(getString(R.string.claudedroid_limit_resets, ClaudedroidPlan.resetTime(mActivity, resets)));
+        text.append("\n\n");
     }
 
     /** What runs in the background, without the agents: those have their own panel. */

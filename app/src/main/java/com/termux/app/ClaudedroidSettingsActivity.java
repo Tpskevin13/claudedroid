@@ -124,7 +124,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         setClick(model, v -> chooseModel(model.findViewWithTag("text"), effort.findViewWithTag("text")));
         setClick(effort, v -> chooseEffort(effort.findViewWithTag("text")));
         View mode = row(R.drawable.claudedroid_ic_command, getString(R.string.claudedroid_claude_mode),
-            modeName(chat.getDefaultMode()), null);
+            ClaudedroidOptions.isAllowAll(this) ? getString(R.string.claudedroid_allow_all_is_on) : modeName(chat.getDefaultMode()), null);
         setClick(mode, v -> chooseDefaultMode(mode.findViewWithTag("text")));
         View profile = row(R.drawable.claudedroid_ic_instructions, getString(R.string.claudedroid_profile_title),
             ClaudedroidProfile.summary(this), null);
@@ -353,7 +353,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     private void buildWork() {
         section(0);
         ClaudedroidProjects.Project project = ClaudedroidProjects.current(this);
-        row(R.drawable.claudedroid_ic_folder, getString(R.string.claudedroid_project_title), project.name + "  ·  " + ClaudedroidToolText.shortenPath(project.path),
+        row(R.drawable.claudedroid_ic_folder, getString(R.string.claudedroid_project_title), project.name + "  ·  " + ClaudedroidProjects.folderText(this, project),
             v -> ClaudedroidProjects.showPicker(this, chosen -> {
                 if (ClaudedroidChatActivity.waitsForCopy(this)) return;
                 ClaudedroidChat.get(this).switchProject(chosen);
@@ -493,7 +493,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             for (File directory : fileDirectories()) size += sizeOf(directory);
             final long total = size;
             runOnUiThread(() -> {
-                if (!isDestroyed()) status.setText(getString(R.string.claudedroid_storage_files_text,
+                if (!isDestroyed()) status.setText(total < 1_000_000 ? getString(R.string.claudedroid_storage_files_few) : getString(R.string.claudedroid_storage_files_text,
                     android.text.format.Formatter.formatShortFileSize(this, total)));
             });
         }, "claudedroid-storage").start();
@@ -985,7 +985,7 @@ public class ClaudedroidSettingsActivity extends Activity {
             swtch.setThumbTintList(new android.content.res.ColorStateList(states,
                 new int[]{ClaudedroidTheme.accent(this), ClaudedroidTheme.color(this, R.attr.cdTextSecondary)}));
             swtch.setTrackTintList(new android.content.res.ColorStateList(states,
-                new int[]{ClaudedroidTheme.accent(this), ClaudedroidTheme.color(this, R.attr.cdTrack)}));
+                new int[]{ClaudedroidTheme.accent(this), ClaudedroidTheme.color(this, R.attr.cdTextSecondary)})); // the track is drawn see-through
         }
         View outer = row(icon, title, text, v -> {
             boolean on = !swtch.isChecked();
@@ -1228,13 +1228,13 @@ public class ClaudedroidSettingsActivity extends Activity {
             return;
         }
         String cached = cache(this).getString(CACHE_VERSION, null);
-        if (cached != null) mClaudeVersion.setText(cached + "  ·  " + getString(R.string.claudedroid_settings_claude_tap_update));
+        if (cached != null) mClaudeVersion.setText(cached.replace(" (Claude Code)", "") + "  ·  " + getString(R.string.claudedroid_settings_claude_tap_update));
         new Thread(() -> {
             String version = readClaudeVersion(this);
             if (!version.isEmpty()) cache(this).edit().putString(CACHE_VERSION, version).apply();
             else if (cached != null) return;
             final String text = version.isEmpty() ? getString(R.string.claudedroid_settings_unknown)
-                : version + "  ·  " + getString(R.string.claudedroid_settings_claude_tap_update);
+                : version.replace(" (Claude Code)", "") + "  ·  " + getString(R.string.claudedroid_settings_claude_tap_update);
             runOnUiThread(() -> {
                 if (!isDestroyed()) mClaudeVersion.setText(text);
             });
@@ -1390,8 +1390,7 @@ public class ClaudedroidSettingsActivity extends Activity {
         for (ClaudedroidSchedule.Entry entry : entries) if (entry.enabled) next = Math.min(next, entry.next());
         String count = getResources().getQuantityString(R.plurals.claudedroid_schedule_count, entries.size(), entries.size());
         return next == Long.MAX_VALUE ? count : count + " · " + getString(R.string.claudedroid_schedule_next,
-            android.text.format.DateUtils.formatDateTime(this, next, android.text.format.DateUtils.FORMAT_SHOW_TIME
-                | (android.text.format.DateUtils.isToday(next) ? 0 : android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY)));
+            ClaudedroidLocale.dateTime(this, android.text.format.DateUtils.isToday(next) ? "" : "EEEE", next));
     }
 
     /**

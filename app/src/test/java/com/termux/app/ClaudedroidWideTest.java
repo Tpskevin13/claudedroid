@@ -134,7 +134,7 @@ public class ClaudedroidWideTest {
         assertEquals(320, bubble.getMaxWidth());
         turn(screen, "w1200dp-h800dp-land");
         assertEquals("of the column", 760 * 8 / 10, bubble.getMaxWidth());
-        assertTrue("sharing is there with the first message", find(activity.findViewById(R.id.claudedroid_drawer), activity.getString(R.string.claudedroid_history_export)) != null);
+        assertTrue("sharing is there with the first message", find(activity.findViewById(R.id.claudedroid_drawer), activity.getString(R.string.claudedroid_export_current)) != null);
         screen.pause().stop().destroy();
     }
 

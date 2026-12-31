@@ -217,7 +217,8 @@ final class ClaudedroidSkills {
     }
 
     private static void option(ClaudedroidChatActivity activity, ClaudedroidSheet sheet, ClaudedroidProjects.Project project, Skill skill, @Nullable String where) {
-        String description = ClaudedroidText.oneLine(skill.description);
+        int known = where == null && !skill.agent ? ClaudedroidChatCommands.explain(skill.name) : 0;
+        String description = known != 0 ? activity.getString(known) : ClaudedroidText.oneLine(skill.description);
         if (description.length() > 120) description = description.substring(0, 120).trim() + "…";
         if (where != null) description = where + (description.isEmpty() ? "" : " · " + description);
         sheet.option(skill.name, description.isEmpty() ? null : description, false, () -> options(activity, project, skill))

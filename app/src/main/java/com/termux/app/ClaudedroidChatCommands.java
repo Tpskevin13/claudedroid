@@ -55,7 +55,7 @@ final class ClaudedroidChatCommands extends ClaudedroidChatPart {
         List<String> phrases = ClaudedroidSnippets.list(mActivity);
         if (!phrases.isEmpty()) sheet.note(getString(R.string.claudedroid_commands_phrases));
         for (String phrase : phrases)
-            sheet.option(phrase, null, false, () -> use(phrase), () -> new AlertDialog.Builder(mActivity)
+            sheet.option(brief(phrase), null, false, () -> use(phrase), () -> new AlertDialog.Builder(mActivity)
                     .setMessage(getString(R.string.claudedroid_commands_delete_confirm, phrase))
                     .setPositiveButton(R.string.claudedroid_history_delete, (d, w) -> ClaudedroidSnippets.remove(mActivity, phrase))
                     .setNegativeButton(R.string.claudedroid_chat_cancel, null)
@@ -64,10 +64,14 @@ final class ClaudedroidChatCommands extends ClaudedroidChatPart {
         if (phrases.isEmpty()) sheet.note(getString(R.string.claudedroid_commands_phrases_hint));
         List<ClaudedroidModels.Command> commands = ClaudedroidModels.getCommands();
         if (!commands.isEmpty()) sheet.note(getString(R.string.claudedroid_commands_slash));
+        for (ClaudedroidModels.Command command : commands)
+            if (explain(command.name) != 0) option(sheet, command, getString(explain(command.name)));
+        boolean more = false;
         for (ClaudedroidModels.Command command : commands) {
-            String description = command.description.length() > 140 ? command.description.substring(0, 140) + "…" : command.description;
-            sheet.option("/" + command.name, description, false, () -> insert("/" + command.name + " "))
-                .searchText("/" + command.name + " " + command.description);
+            if (explain(command.name) != 0 || isInternal(command)) continue;
+            if (!more) sheet.note(getString(R.string.claudedroid_commands_more));
+            more = true;
+            option(sheet, command, command.description.length() > 140 ? command.description.substring(0, 140) + "…" : command.description);
         }
         if (commands.isEmpty()) {
             sheet.note(getString(R.string.claudedroid_model_loading));
@@ -129,18 +133,59 @@ final class ClaudedroidChatCommands extends ClaudedroidChatPart {
         inputs.get(blanks.get(0)).requestFocus();
     }
 
+    private void option(ClaudedroidSheet sheet, ClaudedroidModels.Command command, String description) {
+        sheet.option("/" + command.name, description, false, () -> insert("/" + command.name + " "))
+            .searchText("/" + command.name + " " + description + " " + command.description);
+    }
+
+    /** Commands that Claude Code keeps for itself, or that no longer do anything. */
+    static boolean isInternal(ClaudedroidModels.Command command) {
+        return command.name.startsWith("_") || command.name.equals("workflow-launch-exec")
+            || command.description.startsWith("(removed)") || command.description.startsWith("Renamed to");
+    }
+
+    /** What the most useful commands do, in the app's language (Claude Code only explains them in English), or 0. */
+    static int explain(String command) {
+        switch (command) {
+            case ClaudedroidVideo.SKILL: return R.string.claudedroid_command_video;
+            case "compact": return R.string.claudedroid_command_compact;
+            case "clear": return R.string.claudedroid_command_clear;
+            case "context": return R.string.claudedroid_command_context;
+            case "usage": return R.string.claudedroid_command_usage;
+            case "goal": return R.string.claudedroid_command_goal;
+            case "loop": return R.string.claudedroid_command_loop;
+            case "init": return R.string.claudedroid_command_init;
+            case "code-review": return R.string.claudedroid_command_review;
+            case "security-review": return R.string.claudedroid_command_security;
+            case "simplify": return R.string.claudedroid_command_simplify;
+            case "recap": return R.string.claudedroid_command_recap;
+            case "deep-research": return R.string.claudedroid_command_research;
+            case "docx": return R.string.claudedroid_command_word;
+            case "xlsx": return R.string.claudedroid_command_excel;
+            case "pptx": return R.string.claudedroid_command_slides;
+            case "pdf": return R.string.claudedroid_command_pdf;
+            default: return 0;
+        }
+    }
+
+    /** The start of a saved text, in one line: they can be very long. */
+    static String brief(String text) {
+        String line = ClaudedroidText.oneLine(text);
+        return line.length() > 100 ? line.substring(0, 100).trim() + "…" : line;
+    }
+
     /** Saved messages (the same saved texts as the quick commands): tap puts one in the box, hold deletes it. */
     void chooseSaved() {
         ClaudedroidSheet sheet = new ClaudedroidSheet(mActivity, getString(R.string.claudedroid_snippets_title));
         String typed = mInput.getText().toString().trim();
         if (!typed.isEmpty())
-            sheet.option(getString(R.string.claudedroid_snippets_save), typed, false, () -> {
+            sheet.option(getString(R.string.claudedroid_snippets_save), brief(typed), false, () -> {
                 ClaudedroidSnippets.add(mActivity, typed);
                 Toast.makeText(mActivity, R.string.claudedroid_snippets_saved, Toast.LENGTH_SHORT).show();
             }).icon(R.drawable.claudedroid_ic_plus);
         List<String> snippets = ClaudedroidSnippets.list(mActivity);
         for (String snippet : snippets)
-            sheet.option(snippet, null, false, () -> use(snippet), () -> new AlertDialog.Builder(mActivity)
+            sheet.option(brief(snippet), null, false, () -> use(snippet), () -> new AlertDialog.Builder(mActivity)
                 .setMessage(getString(R.string.claudedroid_snippets_delete, snippet))
                 .setPositiveButton(R.string.claudedroid_mcp_delete, (d, w) -> ClaudedroidSnippets.remove(mActivity, snippet))
                 .setNegativeButton(android.R.string.cancel, null)

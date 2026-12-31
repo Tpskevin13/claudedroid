@@ -19,9 +19,7 @@ final class ClaudedroidChatExport {
         StringBuilder out = new StringBuilder();
         String title = chat.optString("title");
         out.append("# ").append(title.isEmpty() ? "Claudedroid" : title).append("\n\n");
-        out.append("_").append(ClaudedroidLocale.getString(context, R.string.claudedroid_export_from,
-            java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
-                .format(new java.util.Date(chat.optLong("date", System.currentTimeMillis()))))).append("_\n\n");
+        out.append("_").append(ClaudedroidLocale.getString(context, R.string.claudedroid_export_from, ClaudedroidLocale.dateTime(context, "dMMMy", chat.optLong("date", System.currentTimeMillis())))).append("_\n\n");
         String you = ClaudedroidLocale.getString(context, R.string.claudedroid_export_you);
         JSONArray items = chat.optJSONArray("items");
         for (int i = 0; items != null && i < items.length(); i++) {

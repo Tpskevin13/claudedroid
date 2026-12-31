@@ -755,8 +755,7 @@ final class ClaudedroidDrive {
 
     /** "23 dic. 10:32" */
     static String when(Context context, long date) {
-        return android.text.format.DateUtils.formatDateTime(context, date, android.text.format.DateUtils.FORMAT_SHOW_DATE
-            | android.text.format.DateUtils.FORMAT_SHOW_TIME | android.text.format.DateUtils.FORMAT_ABBREV_MONTH);
+        return ClaudedroidLocale.dateTime(context, "dMMM", date);
     }
 
     /** For the user, in the app's language. */

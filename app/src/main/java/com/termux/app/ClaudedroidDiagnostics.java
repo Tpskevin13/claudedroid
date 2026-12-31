@@ -153,7 +153,7 @@ final class ClaudedroidDiagnostics {
         String version = command(context, "exec claude --version");
         // "2.1.348 (Claude Code)": anything else is an error message.
         return version != null && !version.isEmpty() && Character.isDigit(version.charAt(0))
-            ? new Result(State.OK, version.split("\n", 2)[0])
+            ? new Result(State.OK, version.split("\n", 2)[0].replace(" (Claude Code)", ""))
             : result(context, State.PROBLEM, R.string.claudedroid_diag_claude_bad);
     }
 
@@ -202,7 +202,7 @@ final class ClaudedroidDiagnostics {
         return new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH, "bash").exists();
     }
 
-    private static long freeBytes() {
+    static long freeBytes() {
         try {
             return new StatFs(TermuxConstants.TERMUX_FILES_DIR_PATH).getAvailableBytes();
         } catch (Exception e) {

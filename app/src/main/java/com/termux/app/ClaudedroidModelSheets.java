@@ -27,12 +27,21 @@ final class ClaudedroidModelSheets {
                 more = true;
                 sheet.note(activity.getString(R.string.claudedroid_model_more));
             }
-            String name = "default".equals(model.value) && model.description.isEmpty()
-                ? activity.getString(R.string.claudedroid_model_default) : model.name;
-            sheet.option(name, model.description, model.value.equals(chosen), () -> choose.accept(model.value));
+            String name = !"default".equals(model.value) ? model.name
+                : activity.getString(model.description.isEmpty() ? R.string.claudedroid_model_default : R.string.claudedroid_model_recommended);
+            sheet.option(name, describe(activity, model.description), model.value.equals(chosen), () -> choose.accept(model.value));
         }
         if (!ClaudedroidModels.isKnown()) sheet.note(activity.getString(R.string.claudedroid_model_loading));
         return sheet;
+    }
+
+    /** Claude Code describes its models in English: the sentences it uses, in the app's language. One that is new stays as it is. */
+    static String describe(Context context, String description) {
+        return description
+            .replace("For complex work and everyday tasks", context.getString(R.string.claudedroid_model_complex))
+            .replace("Most efficient for simpler tasks", context.getString(R.string.claudedroid_model_simple))
+            .replace("For your toughest challenges", context.getString(R.string.claudedroid_model_toughest))
+            .replace("Fastest for quick answers", context.getString(R.string.claudedroid_model_quick));
     }
 
     /** How much Claude thinks before answering (as /effort in the terminal). */
@@ -61,9 +70,11 @@ final class ClaudedroidModelSheets {
     private static String effortText(Context context, String level) {
         switch (level) {
             case "low": return context.getString(R.string.claudedroid_effort_low_text);
+            case "medium": return context.getString(R.string.claudedroid_effort_medium_text);
             case "high": return context.getString(R.string.claudedroid_effort_high_text);
+            case "xhigh": return context.getString(R.string.claudedroid_effort_xhigh_text);
             case "max": return context.getString(R.string.claudedroid_effort_max_text);
-            default: return null;
+            default: return null; // one this version does not know
         }
     }
 }

@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -44,7 +45,8 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
     private TextView mStep;
     private View mProgressGroup;
     private View mErrorGroup;
-    private TextView mErrorDetail;
+    private TextView mErrorTitle, mErrorText, mErrorDetail;
+    private Button mErrorSettings, mErrorMore;
     @Nullable private AlertDialog mCancelDialog;
 
     @Override
@@ -74,7 +76,16 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
         mStep = findViewById(R.id.claudedroid_step);
         mProgressGroup = findViewById(R.id.claudedroid_progress_group);
         mErrorGroup = findViewById(R.id.claudedroid_error_group);
+        mErrorTitle = findViewById(R.id.claudedroid_error_title);
+        mErrorText = findViewById(R.id.claudedroid_error_text);
         mErrorDetail = findViewById(R.id.claudedroid_error_detail);
+        mErrorSettings = findViewById(R.id.claudedroid_error_settings);
+        mErrorMore = findViewById(R.id.claudedroid_error_more);
+        mErrorMore.setOnClickListener(v -> {
+            mErrorMore.setVisibility(View.GONE);
+            mErrorDetail.setVisibility(View.VISIBLE);
+        });
+        findViewById(R.id.claudedroid_error_report).setOnClickListener(v -> startActivity(new Intent(this, ClaudedroidDiagnosticsActivity.class)));
         findViewById(R.id.claudedroid_retry).setOnClickListener(v -> startInstall());
         findViewById(R.id.claudedroid_install_cancel).setOnClickListener(v -> confirmCancel());
         findViewById(R.id.claudedroid_install_skip).setOnClickListener(v -> {
@@ -148,9 +159,25 @@ public class ClaudedroidInstallActivity extends Activity implements ClaudedroidI
         } else {
             mProgressGroup.setVisibility(View.GONE);
             mErrorGroup.setVisibility(View.VISIBLE);
-            String log = getString(R.string.claudedroid_install_error_log);
-            mErrorDetail.setText(errorDetail == null ? log : errorDetail + "\n\n" + log);
+            showProblem(errorDetail == null ? "" : errorDetail);
         }
+    }
+
+    /** What went wrong and what to do about it. What the installer wrote is one tap away. */
+    private void showProblem(String errorDetail) {
+        String log = ClaudedroidReport.tail(ClaudedroidTheme.readFile(ClaudedroidInstaller.getLogFile())).trim();
+        android.net.ConnectivityManager network = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        android.net.NetworkInfo active = network == null ? null : network.getActiveNetworkInfo();
+        ClaudedroidInstallProblem problem = ClaudedroidInstallProblem.of(errorDetail + "\n" + log,
+            active != null && active.isConnected(), ClaudedroidDiagnostics.freeBytes());
+        mErrorTitle.setText(problem.title);
+        mErrorText.setText(problem.text);
+        mErrorSettings.setVisibility(problem.settings == null ? View.GONE : View.VISIBLE);
+        mErrorSettings.setOnClickListener(v -> ClaudedroidReady.open(this, problem.settings));
+        String detail = log.contains(errorDetail) ? log : (errorDetail + "\n" + log).trim();
+        mErrorDetail.setText(detail);
+        mErrorDetail.setVisibility(View.GONE);
+        mErrorMore.setVisibility(detail.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     /**

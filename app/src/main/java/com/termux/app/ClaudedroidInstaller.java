@@ -192,9 +192,12 @@ final class ClaudedroidInstaller {
 
     /** Something needs Claude Code and it is not installed: says so and offers to install it. */
     static void askInstall(Activity activity) {
+        StringBuilder message = new StringBuilder(activity.getString(R.string.claudedroid_not_installed_text));
+        for (ClaudedroidReady.Line line : ClaudedroidReady.check(activity))
+            if (line.state != ClaudedroidReady.State.OK) message.append("\n\n• ").append(line.text);
         new AlertDialog.Builder(activity)
             .setTitle(R.string.claudedroid_not_installed)
-            .setMessage(R.string.claudedroid_not_installed_text)
+            .setMessage(message)
             .setPositiveButton(R.string.claudedroid_setup_install_yes, (dialog, which) -> {
                 setAccepted(activity);
                 activity.startActivity(new Intent(activity, ClaudedroidInstallActivity.class)
@@ -245,6 +248,8 @@ final class ClaudedroidInstaller {
         mDownloading = false;
         mRenewing = isInstalled();
         mErrorDetail = null;
+        //noinspection ResultOfMethodCallIgnored
+        getLogFile().delete(); // what an earlier try wrote does not explain this one
         mNotifiedPercent = -1;
         setStep(0, BOOTSTRAP_END, R.string.claudedroid_step_bootstrap);
         ClaudedroidNotifications.cancelStatus(mContext);

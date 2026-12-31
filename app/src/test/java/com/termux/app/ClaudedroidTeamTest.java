@@ -229,13 +229,13 @@ public class ClaudedroidTeamTest {
         assertNull(ClaudedroidPlan.summary(mContext));
         long resets = System.currentTimeMillis() / 1000 + 3600;
         receive(limits(0.16, 0.28, resets));
-        assertEquals("5 h 16% · week 28%", ClaudedroidPlan.summary(mContext));
+        assertEquals("72% of your plan left", ClaudedroidPlan.summary(mContext));
         assertNull(ClaudedroidPlan.near(mContext));
         assertEquals(0, mChat.getItems().size());
         receive(limits(0.81, 0.3, resets));
         receive(limits(0.84, 0.3, resets + 20)); // the same window, told a little different
         assertEquals("once for each mark", 1, mChat.getItems().size());
-        assertTrue(ClaudedroidPlan.near(mContext).startsWith("5-hour limit: 84% used"));
+        assertTrue(ClaudedroidPlan.near(mContext).startsWith("5-hour limit: 16% left"));
         receive(limits(0.96, 0.3, resets));
         assertEquals(2, mChat.getItems().size());
         receive(limits(0.82, 0.3, resets + 18_000)); // it started over, and it is near again
@@ -243,13 +243,40 @@ public class ClaudedroidTeamTest {
     }
 
     @Test
+    public void theCommandsListHasNoInternalOnes() {
+        assertTrue(ClaudedroidChatCommands.isInternal(new ClaudedroidModels.Command("__remote-workflow", "Run the workflow script")));
+        assertTrue(ClaudedroidChatCommands.isInternal(new ClaudedroidModels.Command("agents", "(removed) Ask Claude to create subagents")));
+        assertTrue(ClaudedroidChatCommands.isInternal(new ClaudedroidModels.Command("extra-usage", "Renamed to /usage-credits")));
+        ClaudedroidModels.Command compact = new ClaudedroidModels.Command("compact", "Free up context");
+        assertEquals(false, ClaudedroidChatCommands.isInternal(compact));
+        assertEquals("Summarizes the chat to make room", mContext.getString(ClaudedroidChatCommands.explain(compact.name)));
+        assertEquals("a command of the user keeps its own text", 0, ClaudedroidChatCommands.explain("my-command"));
+        assertEquals("one two", ClaudedroidChatCommands.brief("one\n\n  two"));
+    }
+
+    @Test
+    public void theDetailsUpdateWhatTheChipSays() throws Exception {
+        receive(limits(0.45, 0.31, System.currentTimeMillis() / 1000 + 3600));
+        assertEquals("55% of your plan left", ClaudedroidPlan.summary(mContext));
+        java.text.SimpleDateFormat iso = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.ROOT);
+        iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        String resets = iso.format(new java.util.Date(System.currentTimeMillis() + 3_600_000)) + ".5+00:00";
+        ClaudedroidPlan.readUsage(mContext, new org.json.JSONObject().put("five_hour", new org.json.JSONObject().put("utilization", 60).put("resets_at", resets))
+            .put("seven_day", org.json.JSONObject.NULL));
+        assertEquals("40% of your plan left", ClaudedroidPlan.summary(mContext));
+        assertEquals("what it does not say stays", 31, ClaudedroidPlan.used(mContext, ClaudedroidPlan.WEEK));
+        ClaudedroidPlan.readUsage(mContext, null); // with an API key
+        assertEquals("40% of your plan left", ClaudedroidPlan.summary(mContext));
+    }
+
+    @Test
     public void aLimitThatStartedOverIsNotShown() throws Exception {
         long now = System.currentTimeMillis() / 1000;
         receive(limits(0.9, 0.5, now - 10));
-        assertEquals("week 50%", ClaudedroidPlan.summary(mContext));
+        assertEquals("50% of your plan left", ClaudedroidPlan.summary(mContext));
         assertNull(ClaudedroidPlan.near(mContext));
         receive(limits(1.02, 0.996, now + 60)); // over it, when the account pays for more; and almost
-        assertEquals("5 h 100% · week 99%", ClaudedroidPlan.summary(mContext));
+        assertTrue(ClaudedroidPlan.summary(mContext).startsWith("Your plan ran out · Back: "));
         ClaudedroidPlan.forget(mContext);
         // Older versions say only the one that matters, as a percentage; and one that is over says nothing else.
         receive("{type:rate_limit_event,rate_limit_info:{status:allowed_warning,rateLimitType:seven_day,utilization:88,resetsAt:" + (now + 60) + "}}");

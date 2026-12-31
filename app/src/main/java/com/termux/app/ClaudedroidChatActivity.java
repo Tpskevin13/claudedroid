@@ -422,7 +422,8 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     // ---------------------------------------------------------------- mode and model
 
     private void chooseMode() {
-        String current = mChat.getMode();
+        boolean all = ClaudedroidOptions.isAllowAll(this);
+        String current = all ? "" : mChat.getMode(); // with everything allowed, no mode counts
         new ClaudedroidSheet(this, getString(R.string.claudedroid_mode_title))
             .option(getString(R.string.claudedroid_chat_mode_default), getString(R.string.claudedroid_mode_default_text),
                 "default".equals(current), () -> setMode("default"))
@@ -430,9 +431,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
                 "acceptEdits".equals(current), () -> setMode("acceptEdits"))
             .option(getString(R.string.claudedroid_chat_mode_plan), getString(R.string.claudedroid_mode_plan_text),
                 "plan".equals(current), () -> setMode("plan"))
-            .option(getString(R.string.claudedroid_allow_all), getString(ClaudedroidOptions.isAllowAll(this) ? R.string.claudedroid_allow_all_is_on
-                : R.string.claudedroid_allow_all_text), false, () -> startActivity(new Intent(this, ClaudedroidSettingsActivity.class)
-                .putExtra(ClaudedroidSettingsActivity.EXTRA_SECTION, ClaudedroidSettingsActivity.SECTION_SECURITY))).icon(R.drawable.claudedroid_ic_check)
+            .option(getString(R.string.claudedroid_allow_all), getString(all ? R.string.claudedroid_allow_all_is_on
+                : R.string.claudedroid_allow_all_text), all, () -> startActivity(new Intent(this, ClaudedroidSettingsActivity.class)
+                .putExtra(ClaudedroidSettingsActivity.EXTRA_SECTION, ClaudedroidSettingsActivity.SECTION_SECURITY))).icon(R.drawable.claudedroid_ic_key)
             .option(getString(R.string.claudedroid_rules_title), ClaudedroidRules.summary(this, mChat.getProject().id), false,
                 () -> ClaudedroidRules.show(this, mChat.getProject(), () -> {})).icon(R.drawable.claudedroid_ic_lock)
             .show();

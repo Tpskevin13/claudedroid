@@ -179,6 +179,11 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
         mMark = null;
     }
 
+    /** Scrolls to a message, and marks it for a moment. */
+    void reveal(ClaudedroidChat.Item item) {
+        reveal(item, "", 0);
+    }
+
     /** Scrolls to these words in a message, and marks them. @param number which time, of the ones they are in it */
     void reveal(ClaudedroidChat.Item item, String words, int number) {
         int index = mChat.getItems().indexOf(item);
@@ -195,12 +200,13 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
 
     private void mark(View message, ClaudedroidChat.Item item, String words, int number) {
         clearMark();
-        if (mViews.get(item) != message || !mActivity.mSearch.isOpen()) return;
+        boolean whole = words.isEmpty();
+        if (mViews.get(item) != message || !whole && !mActivity.mSearch.isOpen()) return;
         View marked = message;
         android.graphics.Path shape = new android.graphics.Path();
         int line = 0;
         // A tool's line can be cut: all of it is marked.
-        TextView text = item.type == ClaudedroidChat.Type.TOOL ? null : textWith(message, words);
+        TextView text = whole || item.type == ClaudedroidChat.Type.TOOL ? null : textWith(message, words);
         int at = text == null || text.getLayout() == null ? -1 : ClaudedroidText.indexOf(ClaudedroidText.spaced(text.getText().toString()), words, number);
         if (at >= 0) {
             marked = text;
@@ -218,6 +224,9 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
         marked.getOverlay().add(mark);
         mMarked = marked;
         mMark = mark;
+        if (whole) mScroll.postDelayed(() -> {
+            if (mMark == mark) clearMark();
+        }, 1500);
         int top = line; // inside the scrolled content
         for (View v = marked; v != null && v != mScroll; v = v.getParent() instanceof View ? (View) v.getParent() : null) top += v.getTop();
         mScroll.smoothScrollTo(0, Math.max(0, top - mScroll.getHeight() / 3));
@@ -236,6 +245,26 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
     }
 
     /** Long press on a message: copy, share or select part of it. */
+    private static boolean canStar(ClaudedroidChat.Item item) {
+        return (item.type == ClaudedroidChat.Type.USER || item.type == ClaudedroidChat.Type.ASSISTANT) && !item.text.toString().trim().isEmpty();
+    }
+
+    /** A star next to the bubble, in the room it leaves in its line. */
+    private void showStar(ViewGroup message, TextView bubble, ClaudedroidChat.Item item) {
+        if (item.starred == 0) return;
+        boolean mine = item.type == ClaudedroidChat.Type.USER;
+        android.graphics.drawable.Drawable star = mActivity.getDrawable(R.drawable.claudedroid_ic_star_on);
+        int size = dp(16), apart = dp(5);
+        bubble.addOnLayoutChangeListener((v, left, top, right, bottom, a, b, c, d) -> {
+            int x = mine ? left - apart - size : right + apart;
+            star.setBounds(x, top + dp(4), x + size, top + dp(4) + size);
+            message.invalidate();
+        });
+        message.getOverlay().add(star);
+        ClaudedroidViews.say(bubble, (mine ? getString(R.string.claudedroid_talkback_you) : "Claude") + ", " + getString(R.string.claudedroid_star_one),
+            getString(R.string.claudedroid_chat_more));
+    }
+
     private void showMessageMenu(ClaudedroidChat.Item item) {
         String text = item.text.toString();
         ClaudedroidSheet sheet = new ClaudedroidSheet(mActivity, null);
@@ -254,6 +283,15 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
                 ClaudedroidSnippets.add(mActivity, text);
                 Toast.makeText(mActivity, R.string.claudedroid_snippets_saved, Toast.LENGTH_SHORT).show();
             }).icon(R.drawable.claudedroid_ic_bookmark);
+        if (canStar(item))
+            sheet.option(getString(item.starred > 0 ? R.string.claudedroid_star_remove : R.string.claudedroid_star_add),
+                item.starred > 0 ? null : getString(R.string.claudedroid_star_add_text), false, () -> {
+                    boolean starred = item.starred == 0;
+                    mChat.setStarred(item, starred);
+                    refreshView(item);
+                    mActivity.mMenu.update();
+                    if (starred) Toast.makeText(mActivity, R.string.claudedroid_star_added, Toast.LENGTH_LONG).show();
+                }).icon(item.starred > 0 ? R.drawable.claudedroid_ic_star_on : R.drawable.claudedroid_ic_star);
         if (item.type == ClaudedroidChat.Type.ASSISTANT) {
             boolean speaking = ClaudedroidSpeech.isSpeaking();
             sheet.option(getString(speaking ? R.string.claudedroid_message_stop_reading : R.string.claudedroid_message_read), null, false, () -> {
@@ -535,6 +573,7 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
                     text.setOnLongClickListener(menu);
                     ClaudedroidViews.say(text, getString(R.string.claudedroid_talkback_you), getString(R.string.claudedroid_chat_more));
                     message.addView(text, wrap());
+                    showStar(message, text, item);
                 }
                 return message;
             }
@@ -544,7 +583,7 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
                 text.setBackgroundResource(R.drawable.claudedroid_bubble_assistant);
                 ClaudedroidStyle.bubble(text, false);
                 text.setPadding(dp(14), dp(10), dp(14), dp(10));
-                setBubbleWidth(text, 9);
+                setBubbleWidth(text, item.starred > 0 ? 8 : 9); // the star goes next to it
                 ClaudedroidViews.say(text, "Claude", getString(R.string.claudedroid_chat_more));
                 text.setLineSpacing(0, 1.15f);
                 text.setMovementMethod(ClaudedroidFileLinks.TapMovement.get());
@@ -562,6 +601,7 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
                 params.bottomMargin = dp(4);
                 message.setLayoutParams(params);
                 bindAssistant(message, item);
+                showStar(message, text, item);
                 return message;
             }
             case TOOL:
