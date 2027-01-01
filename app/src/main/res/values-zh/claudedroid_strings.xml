@@ -250,6 +250,11 @@
     <string name="claudedroid_trash_empty">清空回收站</string>
     <string name="claudedroid_trash_empty_confirm">永久删除回收站里的所有对话？无法撤销。</string>
     <string name="claudedroid_run">运行</string>
+    <string name="claudedroid_run_title">在终端中运行这条命令？</string>
+    <string name="claudedroid_credit_low">你的 Claude 账号余额已用完，Claude 无法回答。请充值，或在“设置 › 账号”中使用 Pro 或 Max 套餐登录。</string>
+    <string name="claudedroid_credit_add">充值</string>
+    <string name="claudedroid_deleted_to_trash">对话已移到回收站</string>
+    <string name="claudedroid_undo">撤销</string>
     <string name="claudedroid_plan_back_title">套餐恢复了</string>
     <string name="claudedroid_plan_back_text">可以继续使用 Claude 了。</string>
     <string name="claudedroid_plan_back_notice">套餐恢复了：继续之前的内容。</string>
@@ -583,7 +588,7 @@
     <string name="claudedroid_idea_project_next">这个项目有哪些可以改进的地方？</string>
     <string name="claudedroid_news_title">Claudedroid %1$s 的新功能</string>
     <string name="claudedroid_news_ok">知道了</string>
-    <string name="claudedroid_news_text">- **对话回收站：** 删除的内容保留 30 天，可以恢复。\n- **代码着色：** 聊天中的代码块现在带颜色，更易阅读。\n- **运行按钮：** 点击命令下方的 ▶ 即可在终端中打开。\n- **套餐恢复提醒：** 用尽的额度恢复时通知你（开启后，打开应用时自动继续）。\n- **Play Protect 帮助：** 顺利安装的步骤。\n- 修复：用 Google Drive 登录不再生成空备份。</string>
+    <string name="claudedroid_news_text">- **安全：** 在 4.3 中，手机上的其他应用可以在终端中运行命令。现在不行了。\n- **运行按钮已修复：** ▶ 可能把命令发给 Claude，而不是终端。现在命令在单独的终端中运行，并且会先显示完整命令。\n- **复制代码：** 每个代码块下方都有按钮。\n- **撤销：** 误删了对话？点击“撤销”。\n- **余额不足：** 现在有清楚的提示和充值按钮。\n- 模型按钮重新显示模型名称。</string>
     <string name="claudedroid_message_read">朗读</string>
     <string name="claudedroid_message_stop_reading">停止朗读</string>
     <string name="claudedroid_talkback_you">你</string>

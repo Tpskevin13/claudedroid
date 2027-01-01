@@ -86,8 +86,14 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
      */
     TermuxService mTermuxService;
 
-    /** A command the terminal runs on open, from the chat's Run button. */
-    public static final String EXTRA_RUN_COMMAND = "com.claudedroid.RUN_COMMAND";
+    /**
+     * What the chat's Run button asked for: {command, folder}, or null. It is kept here and never comes
+     * in the intent: any app can open this screen, and would run its own commands as Claudedroid.
+     */
+    @Nullable private static String[] sCommandToRun;
+    private static long sCommandTime;
+    /** After this long without the terminal on screen, the command is forgotten: nobody expects it anymore. */
+    private static final long COMMAND_WAIT_MS = 30_000;
 
     /**
      * The {@link TerminalView} shown in  {@link TermuxActivity} that displays the terminal.
@@ -419,7 +425,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                         if (intent != null && intent.getExtras() != null) {
                             launchFailsafe = intent.getExtras().getBoolean(TERMUX_ACTIVITY.EXTRA_FAILSAFE_SESSION, false);
                         }
-                        mTermuxTerminalSessionActivityClient.addNewSession(launchFailsafe, null);
+                        if (!runCommandFromChat()) mTermuxTerminalSessionActivityClient.addNewSession(launchFailsafe, null);
                         ClaudedroidPermissions.requestOnStart(TermuxActivity.this);
                     } catch (WindowManager.BadTokenException e) {
                         // Activity finished - ignore.
@@ -440,35 +446,52 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             } else {
                 mTermuxTerminalSessionActivityClient.setCurrentSession(mTermuxTerminalSessionActivityClient.getCurrentStoredSessionOrLast());
             }
+            runCommandFromChat();
         }
 
         // Update the {@link TerminalSession} and {@link TerminalEmulator} clients.
         mTermuxService.setTermuxTerminalSessionClient(mTermuxTerminalSessionActivityClient);
-
-        if (intent != null) runTerminalCommand(intent.getStringExtra(EXTRA_RUN_COMMAND));
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        setIntent(intent);
-        if (mTermuxService != null && intent != null) runTerminalCommand(intent.getStringExtra(EXTRA_RUN_COMMAND));
+        if (mTermuxService != null) runCommandFromChat(); // otherwise, when it connects
     }
 
-    /** Types a command into the terminal and runs it (the chat's Run button). Waits for the shell to be ready. */
-    public void runTerminalCommand(String command) {
-        if (command == null || command.trim().isEmpty()) return;
-        runTerminalCommand(command, 20);
+    /** Opens the terminal and runs a command there, which the user has just confirmed (the chat's Run button). */
+    static void run(Context context, String command, String directory) {
+        sCommandToRun = new String[]{command, directory};
+        sCommandTime = android.os.SystemClock.elapsedRealtime();
+        context.startActivity(new Intent(context, TermuxActivity.class));
     }
 
-    private void runTerminalCommand(String command, int tries) {
-        TerminalSession session = getCurrentSession();
-        if (session != null && session.isRunning()) {
-            session.write(command.endsWith("\n") ? command : command + "\n");
-            return;
+    /** What is waiting to run, only once. */
+    @Nullable
+    static String[] takeCommand() {
+        String[] command = sCommandToRun;
+        sCommandToRun = null;
+        return command != null && android.os.SystemClock.elapsedRealtime() - sCommandTime < COMMAND_WAIT_MS ? command : null;
+    }
+
+    /** Runs what the chat asked for, if anything, in a shell of its own: the other ones may have Claude Code open. */
+    private boolean runCommandFromChat() {
+        String[] command = takeCommand();
+        if (command == null) return false;
+        TerminalSession session = mTermuxTerminalSessionActivityClient.openRunSession(command[1]);
+        if (session != null) typeCommand(session, command[0], 100);
+        return true;
+    }
+
+    /** Types it as a paste (several lines go together) once the shell shows its prompt. */
+    private void typeCommand(TerminalSession session, String command, int tries) {
+        com.termux.terminal.TerminalEmulator emulator = session.getEmulator();
+        if (emulator != null && session.isRunning() && (emulator.getCursorCol() > 0 || tries <= 0)) {
+            emulator.paste(command);
+            session.write("\r");
+        } else if (tries > 0 && mTerminalView != null) {
+            mTerminalView.postDelayed(() -> typeCommand(session, command, tries - 1), 100);
         }
-        if (tries > 0 && mTerminalView != null)
-            mTerminalView.postDelayed(() -> runTerminalCommand(command, tries - 1), 500);
     }
 
     @Override

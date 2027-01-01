@@ -253,6 +253,11 @@
     <string name="claudedroid_trash_empty">Empty the trash</string>
     <string name="claudedroid_trash_empty_confirm">Delete every chat in the trash forever? It cannot be undone.</string>
     <string name="claudedroid_run">Run</string>
+    <string name="claudedroid_run_title">Run this in the terminal?</string>
+    <string name="claudedroid_credit_low">Your Claude account has no balance left, so Claude cannot answer. Add funds, or log in with a Pro or Max plan in Settings › Account.</string>
+    <string name="claudedroid_credit_add">Add funds</string>
+    <string name="claudedroid_deleted_to_trash">Chat moved to the trash</string>
+    <string name="claudedroid_undo">Undo</string>
     <string name="claudedroid_plan_back_title">Your plan is back</string>
     <string name="claudedroid_plan_back_text">You can keep going with Claude.</string>
     <string name="claudedroid_plan_back_notice">The plan is back: going on with what was left.</string>
@@ -588,7 +593,7 @@
     <string name="claudedroid_idea_project_next">What could I improve in this project?</string>
     <string name="claudedroid_news_title">New in Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Got it</string>
-    <string name="claudedroid_news_text">- **Chat trash:** what you delete waits 30 days and can be restored.\n- **Colored code:** code blocks in the chat now show in colors, easier to read.\n- **Run button:** tap ▶ under a command and it opens in the terminal.\n- **Plan-is-back alert:** we tell you when the used-up limit renews (and, if you turn it on, it goes on by itself when you open the app).\n- **Play Protect help:** steps to install without trouble.\n- Fixed: signing in with Google Drive no longer makes an empty copy.</string>
+    <string name="claudedroid_news_text">- **Security:** in 4.3, another app on your phone could run commands in the terminal. Not anymore.\n- **Run button, fixed:** ▶ could send the command to Claude instead of the terminal. Now it runs in its own terminal, and shows you the whole command first.\n- **Copy code:** a button under each code block.\n- **Undo:** deleted a chat by mistake? Tap Undo.\n- **No balance left:** now a clear message and a button to add funds.\n- The model button shows the name of the model again.</string>
     <string name="claudedroid_message_read">Read aloud</string>
     <string name="claudedroid_message_stop_reading">Stop reading</string>
     <string name="claudedroid_talkback_you">You</string>

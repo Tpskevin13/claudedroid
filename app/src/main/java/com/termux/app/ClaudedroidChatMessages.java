@@ -94,7 +94,8 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
                         .codeTextColor(orange)
                         .codeBackgroundColor(surface)
                         .codeBlockTypeface(Typeface.MONOSPACE)
-                        // No codeBlockTextColor: ClaudedroidCode colors the tokens; the rest keeps the text color.
+                        // What ClaudedroidCode does not color: as text. Without this it takes the orange of inline code.
+                        .codeBlockTextColor(ClaudedroidTheme.color(activity, R.attr.cdText))
                         .codeBlockBackgroundColor(surface)
                         .codeBlockMargin(dp(14))
                         .blockQuoteColor(orange)
@@ -637,7 +638,7 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
             case ERROR:
             default: {
                 TextView text = newText(mTextSize - 2, R.attr.cdError);
-                text.setText(item.text);
+                text.setText(ClaudedroidChat.errorText(mActivity, item.text.toString()));
                 text.setOnLongClickListener(v -> {
                     showMessageMenu(item);
                     return true;
@@ -645,8 +646,20 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
                 LinearLayout.LayoutParams params = matchWidth();
                 params.topMargin = dp(8);
                 params.bottomMargin = dp(8);
-                text.setLayoutParams(params);
-                return text;
+                if (!ClaudedroidChat.isCreditError(item.text.toString())) {
+                    text.setLayoutParams(params);
+                    return text;
+                }
+                LinearLayout box = new LinearLayout(mActivity);
+                box.setOrientation(LinearLayout.VERTICAL);
+                box.addView(text, matchWidth());
+                TextView add = codeChip(getString(R.string.claudedroid_credit_add));
+                add.setOnClickListener(v -> ClaudedroidViews.openUrl(mActivity, ClaudedroidChat.ADD_CREDIT_URL));
+                LinearLayout.LayoutParams below = wrap();
+                below.topMargin = dp(8);
+                box.addView(add, below);
+                box.setLayoutParams(params);
+                return box;
             }
         }
     }
@@ -967,15 +980,15 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
         // The home folder as "~", as in the terminal (shorter, and nobody needs the real path).
         ClaudedroidFileLinks.show(mActivity, mMarkwon, view, ClaudedroidToolText.shortenPath(item.text.toString()), project);
         List<File> media = ClaudedroidMediaCard.in(view.getText(), project);
-        List<String> commands = shellCommands(item.text);
-        Object tag = java.util.Arrays.asList(media, commands);
+        List<ClaudedroidCodeBlock> blocks = ClaudedroidCodeBlock.in(item.text);
+        Object tag = java.util.Arrays.asList(media, blocks);
         if (tag.equals(message.getTag())) return; // while it writes, the buttons and media it named stay
         message.setTag(tag);
         message.removeViews(1, message.getChildCount() - 1);
-        for (String command : commands) {
+        for (ClaudedroidCodeBlock block : blocks) {
             LinearLayout.LayoutParams params = wrap();
             params.topMargin = dp(8);
-            message.addView(runButton(command), params);
+            message.addView(codeButtons(block), params);
         }
         for (File file : media) {
             View card = ClaudedroidMediaCard.create(mActivity, file, Math.min(dp(300), Math.max(dp(200), mWidth * 8 / 10)));
@@ -985,49 +998,66 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
         }
     }
 
-    /** A chip under a message that runs its command block in the terminal. */
-    private View runButton(String command) {
-        String first = command.split("\n", 2)[0].trim();
-        if (first.length() > 42) first = first.substring(0, 42) + "…";
-        TextView button = newText(14, R.color.claudedroid_orange);
-        button.setText("▶ " + first);
-        button.setBackgroundResource(R.drawable.claudedroid_chip);
-        button.setPadding(dp(12), dp(7), dp(12), dp(7));
-        button.setOnClickListener(v -> mActivity.runInTerminal(command));
-        ClaudedroidViews.say(button, getString(R.string.claudedroid_run), null);
-        return button;
+    /** Under a message, for each of its code blocks: run it in the terminal (when it is a command) and copy it. */
+    private View codeButtons(ClaudedroidCodeBlock block) {
+        LinearLayout row = new LinearLayout(mActivity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        String command = block.command();
+        TextView first = codeChip(command != null ? "▶ " + block.title() : block.title());
+        row.addView(first, wrap());
+        if (command == null) {
+            first.setCompoundDrawablePadding(dp(8));
+            first.setCompoundDrawablesRelative(small(R.drawable.claudedroid_ic_copy, 0), null, null, null);
+            first.setOnClickListener(v -> copyCode(block.code));
+            ClaudedroidViews.say(first, getString(R.string.claudedroid_message_copy), null);
+            return row;
+        }
+        first.setOnClickListener(v -> confirmRun(command));
+        ClaudedroidViews.say(first, getString(R.string.claudedroid_run), null);
+        android.widget.ImageButton copy = new android.widget.ImageButton(mActivity);
+        copy.setImageDrawable(small(R.drawable.claudedroid_ic_copy, 0));
+        copy.setBackgroundResource(R.drawable.claudedroid_chip);
+        copy.setContentDescription(getString(R.string.claudedroid_message_copy));
+        copy.setOnClickListener(v -> copyCode(command));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(48), dp(40));
+        params.setMarginStart(dp(8));
+        row.addView(copy, params);
+        return row;
     }
 
-    /**
-     * The commands in a message's shell code blocks (```bash, ```sh, or an unlabeled block): what
-     * the Run button runs. A block of another language (python, json...) is left out.
-     */
-    private static List<String> shellCommands(CharSequence markdown) {
-        List<String> commands = new ArrayList<>();
-        int state = 0; // 0 outside a block, 1 inside a shell block, 2 inside another block
-        StringBuilder current = null;
-        for (String line : markdown.toString().split("\n", -1)) {
-            if (line.trim().startsWith("```")) {
-                if (state == 0) {
-                    String info = line.trim().substring(3).trim().toLowerCase(java.util.Locale.ROOT);
-                    boolean shell = info.isEmpty() || info.equals("sh") || info.equals("bash") || info.equals("shell")
-                        || info.equals("zsh") || info.equals("console") || info.equals("terminal");
-                    state = shell ? 1 : 2;
-                    current = shell ? new StringBuilder() : null;
-                } else {
-                    if (state == 1 && current != null) {
-                        String command = current.toString().trim();
-                        if (!command.isEmpty()) commands.add(command);
-                    }
-                    state = 0;
-                    current = null;
-                }
-            } else if (state == 1 && current != null) {
-                if (current.length() > 0) current.append('\n');
-                current.append(line);
-            }
-        }
-        return commands;
+    private TextView codeChip(String text) {
+        TextView chip = newText(14, R.color.claudedroid_orange);
+        chip.setText(text);
+        chip.setSingleLine();
+        chip.setEllipsize(TextUtils.TruncateAt.END);
+        chip.setMaxWidth(Math.max(dp(160), mWidth * 7 / 10));
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setMinHeight(dp(40));
+        chip.setBackgroundResource(R.drawable.claudedroid_chip);
+        chip.setPadding(dp(12), dp(7), dp(12), dp(7));
+        return chip;
+    }
+
+    private void copyCode(String code) {
+        ClaudedroidViews.copy(mActivity, "Claudedroid", code);
+        Toast.makeText(mActivity, R.string.claudedroid_message_copied, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Claude wrote the command, not the user: all of it is shown before it runs. */
+    private void confirmRun(String command) {
+        TextView text = newText(14, R.attr.cdText);
+        text.setTypeface(Typeface.MONOSPACE);
+        text.setText(command);
+        text.setTextIsSelectable(true);
+        text.setPadding(dp(24), dp(12), dp(24), dp(4));
+        ScrollView scroll = new ScrollView(mActivity);
+        scroll.addView(text);
+        new AlertDialog.Builder(mActivity)
+            .setTitle(R.string.claudedroid_run_title)
+            .setView(scroll)
+            .setPositiveButton(R.string.claudedroid_run, (d, w) -> mActivity.runInTerminal(command))
+            .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+            .show();
     }
 
     private boolean isAtBottom() {

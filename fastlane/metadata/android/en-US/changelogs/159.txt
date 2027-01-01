@@ -1,0 +1,6 @@
+- Security: in 4.3, another app on your phone could run commands in the terminal. Not anymore.
+- Run button, fixed: ▶ could send the command to Claude instead of the terminal. Now it runs in its own terminal, and shows you the whole command first.
+- Copy code: a button under each code block.
+- Undo: deleted a chat by mistake? Tap Undo.
+- No balance left: now a clear message and a button to add funds.
+- The model button shows the name of the model again.

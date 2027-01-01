@@ -20,6 +20,7 @@ import com.termux.R;
 import com.termux.shared.interact.ShareUtils;
 import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.shared.termux.interact.TextInputDialogUtils;
+import com.termux.app.ClaudedroidProcess;
 import com.termux.app.TermuxActivity;
 import com.termux.shared.termux.terminal.TermuxTerminalSessionClientBase;
 import com.termux.shared.termux.TermuxConstants;
@@ -359,6 +360,41 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             if (termuxSession != null)
                 termuxSession.getExecutionCommand().shellName = text;
         }
+    }
+
+    /** The name, in the list of sessions, of the ones the chat's Run button opens. */
+    private static final String RUN_SESSION = "▶";
+
+    /**
+     * Claudedroid: a shell for the chat's Run button, without Claude Code in it: the one of an earlier
+     * command if nothing runs there (a "cd" still counts), or a new one in this folder. Null when there
+     * are too many (a message says so).
+     */
+    @Nullable
+    public TerminalSession openRunSession(String directory) {
+        TermuxService service = mActivity.getTermuxService();
+        if (service == null) return null;
+        String name = RUN_SESSION + " " + new File(directory).getName();
+        for (TermuxSession session : service.getTermuxSessions()) {
+            TerminalSession terminal = session.getTerminalSession();
+            if (!name.equals(session.getExecutionCommand().shellName) || !terminal.isRunning()
+                || ClaudedroidProcess.isBusyShell(terminal.getPid())) continue;
+            setCurrentSession(terminal);
+            mActivity.getDrawer().closeDrawers();
+            return terminal;
+        }
+        if (service.getTermuxSessionsSize() >= MAX_SESSIONS) {
+            new AlertDialog.Builder(mActivity).setTitle(R.string.title_max_terminals_reached).setMessage(R.string.msg_max_terminals_reached)
+                .setPositiveButton(android.R.string.ok, null).show();
+            return null;
+        }
+        // CLAUDEDROID_ACTIVE keeps profile.d/claudedroid.sh from opening Claude Code.
+        TermuxSession session = service.createTermuxSession(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/bash",
+            new String[]{"-c", "export CLAUDEDROID_ACTIVE=1; exec bash -l"}, null, directory, false, name);
+        if (session == null) return null;
+        setCurrentSession(session.getTerminalSession());
+        mActivity.getDrawer().closeDrawers();
+        return session.getTerminalSession();
     }
 
     public void addNewSession(boolean isFailSafe, String sessionName) {

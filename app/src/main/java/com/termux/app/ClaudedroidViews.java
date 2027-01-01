@@ -88,6 +88,15 @@ final class ClaudedroidViews {
         });
     }
 
+    /** In the browser, or the address on screen when there is none. */
+    static void openUrl(Context context, String url) {
+        try {
+            context.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        } catch (Exception e) {
+            android.widget.Toast.makeText(context, url, android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     static void copy(Context context, String label, String text) {
         ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText(label, text));

@@ -2319,6 +2319,19 @@ final class ClaudedroidChat {
             java.util.regex.Pattern.CASE_INSENSITIVE).matcher(text).find();
     }
 
+    /** Where Claude Code itself sends whoever has no balance left. */
+    static final String ADD_CREDIT_URL = "https://clau.de/add-funds";
+
+    /** The account pays for what it uses, and its balance ran out. */
+    static boolean isCreditError(String text) {
+        return text.toLowerCase(java.util.Locale.ROOT).contains("credit balance is too low");
+    }
+
+    /** An error as the user reads it: Claude Code's are in English. The item keeps the original. */
+    static String errorText(Context context, String error) {
+        return isCreditError(error) ? ClaudedroidLocale.getString(context, com.termux.R.string.claudedroid_credit_low) : error;
+    }
+
     /** Tokens and cost of the turn, from the result message, as a small line under the reply. */
     private void addUsage(JSONObject message) {
         JSONObject usage = message.optJSONObject("usage");
@@ -2349,7 +2362,7 @@ final class ClaudedroidChat {
                 break;
             }
         }
-        String text = reply != null ? reply.text.toString().trim()
+        String text = reply != null ? errorText(mContext, reply.text.toString().trim())
             : ClaudedroidLocale.getString(mContext, com.termux.R.string.claudedroid_notification_reply_done);
         if (text.length() > 600) text = text.substring(0, 600) + "…";
         ClaudedroidNotifications.notifyReply(mContext, this, reply != null && reply.type == Type.ERROR, text);
@@ -2965,8 +2978,32 @@ final class ClaudedroidChat {
         return true;
     }
 
+    /** The file, in the trash, of the chat deleted last: for Undo. Null when there was nothing in it to keep. */
+    @Nullable private File mLastTrashed;
+
+    /** Takes the chat deleted last out of the trash, and gives it, or null. */
+    @Nullable
+    ClaudedroidChats.Saved undoDelete() {
+        File file = mLastTrashed;
+        mLastTrashed = null;
+        if (file == null) return null;
+        ClaudedroidChats.flush(); // the open one may be still being written
+        for (ClaudedroidChats.Saved chat : getTrashChats()) {
+            if (!chat.file.equals(file)) continue;
+            File restored = ClaudedroidChats.restoreFromTrash(chat);
+            if (restored == null) return null;
+            for (ClaudedroidChats.Saved one : getChats(chat.projectId, chat.archived)) if (one.file.equals(restored)) return one;
+        }
+        return null;
+    }
+
+    boolean canUndoDelete() {
+        return mLastTrashed != null;
+    }
+
     /** Puts a chat in the trash, where it can be recovered for 30 days. Not the one on screen while Claude answers in it (false). */
     boolean delete(ClaudedroidChats.Saved chat) {
+        mLastTrashed = null;
         if (isOpen(chat)) return trashOpen();
         ClaudedroidChat apart = apart(chat.file);
         if (apart != null) {
@@ -2975,7 +3012,8 @@ final class ClaudedroidChat {
             apart.close();
         }
         ClaudedroidChats.flush();
-        return ClaudedroidChats.moveToTrash(chat.file, chat.projectId) != null;
+        mLastTrashed = ClaudedroidChats.moveToTrash(chat.file, chat.projectId);
+        return mLastTrashed != null;
     }
 
     /** The open chat to the trash: its content is kept there, and a fresh chat takes its place. */
@@ -2986,7 +3024,9 @@ final class ClaudedroidChat {
                 JSONObject chat = toJson();
                 chat.put("deleted", System.currentTimeMillis());
                 chat.remove("archived"); // the folder says it
-                ClaudedroidChats.write(ClaudedroidChats.newFile(ClaudedroidProjects.getTrashDirectory(mProject.id)), chat);
+                File file = ClaudedroidChats.newFile(ClaudedroidProjects.getTrashDirectory(mProject.id));
+                ClaudedroidChats.write(file, chat);
+                mLastTrashed = file;
             } catch (JSONException e) {
                 Logger.logStackTraceWithMessage(LOG_TAG, "Could not trash the open chat", e);
             }

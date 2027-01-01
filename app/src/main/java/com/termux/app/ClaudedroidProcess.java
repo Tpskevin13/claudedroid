@@ -17,7 +17,7 @@ import java.util.Map;
  * Claudedroid: starts a Termux program without a terminal (no TTY), inside proot and with the
  * environment of a Termux session. Used by the installer and by the chat screen.
  */
-final class ClaudedroidProcess {
+public final class ClaudedroidProcess {
 
     private ClaudedroidProcess() {}
 
@@ -133,6 +133,11 @@ final class ClaudedroidProcess {
                 // another user's process, or already gone
             }
         }
+    }
+
+    /** Whether something runs in a terminal's shell. Below proot, its first process, there is only the shell when not. */
+    public static boolean isBusyShell(int pid) {
+        return pid <= 0 || descendants(pid, 1).size() > 1;
     }
 
     /** The processes below root, from minDepth levels down (1: its children), deepest last. */

@@ -677,12 +677,56 @@ final class ClaudedroidChatMenu extends ClaudedroidChatPart {
                 + (ClaudedroidChat.doing(chat) != ClaudedroidChat.Doing.NOTHING ? "\n\n" + getString(R.string.claudedroid_tasks_end) : ""))
             .setPositiveButton(R.string.claudedroid_history_delete, (d, w) -> {
                 if (isAnswering(chat)) return; // since the question
-                mChat.delete(chat);
+                boolean wasOpen = mChat.isOpen(chat);
+                boolean done = mChat.delete(chat);
                 mChatWithButtons = null;
                 fill();
+                if (done && mChat.canUndoDelete()) offerUndo(wasOpen);
             })
             .setNegativeButton(R.string.claudedroid_chat_cancel, null)
             .show();
+    }
+
+    private static final long UNDO_MS = 6000;
+    @Nullable private View mUndo;
+
+    /** A few seconds to take back a deleted chat, without looking for it in the trash. */
+    private void offerUndo(boolean wasOpen) {
+        hideUndo();
+        LinearLayout bar = new LinearLayout(mActivity);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(20), dp(4), dp(8), dp(4));
+        bar.setElevation(dp(8));
+        bar.setClickable(true); // a tap beside the button is not for what is under it
+        android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+        shape.setColor(ClaudedroidTheme.color(mActivity, R.attr.cdSurface));
+        shape.setStroke(dp(1), ClaudedroidTheme.color(mActivity, R.attr.cdTrack));
+        shape.setCornerRadius(dp(16));
+        bar.setBackground(shape);
+        TextView text = newText(15, R.attr.cdText);
+        text.setText(R.string.claudedroid_deleted_to_trash);
+        bar.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        android.widget.Button undo = ClaudedroidViews.newButton(mActivity, R.string.claudedroid_undo, R.color.claudedroid_orange);
+        undo.setOnClickListener(v -> {
+            hideUndo();
+            ClaudedroidChats.Saved chat = mChat.undoDelete();
+            if (chat == null) Toast.makeText(mActivity, R.string.claudedroid_history_unreadable, Toast.LENGTH_SHORT).show();
+            else if (wasOpen && mChat.getItems().isEmpty()) mChat.openChat(chat); // it was on screen: back there
+            fill();
+        });
+        bar.addView(undo, wrap());
+        android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        params.setMargins(dp(12), 0, dp(12), dp(16));
+        mActivity.<ViewGroup>findViewById(android.R.id.content).addView(bar, params);
+        mUndo = bar;
+        bar.announceForAccessibility(text.getText());
+        bar.postDelayed(() -> { if (mUndo == bar) hideUndo(); }, UNDO_MS);
+    }
+
+    private void hideUndo() {
+        if (mUndo != null) ((ViewGroup) mUndo.getParent()).removeView(mUndo);
+        mUndo = null;
     }
 
     /** Claude is answering in this chat: it cannot be archived or deleted (a message says so). */

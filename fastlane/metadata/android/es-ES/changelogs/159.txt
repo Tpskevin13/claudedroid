@@ -1,0 +1,6 @@
+- Seguridad: en la 4.3, otra app de tu celular podía ejecutar comandos en la terminal. Ya no.
+- Botón de ejecutar, arreglado: ▶ podía mandarle el comando a Claude en vez de a la terminal. Ahora usa su propia terminal y antes te muestra todo el comando.
+- Copiar código: un botón debajo de cada bloque de código.
+- Deshacer: ¿borraste un chat sin querer? Tocá Deshacer.
+- Sin saldo: ahora un mensaje claro y un botón para cargar.
+- El botón del modelo vuelve a mostrar el nombre del modelo.

@@ -1337,11 +1337,7 @@ public class ClaudedroidSettingsActivity extends Activity {
     }
 
     private void openUrl(String url) {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-        } catch (Exception e) {
-            Toast.makeText(this, url, Toast.LENGTH_LONG).show();
-        }
+        ClaudedroidViews.openUrl(this, url);
     }
 
     // ---------------------------------------------------------------- what its pages share

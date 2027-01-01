@@ -249,6 +249,11 @@
     <string name="claudedroid_trash_empty">Vaciar la papelera</string>
     <string name="claudedroid_trash_empty_confirm">¿Borrar para siempre todos los chats de la papelera? No se puede deshacer.</string>
     <string name="claudedroid_run">Ejecutar</string>
+    <string name="claudedroid_run_title">¿Ejecutar esto en la terminal?</string>
+    <string name="claudedroid_credit_low">Tu cuenta de Claude se quedó sin saldo y Claude no puede responder. Cargá saldo, o entrá con un plan Pro o Max en Configuración › Cuenta.</string>
+    <string name="claudedroid_credit_add">Cargar saldo</string>
+    <string name="claudedroid_deleted_to_trash">Chat enviado a la papelera</string>
+    <string name="claudedroid_undo">Deshacer</string>
     <string name="claudedroid_plan_back_title">El plan volvió</string>
     <string name="claudedroid_plan_back_text">Ya podés seguir con Claude.</string>
     <string name="claudedroid_plan_back_notice">El plan volvió: sigo con lo que quedó.</string>
@@ -584,7 +589,7 @@
     <string name="claudedroid_idea_project_next">¿Qué podría mejorar de este proyecto?</string>
     <string name="claudedroid_news_title">Novedades de Claudedroid %1$s</string>
     <string name="claudedroid_news_ok">Entendido</string>
-    <string name="claudedroid_news_text">- **Papelera de chats:** lo que borrás queda 30 días y lo podés recuperar.\n- **Código con colores:** los bloques de código en el chat ahora se ven con colores, más fáciles de leer.\n- **Botón para ejecutar:** tocá ▶ bajo un comando y se abre en la terminal.\n- **Aviso cuando vuelve el plan:** te avisamos cuando se renueva el límite que se agotó (y, si lo activás, sigue solo al abrir la app).\n- **Ayuda de Play Protect:** pasos para instalar sin trabas.\n- Arreglado: al entrar con Google Drive ya no se crea una copia vacía.</string>
+    <string name="claudedroid_news_text">- **Seguridad:** en la 4.3, otra app de tu celular podía ejecutar comandos en la terminal. Ya no.\n- **Botón de ejecutar, arreglado:** ▶ podía mandarle el comando a Claude en vez de a la terminal. Ahora se ejecuta en su propia terminal y antes te muestra el comando completo.\n- **Copiar código:** un botón debajo de cada bloque de código.\n- **Deshacer:** ¿borraste un chat sin querer? Tocá Deshacer.\n- **Sin saldo:** ahora un mensaje claro y un botón para cargar.\n- El botón del modelo vuelve a mostrar el nombre del modelo.</string>
     <string name="claudedroid_message_read">Leer en voz alta</string>
     <string name="claudedroid_message_stop_reading">Dejar de leer</string>
     <string name="claudedroid_talkback_you">Vos</string>

@@ -83,13 +83,13 @@ To update, go to **Settings → About**.
 **Privacy.** The app has no server of its own, no ads and no analytics. What you write and the files Claude reads go to
 Anthropic to get the answer. See the [privacy policy](https://tpskevin13.github.io/claudedroid/privacy.html).
 
-**Virus scan.** Every APK is checked before release. Latest, v4.3
-(`claudedroid-v4.3-arm64.apk`, SHA-256 `22f011dd188d476a93787787ca9842595e3f37a08e5eca6ab7ba8fd38fcf935b`):
+**Virus scan.** Every APK is checked before release. Latest, v4.4
+(`claudedroid-v4.4-arm64.apk`, SHA-256 `468b09ddb1e8ae4c321ad52c4382ea418de0bbca672e563eedcc1da5a3f9c8c7`):
 
 - **Windows Defender:** no threats.
-- **VirusTotal:** 1 of the 65 antivirus engines that finished flags it, Dr.Web ([full report](https://www.virustotal.com/gui/file/22f011dd188d476a93787787ca9842595e3f37a08e5eca6ab7ba8fd38fcf935b)).
+- **VirusTotal:** none of the 55 antivirus engines that finished flags it; 13 ran out of time ([full report](https://www.virustotal.com/gui/file/468b09ddb1e8ae4c321ad52c4382ea418de0bbca672e563eedcc1da5a3f9c8c7)).
 
-**Why Dr.Web flags it.** It names it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
+**Why Dr.Web may flag it.** In earlier versions it named it `Tool.Linux.Proot.1`, a "tool" (hacktool) label, not a virus or malware.
 It is [proot](https://github.com/termux/proot), the open-source program from Termux that Claudedroid includes
 (`assets/proot/` in the APK) to run Claude Code in a Linux environment without root. Some antivirus engines list
 proot as a tool that could be misused, because it lets programs act as if they were root inside their own folder;

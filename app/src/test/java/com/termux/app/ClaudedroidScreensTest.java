@@ -132,9 +132,20 @@ public class ClaudedroidScreensTest {
     private void chat() throws Exception {
         ClaudedroidTutorial.setDone(mContext, true);
         mContext.getSharedPreferences("claudedroid_news", Context.MODE_PRIVATE).edit().putInt("seen_version", 1).apply(); // just updated
+        java.util.List<ClaudedroidChat.Item> items = ClaudedroidChat.get(mContext).getItems();
+        if (items.isEmpty()) {
+            items.add(new ClaudedroidChat.Item(ClaudedroidChat.Type.ASSISTANT, "Like this:\n```bash\nnpm install\n```\n```python\nprint(1)\n```"));
+            items.add(new ClaudedroidChat.Item(ClaudedroidChat.Type.ERROR, "Credit balance is too low"));
+        }
         ActivityController<ClaudedroidChatActivity> screen = open(ClaudedroidChatActivity.class, null, null);
         Activity activity = screen.get();
         lookAtDialog("news");
+        ReflectionHelpers.callInstanceMethod(screen.get().mMessages, "confirmRun", ClassParameter.from(String.class, "npm install"));
+        lookAtDialog("run a command");
+        ClaudedroidChatMenu menu = ReflectionHelpers.getField(activity, "mMenu");
+        ReflectionHelpers.callInstanceMethod(menu, "offerUndo", ClassParameter.from(boolean.class, false));
+        look(activity.getWindow().getDecorView(), "chat with code, no balance and undo");
+        ReflectionHelpers.callInstanceMethod(menu, "hideUndo");
         ClaudedroidProjects.showPicker(activity, project -> {});
         lookAtDialog("projects");
         ClaudedroidProjects.chooseKind(activity, project -> {});

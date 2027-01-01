@@ -686,9 +686,9 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
         startActivity(new Intent(this, TermuxActivity.class));
     }
 
-    /** Opens the terminal and runs a command from a message's Run button. */
+    /** Runs a command of a message in the terminal, in the chat's project (the Run button, already confirmed). */
     void runInTerminal(String command) {
-        startActivity(new Intent(this, TermuxActivity.class).putExtra(TermuxActivity.EXTRA_RUN_COMMAND, command));
+        TermuxActivity.run(this, command, mChat.getProject().getDirectory().getAbsolutePath());
     }
 
     void openSettings() {

@@ -114,11 +114,19 @@ final class ClaudedroidModels {
             String value = model == null ? "" : model.optString("value");
             if (value.isEmpty()) continue;
             models.add(new Model(value, model.optString("displayName", value),
-                model.optString("description"), model.optBoolean("overflow")));
+                plain(model.optString("description")), model.optBoolean("overflow")));
         }
         if (models.isEmpty())
             for (String[] model : FALLBACK_MODELS) models.add(new Model(model[0], model[1], "", false));
         return models;
+    }
+
+    /** "Use the default model (currently Opus 5.5) · $5/$25 per Mtok", of an account that pays for what it uses: only the model's name and the rest. */
+    static String plain(String description) {
+        int dot = description.indexOf(" · ");
+        String first = dot > 0 ? description.substring(0, dot) : description;
+        java.util.regex.Matcher current = java.util.regex.Pattern.compile("^Use the default model \\(currently (.+)\\)$").matcher(first);
+        return current.matches() ? current.group(1) + description.substring(first.length()) : description;
     }
 
     static boolean isKnown() {

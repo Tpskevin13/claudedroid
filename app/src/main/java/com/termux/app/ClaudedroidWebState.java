@@ -38,7 +38,7 @@ final class ClaudedroidWebState {
         for (ClaudedroidChat.Item item : items.subList(first, items.size())) {
             if (item.type == ClaudedroidChat.Type.THINKING) continue; // not on the web page
             ids.put(item.id);
-            if (item.changed > known) changed.put(String.valueOf(item.id), item(item));
+            if (item.changed > known) changed.put(String.valueOf(item.id), item(context, item));
         }
         JSONArray queued = new JSONArray();
         for (ClaudedroidChat.Queued message : chat.getQueue()) queued.put(message.label());
@@ -70,10 +70,10 @@ final class ClaudedroidWebState {
         return text.length() > max ? text.substring(0, max) + "\n…" : text;
     }
 
-    private static JSONObject item(ClaudedroidChat.Item item) throws JSONException {
+    private static JSONObject item(Context context, ClaudedroidChat.Item item) throws JSONException {
         JSONObject entry = new JSONObject()
             .put("type", item.type.name())
-            .put("text", cut(item.text.toString(), item.type == ClaudedroidChat.Type.TOOL ? WEB_TOOL_TEXT : WEB_TEXT))
+            .put("text", cut(item.type == ClaudedroidChat.Type.ERROR ? ClaudedroidChat.errorText(context, item.text.toString()) : item.text.toString(), item.type == ClaudedroidChat.Type.TOOL ? WEB_TOOL_TEXT : WEB_TEXT))
             .put("tool", item.tool == null ? "" : item.tool);
         if (item.type == ClaudedroidChat.Type.TOOL) {
             if (item.toolError) entry.put("error", true);
