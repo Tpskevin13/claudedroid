@@ -1,0 +1,4 @@
+- Ejecutar en el chat: tocá ▶ y el resultado aparece debajo del comando. Si falla, tocá «Que Claude lo arregle».
+- Límite por mes: elegí cuánto querés gastar. Te avisa al llegar al 80% y si te pasás. Está en Configuración → Trabajo → Uso.
+- Programas extra: 10 nuevos (Java, PHP, FFmpeg, SQLite…), en grupos y con íconos. Además ves cuánto ocupa cada uno y lo podés desinstalar.
+- Inicio de sesión: cada opción tiene su ícono y «¿Cuál elijo?» se abre ahí mismo.

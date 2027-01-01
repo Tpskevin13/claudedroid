@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid: Python: two snakes, one around the other. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="@color/claudedroid_orange" android:strokeWidth="1.7"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M12,3 H10.5 A2.5,2.5 0 0,0 8,5.5 V8 H12.5 M8,8 H5.5 A2.5,2.5 0 0,0 3,10.5 V13.5 A2.5,2.5 0 0,0 5.5,16 H8 V14.5 A2.5,2.5 0 0,1 10.5,12 H13.5 A2.5,2.5 0 0,0 16,9.5 V5.5 A2.5,2.5 0 0,0 13.5,3 H12 M16,8 H18.5 A2.5,2.5 0 0,1 21,10.5 V13.5 A2.5,2.5 0 0,1 18.5,16 H11.5 M16,16 V18.5 A2.5,2.5 0 0,1 13.5,21 H10.5 A2.5,2.5 0 0,1 8,18.5 V16 M10.8,5.4 V5.45 M13.2,18.6 V18.65" />
+</vector>

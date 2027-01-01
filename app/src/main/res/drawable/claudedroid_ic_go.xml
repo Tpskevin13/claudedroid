@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Claudedroid: Go: its two letters, fast. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="@color/claudedroid_orange" android:strokeWidth="1.7"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M12.3,9.3 A3.6,3.6 0 1,0 12.8,12.6 H10 M15,12 a3.3,3.6 0 1,0 6.6,0 a3.3,3.6 0 1,0 -6.6,0 M1.8,10 H4 M1.2,13 H3.4" />
+</vector>

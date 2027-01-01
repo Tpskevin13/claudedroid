@@ -124,7 +124,12 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
     private void fitBubbles(ViewGroup views, int width) {
         for (int i = 0; i < views.getChildCount(); i++) {
             View view = views.getChildAt(i);
-            if (view.getTag(R.id.claudedroid_chat_list) != null) ((TextView) view).setMaxWidth(width * (int) view.getTag(R.id.claudedroid_chat_list) / 10);
+            Object tenths = view.getTag(R.id.claudedroid_chat_list);
+            if (tenths != null && view instanceof TextView) ((TextView) view).setMaxWidth(width * (int) tenths / 10);
+            else if (tenths != null) { // what a command answered
+                view.getLayoutParams().width = width * (int) tenths / 10;
+                view.requestLayout();
+            }
             else if (view instanceof ViewGroup) fitBubbles((ViewGroup) view, width);
         }
     }
@@ -988,7 +993,7 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
         for (ClaudedroidCodeBlock block : blocks) {
             LinearLayout.LayoutParams params = wrap();
             params.topMargin = dp(8);
-            message.addView(codeButtons(block), params);
+            message.addView(codeButtons(item, block), params);
         }
         for (File file : media) {
             View card = ClaudedroidMediaCard.create(mActivity, file, Math.min(dp(300), Math.max(dp(200), mWidth * 8 / 10)));
@@ -999,7 +1004,7 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
     }
 
     /** Under a message, for each of its code blocks: run it in the terminal (when it is a command) and copy it. */
-    private View codeButtons(ClaudedroidCodeBlock block) {
+    private View codeButtons(ClaudedroidChat.Item item, ClaudedroidCodeBlock block) {
         LinearLayout row = new LinearLayout(mActivity);
         row.setGravity(Gravity.CENTER_VERTICAL);
         String command = block.command();
@@ -1012,7 +1017,13 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
             ClaudedroidViews.say(first, getString(R.string.claudedroid_message_copy), null);
             return row;
         }
-        first.setOnClickListener(v -> confirmRun(command));
+        LinearLayout all = new LinearLayout(mActivity);
+        all.setOrientation(LinearLayout.VERTICAL);
+        String key = mChat.getProject().id + "\n" + item.text + "\n" + command;
+        first.setOnClickListener(v -> {
+            ClaudedroidRun run = ClaudedroidRun.get(key);
+            if (run == null || !run.isRunning()) confirmRun(command, all, key);
+        });
         ClaudedroidViews.say(first, getString(R.string.claudedroid_run), null);
         android.widget.ImageButton copy = new android.widget.ImageButton(mActivity);
         copy.setImageDrawable(small(R.drawable.claudedroid_ic_copy, 0));
@@ -1022,7 +1033,10 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(48), dp(40));
         params.setMarginStart(dp(8));
         row.addView(copy, params);
-        return row;
+        all.addView(row);
+        ClaudedroidRun run = ClaudedroidRun.get(key);
+        if (run != null) showRun(all, run);
+        return all;
     }
 
     private TextView codeChip(String text) {
@@ -1044,19 +1058,123 @@ final class ClaudedroidChatMessages extends ClaudedroidChatPart {
     }
 
     /** Claude wrote the command, not the user: all of it is shown before it runs. */
-    private void confirmRun(String command) {
+    private void confirmRun(String command, LinearLayout all, String key) {
+        boolean needsTerminal = ClaudedroidCodeBlock.needsTerminal(command);
+        LinearLayout content = new LinearLayout(mActivity);
+        content.setOrientation(LinearLayout.VERTICAL);
         TextView text = newText(14, R.attr.cdText);
         text.setTypeface(Typeface.MONOSPACE);
         text.setText(command);
         text.setTextIsSelectable(true);
         text.setPadding(dp(24), dp(12), dp(24), dp(4));
+        content.addView(text);
+        TextView where = newText(13, R.attr.cdTextSecondary);
+        where.setText(needsTerminal ? R.string.claudedroid_run_needs_terminal : R.string.claudedroid_run_where);
+        where.setPadding(dp(24), dp(8), dp(24), dp(4));
+        content.addView(where);
+        ScrollView scroll = new ScrollView(mActivity);
+        scroll.addView(content);
+        AlertDialog.Builder dialog = new AlertDialog.Builder(mActivity)
+            .setTitle(R.string.claudedroid_run_title)
+            .setView(scroll)
+            .setNegativeButton(R.string.claudedroid_chat_cancel, null);
+        if (needsTerminal) dialog.setPositiveButton(R.string.claudedroid_run_terminal, (d, w) -> mActivity.runInTerminal(command));
+        else dialog.setPositiveButton(R.string.claudedroid_run, (d, w) -> showRun(all, ClaudedroidRun.start(mActivity, key, mChat.getProject().getDirectory(), command)))
+            .setNeutralButton(R.string.claudedroid_run_terminal, (d, w) -> mActivity.runInTerminal(command));
+        dialog.show();
+    }
+
+    /** What a command answers, under its button; it grows while it runs. */
+    private void showRun(LinearLayout all, ClaudedroidRun run) {
+        while (all.getChildCount() > 1) all.removeViewAt(1);
+        LinearLayout result = new LinearLayout(mActivity);
+        result.setOrientation(LinearLayout.VERTICAL);
+        result.setBackgroundResource(R.drawable.claudedroid_settings_card);
+        result.setPadding(dp(14), dp(8), dp(14), dp(8));
+        TextView status = newText(13, R.attr.cdTextSecondary);
+        status.setTypeface(Typeface.DEFAULT_BOLD);
+        status.setPadding(0, dp(4), 0, dp(4));
+        LinearLayout top = new LinearLayout(mActivity); // Stop is here and not under what it writes, which moves
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(status, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView stop = codeChip(getString(R.string.claudedroid_run_stop));
+        stop.setBackgroundResource(R.drawable.claudedroid_chip_outline);
+        stop.setPadding(dp(14), dp(7), dp(14), dp(7));
+        stop.setMinHeight(dp(48));
+        stop.setOnClickListener(v -> run.stop());
+        top.addView(stop, wrap());
+        result.addView(top, matchWidth());
+        TextView output = newText(12, R.attr.cdText);
+        output.setTypeface(Typeface.MONOSPACE);
+        output.setPadding(0, dp(4), 0, dp(8));
+        output.setOnClickListener(v -> showOutput(run));
+        ClaudedroidViews.say(output, getString(R.string.claudedroid_run_see_all), null);
+        result.addView(output, matchWidth());
+        TextView action = codeChip("");
+        action.setBackgroundResource(R.drawable.claudedroid_chip_outline);
+        action.setPadding(dp(14), dp(7), dp(14), dp(7));
+        action.setGravity(Gravity.CENTER);
+        action.setMinHeight(dp(48));
+        result.addView(action, wrap());
+
+        Runnable update = () -> {
+            boolean bottom = isAtBottom();
+            String text = run.getOutput();
+            status.setText(run.isRunning() ? getString(run.wasStopped() ? R.string.claudedroid_run_stopping : R.string.claudedroid_run_running)
+                : run.wasStopped() ? getString(R.string.claudedroid_run_stopped)
+                : run.failed() ? getString(R.string.claudedroid_run_failed, run.getExitCode()) : getString(R.string.claudedroid_run_done));
+            output.setVisibility(run.isRunning() && text.isEmpty() ? View.GONE : View.VISIBLE);
+            output.setText(text.isEmpty() ? getString(R.string.claudedroid_run_nothing) : ClaudedroidRun.end(text, 12, 1200));
+            stop.setVisibility(run.isRunning() && !run.wasStopped() ? View.VISIBLE : View.GONE);
+            action.setVisibility(run.isRunning() ? View.GONE : View.VISIBLE);
+            action.setText(run.failed() ? R.string.claudedroid_run_fix : R.string.claudedroid_run_send);
+            if (bottom) scrollToBottom();
+        };
+        action.setOnClickListener(v -> mActivity.sendText(aboutRun(run)));
+        result.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                run.setListener(update);
+                update.run();
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                run.removeListener(update);
+            }
+        });
+        update.run();
+        // A width of its own: inside one that wraps, the text was cut.
+        result.setTag(R.id.claudedroid_chat_list, 9);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(Math.max(dp(200), mWidth * 9 / 10), ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(8);
+        all.addView(result, params);
+    }
+
+    /** The message that tells Claude what a command answered. */
+    private String aboutRun(ClaudedroidRun run) {
+        String output = run.getOutput(), command = "$ " + run.command.replace("\n", "\n$ ");
+        String shown = output.isEmpty() ? getString(R.string.claudedroid_run_nothing) : ClaudedroidRun.end(output, 60, 4000);
+        return run.failed() ? getString(R.string.claudedroid_run_ask_fix, run.getExitCode(), command, shown)
+            : getString(run.wasStopped() ? R.string.claudedroid_run_ask_stopped : R.string.claudedroid_run_ask_done, command, shown);
+    }
+
+    /** All that it answered, to read it and copy it. */
+    private void showOutput(ClaudedroidRun run) {
+        String output = run.getOutput();
+        if (output.isEmpty()) return;
+        TextView text = newText(12, R.attr.cdText);
+        text.setTypeface(Typeface.MONOSPACE);
+        text.setText(output);
+        text.setTextIsSelectable(true);
+        text.setPadding(dp(24), dp(12), dp(24), dp(4));
         ScrollView scroll = new ScrollView(mActivity);
         scroll.addView(text);
         new AlertDialog.Builder(mActivity)
-            .setTitle(R.string.claudedroid_run_title)
+            .setTitle(R.string.claudedroid_run_result)
             .setView(scroll)
-            .setPositiveButton(R.string.claudedroid_run, (d, w) -> mActivity.runInTerminal(command))
-            .setNegativeButton(R.string.claudedroid_chat_cancel, null)
+            .setPositiveButton(R.string.claudedroid_message_copy, (d, w) -> copyCode(output))
+            .setNegativeButton(R.string.claudedroid_close, null)
             .show();
     }
 

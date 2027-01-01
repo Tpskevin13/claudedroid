@@ -687,6 +687,13 @@ public class ClaudedroidChatActivity extends Activity implements ClaudedroidChat
     }
 
     /** Runs a command of a message in the terminal, in the chat's project (the Run button, already confirmed). */
+    /** Sends a text that is not in the box: what is being written there stays. */
+    void sendText(String text) {
+        if (needsInstall() || waitsForCopy(this) || waitsForOthers(mChat)) return;
+        mChat.sendOrQueue(text, new ArrayList<>(), new ArrayList<>());
+        mMessages.scrollToBottom();
+    }
+
     void runInTerminal(String command) {
         TermuxActivity.run(this, command, mChat.getProject().getDirectory().getAbsolutePath());
     }

@@ -73,6 +73,20 @@ final class ClaudedroidCodeBlock {
         return typed.length() > 0 ? typed.toString() : code.trim();
     }
 
+    private static final Pattern FULL_SCREEN = Pattern.compile("(vim?|nvim|nano|micro|emacs|less|more|man|top|htop|tmux|screen|ssh|su|passwd|claude|fzf|dialog|read)( .*)?"
+        + "|(python3?|node|bash|sh|zsh|sqlite3|irb)|gh auth .*|ssh-keygen.*");
+    private static final Pattern ASKS = Pattern.compile("(pkg|apt|apt-get)( .*)? (install|reinstall|upgrade|full-upgrade|dist-upgrade|remove|uninstall|purge|autoremove)( .*)?|(pkg|apt) up(grade)?");
+
+    /** It asks something or takes the whole screen: without a terminal it would end at once. */
+    static boolean needsTerminal(String command) {
+        for (String part : command.split("\\|\\||&&|[\n;|]")) {
+            String one = part.trim();
+            if (FULL_SCREEN.matcher(one).matches()) return true;
+            if (ASKS.matcher(one).matches() && !(one + " ").matches(".* (-[a-z]*y[a-z]*|--yes|--assume-yes) .*")) return true;
+        }
+        return false;
+    }
+
     /** Its first line, to tell one button from another. */
     String title() {
         String text = command() != null ? command() : code.trim();

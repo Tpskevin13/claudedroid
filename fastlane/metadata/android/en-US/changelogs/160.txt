@@ -1,0 +1,4 @@
+- Run commands in the chat: tap ▶ and the result appears under the command. If it fails, tap “Ask Claude to fix it”.
+- Limit for a month: choose how much you want to spend. It tells you at 80% and if you go over it. In Settings → Work → Usage.
+- Extra programs: 10 new ones (Java, PHP, FFmpeg, SQLite…), in groups and with icons. You also see how much each one takes, and you can uninstall it.
+- Logging in: each way has its icon, and “Which one do I choose?” opens right there.

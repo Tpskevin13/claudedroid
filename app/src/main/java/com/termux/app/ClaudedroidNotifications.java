@@ -46,6 +46,7 @@ final class ClaudedroidNotifications {
     private static final String CHANNEL_DRIVE = "claudedroid_drive";
     private static final int USAGE_ID = 1713;
     private static final int PLAN_BACK_ID = 1714;
+    private static final int MONTH_ID = 1715;
     private static final String CHANNEL_USAGE = "claudedroid_usage";
 
     private ClaudedroidNotifications() {}
@@ -80,6 +81,11 @@ final class ClaudedroidNotifications {
         notifyUsage(context, R.string.claudedroid_usage_passed_title, text);
     }
 
+    /** The month is near its limit, or over it. Apart from the one of the day: both can be there. */
+    static void notifyMonth(Context context, int title, String text) {
+        notifyUsage(context, MONTH_ID, title, text);
+    }
+
     /** Little is left of the plan's 5 hours or week. */
     static void notifyPlan(Context context, String text) {
         notifyUsage(context, R.string.claudedroid_plan_title, text);
@@ -99,9 +105,13 @@ final class ClaudedroidNotifications {
     }
 
     private static void notifyUsage(Context context, int title, String text) {
+        notifyUsage(context, USAGE_ID, title, text);
+    }
+
+    private static void notifyUsage(Context context, int id, int title, String text) {
         createChannels(context);
         Intent intent = new Intent(context, ClaudedroidUsageActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        notify(context, USAGE_ID, new NotificationCompat.Builder(context, CHANNEL_USAGE)
+        notify(context, id, new NotificationCompat.Builder(context, CHANNEL_USAGE)
             .setSmallIcon(R.drawable.ic_service_notification)
             .setContentTitle(ClaudedroidLocale.getString(context, title))
             .setContentText(text)

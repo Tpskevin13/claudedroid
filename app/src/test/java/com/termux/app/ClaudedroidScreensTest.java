@@ -94,6 +94,8 @@ public class ClaudedroidScreensTest {
         for (String page : PAGES) close(open(ClaudedroidSettingsActivity.class, ClaudedroidSettingsActivity.EXTRA_SECTION, page));
         for (int step = ClaudedroidSetupActivity.STEP_LANGUAGE; step <= ClaudedroidSetupActivity.STEP_INSTALL; step++)
             close(open(ClaudedroidSetupActivity.class, ClaudedroidSetupActivity.EXTRA_STEP, step));
+        loginGuide();
+        tools();
         close(open(ClaudedroidDiagnosticsActivity.class, null, null));
         close(open(ClaudedroidLockActivity.class, null, null));
         close(open(ClaudedroidPcActivity.class, null, null));
@@ -129,6 +131,36 @@ public class ClaudedroidScreensTest {
     }
 
     /** The chat, and the sheets and dialogs that v3.7 adds. */
+    /** v4.5: "Which one do I choose?" is the last of the ways to log in, and opens right there. */
+    private void loginGuide() {
+        ActivityController<ClaudedroidSetupActivity> screen = open(ClaudedroidSetupActivity.class, ClaudedroidSetupActivity.EXTRA_STEP, ClaudedroidSetupActivity.STEP_LOGIN);
+        ViewGroup options = screen.get().findViewById(R.id.claudedroid_setup_content);
+        View guide = options.getChildAt(options.getChildCount() - 1);
+        TextView question = (TextView) options.getChildAt(options.getChildCount() - 2);
+        assertEquals(screen.get().getString(R.string.claudedroid_guide_title), question.getText().toString());
+        assertEquals(View.GONE, guide.getVisibility());
+        question.performClick();
+        assertEquals(View.VISIBLE, guide.getVisibility());
+        look(screen.get().getWindow().getDecorView(), "login, which one to choose");
+        screen.get().onBackPressed();
+        assertEquals("Back closes it", View.GONE, guide.getVisibility());
+        assertTrue(!screen.get().isFinishing());
+        close(screen);
+    }
+
+    /** v4.5: each tool has an icon and is under a title, and its whole row ticks it. */
+    private void tools() {
+        for (ClaudedroidTools.Tool tool : ClaudedroidTools.TOOLS) assertTrue(tool.name, tool.iconRes != 0 && tool.groupRes != 0);
+        ActivityController<ClaudedroidSetupActivity> screen = open(ClaudedroidSetupActivity.class, ClaudedroidSetupActivity.EXTRA_STEP, ClaudedroidSetupActivity.STEP_TOOLS);
+        ViewGroup list = screen.get().findViewById(R.id.claudedroid_setup_content);
+        ViewGroup last = (ViewGroup) list.getChildAt(list.getChildCount() - 1);
+        android.widget.CheckBox box = (android.widget.CheckBox) last.getChildAt(2);
+        assertTrue(!box.isChecked());
+        last.performClick();
+        assertTrue(box.isChecked());
+        close(screen);
+    }
+
     private void chat() throws Exception {
         ClaudedroidTutorial.setDone(mContext, true);
         mContext.getSharedPreferences("claudedroid_news", Context.MODE_PRIVATE).edit().putInt("seen_version", 1).apply(); // just updated
@@ -140,8 +172,28 @@ public class ClaudedroidScreensTest {
         ActivityController<ClaudedroidChatActivity> screen = open(ClaudedroidChatActivity.class, null, null);
         Activity activity = screen.get();
         lookAtDialog("news");
-        ReflectionHelpers.callInstanceMethod(screen.get().mMessages, "confirmRun", ClassParameter.from(String.class, "npm install"));
-        lookAtDialog("run a command");
+        android.widget.LinearLayout result = new android.widget.LinearLayout(activity);
+        for (String command : new String[]{"npm install", "nano a.txt"}) {
+            ReflectionHelpers.callInstanceMethod(screen.get().mMessages, "confirmRun", ClassParameter.from(String.class, command),
+                ClassParameter.from(android.widget.LinearLayout.class, result), ClassParameter.from(String.class, "key"));
+            lookAtDialog("run " + command);
+        }
+        ClaudedroidRun run = ClaudedroidRun.start(activity, "key", new java.io.File("."), "npm install"); // there is no proot here: it fails
+        run.append("\u001B[31merror\u001B[0m: no such file\n");
+        for (int i = 0; i < 300 && run.isRunning(); i++) {
+            shadowOf(android.os.Looper.getMainLooper()).idle();
+            Thread.sleep(10);
+        }
+        assertTrue(run.failed());
+        result.setOrientation(android.widget.LinearLayout.VERTICAL);
+        result.addView(new View(activity));
+        ((ViewGroup) activity.findViewById(android.R.id.content)).addView(result);
+        ReflectionHelpers.callInstanceMethod(screen.get().mMessages, "showRun", ClassParameter.from(android.widget.LinearLayout.class, result), ClassParameter.from(ClaudedroidRun.class, run));
+        ViewGroup box = (ViewGroup) result.getChildAt(1);
+        assertTrue(((TextView) box.getChildAt(1)).getText().toString().startsWith("error: no such file"));
+        assertEquals(activity.getString(R.string.claudedroid_run_fix), ((TextView) box.getChildAt(2)).getText().toString());
+        look(box, "what a command answered");
+        ((ViewGroup) result.getParent()).removeView(result);
         ClaudedroidChatMenu menu = ReflectionHelpers.getField(activity, "mMenu");
         ReflectionHelpers.callInstanceMethod(menu, "offerUndo", ClassParameter.from(boolean.class, false));
         look(activity.getWindow().getDecorView(), "chat with code, no balance and undo");

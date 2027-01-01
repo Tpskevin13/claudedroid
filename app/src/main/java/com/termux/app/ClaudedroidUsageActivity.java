@@ -125,12 +125,22 @@ public class ClaudedroidUsageActivity extends ClaudedroidScreen {
 
         mContent.addView(newHeader(getString(R.string.claudedroid_usage_day_limit)));
         mContent.addView(newRow(R.drawable.claudedroid_ic_bell, limit > 0 ? ClaudedroidUsage.format(limit, mInCost) : getString(R.string.claudedroid_usage_no_limit),
-            getString(R.string.claudedroid_usage_limit_text), this::askLimit));
+            getString(R.string.claudedroid_usage_limit_text), () -> askLimit(false)));
+        addMonthLimit(names[mDays - 1]);
         addList(days, names);
         TextView note = ClaudedroidViews.newText(this, 12, R.attr.cdTextSecondary);
         note.setText(R.string.claudedroid_usage_note);
         note.setPadding(dp(20), dp(20), dp(20), 0);
         mContent.addView(note);
+    }
+
+    private void addMonthLimit(String today) {
+        double limit = ClaudedroidUsage.getMonthLimit(this, mInCost), used = mLog.ofMonth(today).get(mInCost);
+        String amount = ClaudedroidUsage.format(used, mInCost);
+        mContent.addView(newHeader(getString(R.string.claudedroid_usage_month_limit)));
+        mContent.addView(newRow(R.drawable.claudedroid_ic_calendar, limit > 0 ? ClaudedroidUsage.format(limit, mInCost) : getString(R.string.claudedroid_usage_no_limit),
+            (limit > 0 ? getString(R.string.claudedroid_usage_month_part, amount, Math.round(used * 100 / limit)) : getString(R.string.claudedroid_usage_month_used, amount))
+                + "\n" + getString(R.string.claudedroid_usage_month_text), () -> askLimit(true)));
     }
 
     private String longDate(Calendar day) {
@@ -288,9 +298,9 @@ public class ClaudedroidUsageActivity extends ClaudedroidScreen {
 
     // ---------------------------------------------------------------- the limit
 
-    private void askLimit() {
+    private void askLimit(boolean month) {
         boolean inCost = mInCost;
-        double limit = ClaudedroidUsage.getLimit(this, inCost);
+        double limit = month ? ClaudedroidUsage.getMonthLimit(this, inCost) : ClaudedroidUsage.getLimit(this, inCost);
         EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         input.setHint(inCost ? R.string.claudedroid_usage_limit_cost : R.string.claudedroid_usage_limit_tokens);
@@ -300,15 +310,18 @@ public class ClaudedroidUsageActivity extends ClaudedroidScreen {
         frame.setPadding(dp(20), 0, dp(20), 0);
         frame.addView(input);
         new AlertDialog.Builder(this)
-            .setTitle(R.string.claudedroid_usage_day_limit)
-            .setMessage(inCost ? R.string.claudedroid_usage_ask_cost : R.string.claudedroid_usage_ask_tokens)
+            .setTitle(month ? R.string.claudedroid_usage_month_limit : R.string.claudedroid_usage_day_limit)
+            .setMessage(month ? inCost ? R.string.claudedroid_usage_month_ask_cost : R.string.claudedroid_usage_month_ask_tokens
+                : inCost ? R.string.claudedroid_usage_ask_cost : R.string.claudedroid_usage_ask_tokens)
             .setView(frame)
             .setPositiveButton(R.string.claudedroid_style_save, (dialog, which) -> {
                 double value = 0; // empty: no limit
                 try {
                     value = Double.parseDouble(input.getText().toString().trim().replace(',', '.'));
                 } catch (NumberFormatException ignored) {}
-                ClaudedroidUsage.setLimit(this, inCost, inCost ? value : value * 1_000_000);
+                if (!inCost) value *= 1_000_000;
+                if (month) ClaudedroidUsage.setMonthLimit(this, inCost, value);
+                else ClaudedroidUsage.setLimit(this, inCost, value);
                 show();
             })
             .setNegativeButton(R.string.claudedroid_chat_cancel, null)
